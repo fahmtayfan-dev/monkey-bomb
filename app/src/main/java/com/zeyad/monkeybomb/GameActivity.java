@@ -430,7 +430,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     }
 
     private void render() {
-        root = GameView.build(this, engine, role(), spec(), isHost, notice, playerName, names, false, this);
+        root = GameView.build(this, engine, role(), spec(), isHost, notice, playerName, names, false, isHost, this);
         setContentView(root);
     }
 

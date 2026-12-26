@@ -176,7 +176,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             }
         }
         setContentView(GameView.build(this, engine, role, spec, false, notice,
-                players.get(0), players.subList(1, 3), true, this));
+                players.get(0), players.subList(1, 3), true, true, this));
     }
 
     private View coverScreen() {

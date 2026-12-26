@@ -43,7 +43,7 @@ public final class GameView {
     public static LinearLayout build(Activity activity, HostEngine engine, String role,
                                      Module.ViewSpec spec, boolean isHost, String notice,
                                      String playerName, List<String> names,
-                                     boolean showHandOff, ActionListener listener) {
+                                     boolean showHandOff, boolean canControl, ActionListener listener) {
         LinearLayout root = Ui.screen(activity);
         root.addView(topBar(activity, engine, role, isHost));
         if (isHost) {
@@ -55,7 +55,7 @@ public final class GameView {
             root.addView(Ui.muted(activity, notice));
         }
         if (!engine.playing()) {
-            root.addView(resultCard(activity, engine, listener));
+            root.addView(resultCard(activity, engine, listener, canControl));
         }
         if (showHandOff) {
             Button hand = Ui.button(activity, "تسليم الجهاز", Ui.CARD, Ui.TEXT);
@@ -74,7 +74,8 @@ public final class GameView {
     }
 
     /** Victory or defeat, with the team's numbers and the replay options. */
-    private static LinearLayout resultCard(Activity activity, HostEngine engine, ActionListener listener) {
+    private static LinearLayout resultCard(Activity activity, HostEngine engine, ActionListener listener,
+                                          boolean canControl) {
         boolean won = Protocol.STATUS_DEFUSED.equals(engine.status());
         LinearLayout card = Ui.card(activity);
         TextView head = Ui.title(activity, won ? "اتفكت القنبلة" : "انفجرت القنبلة");
@@ -87,6 +88,10 @@ public final class GameView {
                 ? "الوقت الفاضل: " + Ui.mmss(engine.secondsLeft()) + " · الموديولات: " + engine.moduleCount()
                 : "الوقت اللي كان فاضل: " + Ui.mmss(engine.secondsLeft())));
 
+        if (!canControl) {
+            card.addView(Ui.muted(activity, "استنى صاحب الروم يختار المرحلة الجاية."));
+            return card;
+        }
         Button next = Ui.button(activity, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
         next.setOnClickListener(v -> listener.onNextStage());
         card.addView(next);
