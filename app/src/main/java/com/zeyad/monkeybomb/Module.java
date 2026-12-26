@@ -22,6 +22,7 @@ public abstract class Module {
     public static final String ID_SWITCHES = "SWITCHES";
     public static final String ID_SYMBOLS = "SYMBOLS";
     public static final String ID_MEMORY = "MEMORY";
+    public static final String ID_COUNTER = "COUNTER";
 
     /** What a blind player's control does. */
     public static final String KIND_NONE = "NONE";

@@ -54,6 +54,9 @@ public final class Icons {
         if (Module.ID_SYMBOLS.equals(moduleId)) {
             return MODULE_SYMBOLS;
         }
+        if (Module.ID_COUNTER.equals(moduleId)) {
+            return MODULE_BUTTON;
+        }
         return MODULE_MEMORY;
     }
 

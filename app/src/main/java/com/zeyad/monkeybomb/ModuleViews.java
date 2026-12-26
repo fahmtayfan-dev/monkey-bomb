@@ -140,6 +140,9 @@ public final class ModuleViews {
         if (Module.ID_SYMBOLS.equals(moduleId)) {
             return new Symbols(c, spec, interactive, blind, handler);
         }
+        if (Module.ID_COUNTER.equals(moduleId)) {
+            return new Counter(c, spec, interactive, handler);
+        }
         return new Memory(c, spec, interactive, blind, handler);
     }
 
@@ -479,6 +482,80 @@ public final class ModuleViews {
                 if (cell(i).contains(event.getX(), event.getY())) {
                     knobs[i] = states[i] ? 0f : 1f;
                     handler.onToggle(i, !states[i]);
+                    invalidate();
+                    return true;
+                }
+            }
+            return true;
+        }
+    }
+
+
+    // ------------------------------------------------------------ counter
+
+    /** Two big keys: «دوس» and «خلصت». The counter itself is never shown to the blind player. */
+    static final class Counter extends View {
+        private final boolean interactive;
+        private final Handler handler;
+        private int taps;
+        private long touchedAt = -10000;
+        private int touchedIndex = -1;
+
+        Counter(Context c, Module.ViewSpec spec, boolean interactive, Handler handler) {
+            super(c);
+            this.interactive = interactive;
+            this.handler = handler;
+        }
+
+        private RectF cell(int index) {
+            float pad = getWidth() * 0.08f;
+            float w = getWidth() - pad * 2;
+            float h = (getHeight() - pad * 3) / 2f;
+            float top = pad + index * (h + pad);
+            return new RectF(pad, top, pad + w, top + h);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+            text.setTextAlign(Paint.Align.CENTER);
+            text.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+            for (int i = 0; i < 2; i++) {
+                RectF r = cell(i);
+                paint.setColor(i == 0 ? 0xFF1B3A57 : 0xFF1E3A24);
+                canvas.drawRoundRect(r, r.height() * 0.2f, r.height() * 0.2f, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(getWidth() * 0.012f);
+                paint.setColor(i == 0 ? 0xFF45B6FF : 0xFF4ADE80);
+                canvas.drawRoundRect(r, r.height() * 0.2f, r.height() * 0.2f, paint);
+                paint.setStyle(Paint.Style.FILL);
+                if (i == 0 && System.currentTimeMillis() - touchedAt < 260 && touchedIndex == 0) {
+                    paint.setColor(0x33FFFFFF);
+                    canvas.drawRoundRect(r, r.height() * 0.2f, r.height() * 0.2f, paint);
+                }
+                text.setColor(i == 0 ? 0xFFEAF6FF : 0xFFE8FFEE);
+                text.setTextSize(r.height() * 0.4f);
+                canvas.drawText(i == 0 ? "دوس" : "خلصت", r.centerX(), r.centerY() + text.getTextSize() * 0.35f, text);
+            }
+            if (System.currentTimeMillis() - touchedAt < 400) {
+                postInvalidateOnAnimation();
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (!interactive || event.getAction() != MotionEvent.ACTION_DOWN) {
+                return interactive;
+            }
+            for (int i = 0; i < 2; i++) {
+                if (cell(i).contains(event.getX(), event.getY())) {
+                    touchedAt = System.currentTimeMillis();
+                    touchedIndex = i;
+                    if (i == 0) {
+                        taps++;
+                    }
+                    handler.onTap(i);
                     invalidate();
                     return true;
                 }

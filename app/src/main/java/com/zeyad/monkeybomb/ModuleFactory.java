@@ -8,7 +8,8 @@ import java.util.List;
 public final class ModuleFactory {
 
     public static final List<String> ALL = Arrays.asList(
-            Module.ID_WIRES, Module.ID_BUTTON, Module.ID_SWITCHES, Module.ID_SYMBOLS, Module.ID_MEMORY);
+            Module.ID_WIRES, Module.ID_BUTTON, Module.ID_SWITCHES, Module.ID_SYMBOLS, Module.ID_MEMORY,
+            Module.ID_COUNTER);
 
     private ModuleFactory() {
     }
@@ -25,6 +26,9 @@ public final class ModuleFactory {
         }
         if (Module.ID_MEMORY.equals(id)) {
             return new MemoryModule();
+        }
+        if (Module.ID_COUNTER.equals(id)) {
+            return new CounterModule();
         }
         return new WiresModule();
     }
