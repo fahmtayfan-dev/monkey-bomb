@@ -61,6 +61,8 @@ public class HostEngine {
     private String status = Protocol.STATUS_PLAYING;
     private String challenge = "";
     private long lastActionAt;
+    private int lastResult = Module.IGNORED;
+    private long lastResultAt;
 
     public void setListener(Listener listener) {
         this.listener = listener;
@@ -190,6 +192,8 @@ public class HostEngine {
             return Module.IGNORED;
         }
         int result = module.apply(action);
+        lastResult = result;
+        lastResultAt = System.currentTimeMillis();
         if (result == Module.IGNORED) {
             return Module.IGNORED;
         }
@@ -346,6 +350,11 @@ public class HostEngine {
 
     public int difficulty() {
         return difficulty;
+    }
+
+    /** CORRECT or WRONG for the action judged a moment ago, so the module can flash. */
+    public int lastResult() {
+        return System.currentTimeMillis() - lastResultAt < 900 ? lastResult : Module.IGNORED;
     }
 
     public String challenge() {

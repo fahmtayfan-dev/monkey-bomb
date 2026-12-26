@@ -49,6 +49,7 @@ public abstract class Module {
     /** Everything a screen needs to draw, and nothing more. */
     public static final class ViewSpec {
         public String headline = "";
+        public String word = "";
         public final List<String> lines = new ArrayList<>();
         public final List<Chip> chips = new ArrayList<>();
         public int controls = 0;
@@ -101,6 +102,7 @@ public abstract class Module {
         JSONObject o = new JSONObject();
         try {
             o.put("h", s.headline);
+            o.put("w", s.word);
             JSONArray lines = new JSONArray();
             for (String line : s.lines) {
                 lines.put(line);
@@ -134,6 +136,7 @@ public abstract class Module {
             return s;
         }
         s.headline = o.optString("h", "");
+        s.word = o.optString("w", "");
         JSONArray lines = o.optJSONArray("l");
         if (lines != null) {
             for (int i = 0; i < lines.length(); i++) {

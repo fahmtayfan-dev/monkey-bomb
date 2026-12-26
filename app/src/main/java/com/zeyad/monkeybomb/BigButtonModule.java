@@ -64,6 +64,7 @@ public class BigButtonModule extends Module {
     public ViewSpec deafView() {
         ViewSpec s = spec("القنبلة — الزرار الكبير");
         chip(s, COLOR_NAMES[colorIndex], COLORS[colorIndex], "");
+        s.word = WORDS[wordIndex];
         s.lines.add("الكلمة على الزرار: " + WORDS[wordIndex]);
         return s;
     }
