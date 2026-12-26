@@ -34,6 +34,9 @@ public class HostEngine {
     private Random random = new Random();
     private long seed;
     private long nextSurpriseAt;
+    private long reverseUntil;
+    private long hideUntil;
+    private long lockUntil;
     private boolean surprisesEnabled = true;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -245,6 +248,33 @@ public class HostEngine {
         }, 1000);
     }
 
+    /** Applies a timed effect: REVERSE, HIDE, LOCK, LIGHTS_OUT or SHAKE. */
+    public void setEffect(String effect, int durationMs) {
+        long until = System.currentTimeMillis() + Math.max(300, durationMs);
+        if ("REVERSE".equals(effect)) {
+            reverseUntil = until;
+        } else if ("HIDE".equals(effect)) {
+            hideUntil = until;
+        } else if ("LOCK".equals(effect)) {
+            lockUntil = until;
+        }
+    }
+
+    /** Colours are shown in the opposite order while the effect lasts. */
+    public boolean reverseView() {
+        return System.currentTimeMillis() < reverseUntil;
+    }
+
+    /** The manual is blanked out for a few seconds. */
+    public boolean infoHidden() {
+        return System.currentTimeMillis() < hideUntil;
+    }
+
+    /** The blind player's buttons are dead for a few seconds. */
+    public boolean controlsLocked() {
+        return System.currentTimeMillis() < lockUntil;
+    }
+
     /** Surprises only start once the stage is hard enough, and never right before the end. */
     private void maybeSurprise() {
         if (!surprisesEnabled || difficulty < 3 || secondsLeft < 20) {
@@ -255,9 +285,12 @@ public class HostEngine {
             return;
         }
         nextSurpriseAt = now + 45000 + random.nextInt(25000);
-        boolean lightsOut = random.nextBoolean();
+        String[] events = {"LIGHTS_OUT", "SHAKE", "REVERSE", "HIDE", "LOCK"};
+        String event = events[random.nextInt(events.length)];
+        int duration = "LIGHTS_OUT".equals(event) ? 4000
+                : ("SHAKE".equals(event) ? 900 : 5000);
         if (listener != null) {
-            listener.onSurprise(lightsOut ? "LIGHTS_OUT" : "SHAKE", lightsOut ? 4000 : 900);
+            listener.onSurprise(event, duration);
         }
     }
 

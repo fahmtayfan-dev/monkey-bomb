@@ -179,25 +179,33 @@ public final class GameView {
             card.addView(h);
         }
         if (!spec.chips.isEmpty()) {
-            card.addView(chipsRow(activity, spec));
+            card.addView(chipsRow(activity, spec, engine.reverseView() && Roles.seesColors(role)));
         }
-        for (String line : spec.lines) {
-            TextView v = Ui.body(activity, line);
-            v.setTextSize(16);
-            card.addView(v);
+        if (engine.infoHidden()) {
+            card.addView(Ui.muted(activity, "المعلومات اتخفت مؤقتاً…"));
+        } else {
+            for (String line : spec.lines) {
+                TextView v = Ui.body(activity, line);
+                v.setTextSize(16);
+                card.addView(v);
+            }
         }
         if (spec.controls > 0) {
-            card.addView(controlsRow(activity, spec, listener));
+            card.addView(controlsRow(activity, spec, listener, engine.controlsLocked()));
         }
         return card;
     }
 
-    private static LinearLayout chipsRow(Activity activity, Module.ViewSpec spec) {
+    private static LinearLayout chipsRow(Activity activity, Module.ViewSpec spec, boolean reversed) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
         row.setPadding(0, Ui.dp(activity, 14), 0, Ui.dp(activity, 6));
-        for (Module.Chip chip : spec.chips) {
+        java.util.List<Module.Chip> chips = new java.util.ArrayList<>(spec.chips);
+        if (reversed) {
+            java.util.Collections.reverse(chips);
+        }
+        for (Module.Chip chip : chips) {
             LinearLayout column = new LinearLayout(activity);
             column.setOrientation(LinearLayout.VERTICAL);
             column.setGravity(Gravity.CENTER);
@@ -247,7 +255,7 @@ public final class GameView {
         }
     }
 
-    private static LinearLayout controlsRow(Activity activity, Module.ViewSpec spec, ActionListener listener) {
+    private static LinearLayout controlsRow(Activity activity, Module.ViewSpec spec, ActionListener listener, boolean locked) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
@@ -258,6 +266,11 @@ public final class GameView {
             pad.setBackground(Ui.rounded(activity, 0xFF4A4A4A, 26));
             pad.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(activity, 200), Ui.dp(activity, 200)));
             final long[] startedAt = {0};
+            if (locked) {
+                pad.setAlpha(0.35f);
+                row.addView(pad);
+                return row;
+            }
             pad.setOnTouchListener((v, event) -> {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     startedAt[0] = System.currentTimeMillis();
@@ -304,13 +317,17 @@ public final class GameView {
                 cell.addView(lamp, new LinearLayout.LayoutParams(Ui.dp(activity, 24), Ui.dp(activity, 24)));
             }
 
-            cell.setOnClickListener(v -> {
-                if (Module.KIND_TOGGLE.equals(spec.controlKind)) {
-                    listener.onToggle(index, !on);
-                } else {
-                    listener.onTap(index);
-                }
-            });
+            if (locked) {
+                cell.setAlpha(0.35f);
+            } else {
+                cell.setOnClickListener(v -> {
+                    if (Module.KIND_TOGGLE.equals(spec.controlKind)) {
+                        listener.onToggle(index, !on);
+                    } else {
+                        listener.onTap(index);
+                    }
+                });
+            }
             row.addView(cell);
         }
         return row;

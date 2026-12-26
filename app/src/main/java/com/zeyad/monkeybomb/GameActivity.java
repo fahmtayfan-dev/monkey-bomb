@@ -113,6 +113,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     }
 
     private void broadcastEvent(String event, int durationMs) {
+        engine.setEffect(event, durationMs);
         try {
             JSONObject msg = new JSONObject();
             msg.put(Protocol.K_TYPE, Protocol.EVENT);
@@ -293,8 +294,11 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
                             msg.optString(Protocol.K_STATUS, engine.status()));
                     renderClock();
                 } else if (Protocol.EVENT.equals(type)) {
-                    SurpriseFx.apply(root, msg.optString(Protocol.K_EVENT, ""),
-                            msg.optInt(Protocol.K_MS, 1000), new Settings(GameActivity.this));
+                    String event = msg.optString(Protocol.K_EVENT, "");
+                    int ms = msg.optInt(Protocol.K_MS, 1000);
+                    engine.setEffect(event, ms);
+                    SurpriseFx.apply(root, event, ms, new Settings(GameActivity.this));
+                    render();
                 } else if (Protocol.RESULT.equals(type)) {
                     engine.applyRemoteState(engine.stage(), engine.secondsLeft(), engine.strikes(),
                             engine.maxStrikes(), msg.optString(Protocol.K_STATUS, engine.status()));

@@ -70,7 +70,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onSurprise(String event, int durationMs) {
+        engine.setEffect(event, durationMs);
         SurpriseFx.apply(getWindow().getDecorView(), event, durationMs, new Settings(this));
+        render();
     }
 
     @Override
