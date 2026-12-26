@@ -98,6 +98,21 @@ public final class TurnQueue {
         return 0;
     }
 
+    /** Next blind member, so every executor takes actions and nobody sits out. */
+    public Turn advanceBlind() {
+        if (turns.isEmpty()) {
+            return null;
+        }
+        for (int step = 1; step <= turns.size(); step++) {
+            int candidate = (index + step) % turns.size();
+            if (Roles.BLIND.equals(turns.get(candidate).role)) {
+                index = candidate;
+                return current();
+            }
+        }
+        return current();
+    }
+
     public boolean isBlindTurn() {
         Turn turn = current();
         return turn != null && Roles.BLIND.equals(turn.role);

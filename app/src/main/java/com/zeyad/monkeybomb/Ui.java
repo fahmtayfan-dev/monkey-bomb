@@ -76,7 +76,33 @@ public final class Ui {
         int p = dp(c, SCREEN_PAD);
         root.setPadding(p, p, p, p);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        applyInsets(root, p);
         return root;
+    }
+
+    /** Android 15+ draws edge to edge, so keep the content clear of the system bars. */
+    private static void applyInsets(final View root, final int base) {
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int top;
+            int bottom;
+            int left;
+            int right;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                top = bars.top;
+                bottom = bars.bottom;
+                left = bars.left;
+                right = bars.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
+                right = insets.getSystemWindowInsetRight();
+            }
+            view.setPadding(base + left, base + top, base + right, base + bottom);
+            return insets;
+        });
     }
 
     /** Adds a scroll area under the title and returns the layout to fill. */

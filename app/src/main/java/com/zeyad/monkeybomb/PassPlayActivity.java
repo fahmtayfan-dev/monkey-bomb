@@ -162,6 +162,12 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         int delta = Math.max(0, engine.strikes() - before);
         Diag.log("result=" + engine.lastResult() + " strikes=" + engine.strikes()
                 + " module=" + engine.activeIndex() + "/" + engine.moduleCount());
+        if (engine.playing() && engine.activeIndex() == lastActive) {
+            // the module is still running: the next blind member takes the next action
+            turns.advanceBlind();
+            covering = true;
+            render();
+        }
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
             sound.wrong();
         } else if (engine.lastResult() == Module.CORRECT) {

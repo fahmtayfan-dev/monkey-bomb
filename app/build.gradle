@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.zeyad.monkeybomb'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.zeyad.monkeybomb"
-        minSdk 24
-        targetSdk 34
-        versionCode 12
-        versionName "2.4.0"
+        minSdk 26
+        targetSdk 36
+        versionCode 13
+        versionName "2.5.0"
     }
 
     // Release signing is configured only when the CI job provides a keystore.
