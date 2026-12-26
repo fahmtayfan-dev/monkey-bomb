@@ -132,17 +132,25 @@ public class RolesTest {
     }
 
     @Test
-    public void everyPlayerGetsATurnWithTheNewRoles() {
+    public void theFirstLapShowsEveryonesRoleThenOnlyTheCoreThreeHoldThePhone() {
         for (int players = 3; players <= 7; players++) {
+            // the opening screen gives every player his role, specialists included
+            String[] roles = Roles.rolesFor(players, true);
+            assertEquals(players, roles.length);
+            assertEquals(players, new HashSet<>(java.util.Arrays.asList(roles)).size());
+
+            // after that the phone only travels between the three core roles
             TurnQueue queue = new TurnQueue();
             queue.build(players, 1, 0, null, 0, true);
-            assertEquals(players, queue.size());
+            assertEquals("players=" + players, 3, queue.size());
             assertEquals(Roles.DEAF, queue.turns().get(0).role);
-            assertEquals(Roles.BLIND, queue.turns().get(queue.size() - 1).role);
+            assertEquals(Roles.MUTE, queue.turns().get(1).role);
+            assertEquals(Roles.BLIND, queue.turns().get(2).role);
             assertEquals(queue.firstBlindIndex(), queue.size() - 1);
             Set<Integer> seats = new HashSet<>();
             for (TurnQueue.Turn turn : queue.turns()) {
                 assertTrue("seat " + turn.player + " twice", seats.add(turn.player));
+                assertTrue(Roles.isCore(turn.role));
             }
         }
     }

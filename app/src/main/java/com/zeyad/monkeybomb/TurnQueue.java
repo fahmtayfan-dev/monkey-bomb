@@ -43,6 +43,12 @@ public final class TurnQueue {
         turns.clear();
         List<Turn> blind = new ArrayList<>();
         for (String role : Roles.rolesFor(playerCount, saboteur)) {
+            // The phone only travels between the three core roles. The specialists
+            // (hourkeeper, electrician, keyholder, saboteur, witness) read their own
+            // information from «شوف دوري» whenever they want.
+            if (!Roles.isCore(role)) {
+                continue;
+            }
             for (int i = 0; i < playerCount; i++) {
                 if (!role.equals(roleOf(i, stage, offset, manualRoles, playerCount, saboteur))) {
                     continue;
@@ -61,10 +67,9 @@ public final class TurnQueue {
             }
         }
         if (turns.isEmpty()) {
-            // Never stall: worst case every player takes one turn in roster order.
-            String[] list = Roles.rolesFor(playerCount, saboteur);
+            // Never stall: worst case the three core roles are handed out in roster order.
             for (int i = 0; i < playerCount; i++) {
-                turns.add(new Turn(i, list[i % list.length]));
+                turns.add(new Turn(i, Roles.ALL[i % Roles.ALL.length]));
             }
         }
         index = 0;

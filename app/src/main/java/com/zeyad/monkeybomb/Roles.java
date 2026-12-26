@@ -139,6 +139,11 @@ public final class Roles {
         return "بيشوف: أدوات التنفيذ بس. مسموح: اللمس والتنفيذ. ممنوع: الكلام.";
     }
 
+    /** The three roles that share the phone. Everybody else works through «شوف دوري». */
+    public static boolean isCore(String role) {
+        return DEAF.equals(role) || MUTE.equals(role) || BLIND.equals(role);
+    }
+
     public static boolean canTouch(String role) {
         return BLIND.equals(role);
     }
