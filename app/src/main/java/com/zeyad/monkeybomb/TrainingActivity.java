@@ -17,6 +17,7 @@ public class TrainingActivity extends Activity {
 
     private final Random random = new Random();
     private Module module;
+    private View controlsView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,7 +91,7 @@ public class TrainingActivity extends Activity {
         final LinearLayout blindCard = Ui.card(this);
         blindCard.setBackground(Ui.cardBackground(this, Ui.CARD, Ui.MUTED));
         blindCard.addView(roleHead(Icons.ROLE_BLIND, Roles.title(Roles.BLIND), Ui.MUTED));
-        final View controls = ModuleViews.create(this, moduleId, blind, true, true, new ModuleViews.Handler() {
+        controlsView = ModuleViews.create(this, moduleId, blind, true, true, new ModuleViews.Handler() {
             @Override
             public void onTap(int index) {
                 tap(index);
@@ -104,7 +105,7 @@ public class TrainingActivity extends Activity {
                     a.put(Protocol.K_DURATION, durationMs);
                 } catch (org.json.JSONException ignored) {
                 }
-                result(module.apply(a), controls);
+                result(module.apply(a), controlsView);
             }
 
             @Override
@@ -116,10 +117,10 @@ public class TrainingActivity extends Activity {
                     a.put(Protocol.K_VALUE, value);
                 } catch (org.json.JSONException ignored) {
                 }
-                result(module.apply(a), controls);
+                result(module.apply(a), controlsView);
             }
         });
-        blindCard.addView(ModuleViews.panel(this, controls));
+        blindCard.addView(ModuleViews.panel(this, controlsView));
         inner.addView(blindCard);
 
         Button again = Ui.secondary(this, "موديول تاني");
@@ -142,7 +143,7 @@ public class TrainingActivity extends Activity {
             a.put(Protocol.K_INDEX, index);
         } catch (org.json.JSONException ignored) {
         }
-        result(module.apply(a), null);
+        result(module.apply(a), controlsView);
     }
 
     private void result(int outcome, View controls) {
