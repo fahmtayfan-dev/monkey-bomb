@@ -31,6 +31,74 @@ public final class ModuleViews {
     private ModuleViews() {
     }
 
+    /** Flashes green or red on whichever component is on screen. */
+    public static void flash(View view, boolean success) {
+        if (view instanceof Wires) {
+            ((Wires) view).feedback(success);
+        } else if (view instanceof BigButton) {
+            ((BigButton) view).feedback(success);
+        } else if (view instanceof Switches) {
+            ((Switches) view).feedback(success);
+        } else if (view instanceof Symbols) {
+            ((Symbols) view).feedback(success);
+        } else if (view instanceof Memory) {
+            ((Memory) view).feedback(success);
+        }
+    }
+
+    /** Industrial frame: screws, a hazard strip and vents around any component. */
+    public static android.widget.FrameLayout panel(Context c, View content) {
+        Frame frame = new Frame(c);
+        int pad = Ui.dp(c, 14);
+        frame.setPadding(pad, pad, pad, pad);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 250));
+        content.setLayoutParams(lp);
+        frame.addView(content);
+        return frame;
+    }
+
+    static final class Frame extends android.widget.FrameLayout {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        Frame(Context c) {
+            super(c);
+            setWillNotDraw(false);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth();
+            float h = getHeight();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFF10151A);
+            canvas.drawRoundRect(new RectF(0, 0, w, h), 20, 20, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Ui.dp(getContext(), 1.5f));
+            paint.setColor(Ui.BORDER);
+            canvas.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 20, 20, paint);
+
+            // screws
+            float s = Ui.dp(getContext(), 7);
+            float[][] corners = {{s * 2, s * 2}, {w - s * 2, s * 2}, {s * 2, h - s * 2}, {w - s * 2, h - s * 2}};
+            paint.setStyle(Paint.Style.FILL);
+            for (float[] corner : corners) {
+                paint.setColor(0xFF2A323B);
+                canvas.drawCircle(corner[0], corner[1], s, paint);
+                paint.setColor(0xFF0B0E11);
+                canvas.drawLine(corner[0] - s * 0.5f, corner[1], corner[0] + s * 0.5f, corner[1], paint);
+            }
+
+            // hazard strip
+            float stripY = h - Ui.dp(getContext(), 12);
+            float cell = Ui.dp(getContext(), 12);
+            for (float x = 12; x < w - 12; x += cell * 2) {
+                paint.setColor(Ui.YELLOW);
+                canvas.drawRect(x, stripY, Math.min(x + cell, w - 12), stripY + cell * 0.45f, paint);
+            }
+        }
+    }
+
     public static View create(Context c, String moduleId, Module.ViewSpec spec, boolean interactive,
                               boolean blind, Handler handler) {
         if (Module.ID_WIRES.equals(moduleId)) {

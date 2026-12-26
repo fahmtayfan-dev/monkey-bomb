@@ -50,15 +50,17 @@ public final class GameView {
         root.addView(topBar(activity, engine));
         root.addView(clockBlock(activity, engine));
 
+        LinearLayout body = Ui.scrollBody(activity, root);
+
         if (isHost) {
-            root.addView(judgeCard(activity, engine, playerName, names));
+            body.addView(judgeCard(activity, engine, playerName, names));
         }
 
         if (!engine.playing()) {
-            root.addView(resultCard(activity, engine, listener, canControl, names));
+            body.addView(resultCard(activity, engine, listener, canControl, names));
         } else {
-            root.addView(moduleCard(activity, engine, spec));
-            root.addView(roleCard(activity, engine, role, spec, listener));
+            body.addView(moduleCard(activity, engine, spec));
+            body.addView(roleCard(activity, engine, role, spec, listener));
         }
 
         if (notice != null && !notice.isEmpty()) {
@@ -212,25 +214,74 @@ public final class GameView {
             return card;
         }
 
-        if (!spec.chips.isEmpty()) {
-            card.addView(chipsRow(activity, spec, engine.reverseView() && Roles.seesColors(role)));
-        }
-        if (engine.infoHidden()) {
-            card.addView(Ui.muted(activity, "المعلومات اتخفت مؤقتاً…"));
+        Module module = engine.activeModule();
+        String moduleId = module == null ? Module.ID_WIRES : module.id();
+
+        if (Roles.seesColors(role)) {
+            // the deaf player sees the bomb itself, but never touches it
+            card.addView(ModuleViews.panel(activity,
+                    ModuleViews.create(activity, moduleId, spec, false, false, noop())));
+            if (!spec.lines.isEmpty()) {
+                for (String line : spec.lines) {
+                    card.addView(Ui.rules(activity, line));
+                }
+            }
+        } else if (Roles.canTouch(role)) {
+            // the blind player only gets grey controls, no colours and no words
+            View controls = ModuleViews.create(activity, moduleId, spec, true, true, handler(listener));
+            card.addView(ModuleViews.panel(activity, controls));
+            int result = engine.lastResult();
+            if (result != Module.IGNORED) {
+                ModuleViews.flash(controls, result == Module.CORRECT);
+            }
         } else {
             int limit = spec.lines.size();
-            if (Challenge.MUTE_ONE_RULE.equals(engine.challenge()) && Roles.hasTalkButton(role)) {
+            if (Challenge.MUTE_ONE_RULE.equals(engine.challenge())) {
                 limit = Math.min(1, limit);
             }
             for (int i = 0; i < limit; i++) {
-                TextView v = Ui.rules(activity, spec.lines.get(i));
-                card.addView(v);
+                card.addView(Ui.rules(activity, spec.lines.get(i)));
+            }
+            if (!spec.chips.isEmpty()) {
+                card.addView(chipsRow(activity, spec, engine.reverseView()));
             }
         }
-        if (spec.controls > 0) {
-            card.addView(controlsRow(activity, spec, listener, engine.controlsLocked()));
-        }
         return card;
+    }
+
+    private static ModuleViews.Handler noop() {
+        return new ModuleViews.Handler() {
+            @Override
+            public void onTap(int index) {
+            }
+
+            @Override
+            public void onHold(long durationMs) {
+            }
+
+            @Override
+            public void onToggle(int index, boolean value) {
+            }
+        };
+    }
+
+    private static ModuleViews.Handler handler(final ActionListener listener) {
+        return new ModuleViews.Handler() {
+            @Override
+            public void onTap(int index) {
+                listener.onTap(index);
+            }
+
+            @Override
+            public void onHold(long durationMs) {
+                listener.onHold(durationMs);
+            }
+
+            @Override
+            public void onToggle(int index, boolean value) {
+                listener.onToggle(index, value);
+            }
+        };
     }
 
     private static String roleGlyph(String role) {
