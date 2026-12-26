@@ -373,6 +373,24 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
         // Only the single phone mode hands the device over.
     }
 
+    @Override
+    public void onReplaySame() {
+        engine.replay(true);
+        sendAllViews();
+        broadcastState();
+        notice = "";
+        render();
+    }
+
+    @Override
+    public void onReplayNew() {
+        engine.replay(false);
+        sendAllViews();
+        broadcastState();
+        notice = "";
+        render();
+    }
+
     // ---------------------------------------------------------------- drawing
 
     private String role() {

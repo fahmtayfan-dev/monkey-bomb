@@ -79,6 +79,14 @@ public class MainActivity extends Activity {
         pass.setOnClickListener(v -> choosePassPlayMode());
         root.addView(pass);
 
+        Button training = Ui.button(this, "تدريب", 0xFF000000, Ui.GREEN);
+        training.setOnClickListener(v -> startActivity(new Intent(this, TrainingActivity.class)));
+        root.addView(training);
+
+        Button stats = Ui.button(this, "إحصائيات الفريق", 0xFF000000, Ui.GREEN);
+        stats.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
+        root.addView(stats);
+
         Button settingsButton = Ui.button(this, "الإعدادات", 0xFF000000, Ui.GREEN);
         settingsButton.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         root.addView(settingsButton);

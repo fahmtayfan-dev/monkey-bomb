@@ -112,6 +112,24 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     }
 
     @Override
+    public void onReplaySame() {
+        engine.replay(true);
+        turnSeat = 0;
+        covering = true;
+        notice = "";
+        render();
+    }
+
+    @Override
+    public void onReplayNew() {
+        engine.replay(false);
+        turnSeat = 0;
+        covering = true;
+        notice = "";
+        render();
+    }
+
+    @Override
     public void onHandOff() {
         turnSeat = (turnSeat + 1) % 3;
         covering = true;

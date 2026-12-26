@@ -99,8 +99,24 @@ public class HostEngine {
 
     /** Builds the round for the current stage and starts the clock. */
     public void start() {
+        if (seed == 0) {
+            seed = System.currentTimeMillis();
+        }
+        random = new Random(seed);
         buildRound();
         startClock();
+    }
+
+    /** Replays the stage: the same puzzle when sameSeed is true, a fresh one otherwise. */
+    public void replay(boolean sameSeed) {
+        handler.removeCallbacksAndMessages(null);
+        if (!sameSeed || seed == 0) {
+            seed = System.currentTimeMillis();
+        }
+        random = new Random(seed);
+        buildRound();
+        startClock();
+        notifyChanged();
     }
 
     public void buildRound() {

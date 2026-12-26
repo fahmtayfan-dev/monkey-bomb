@@ -31,6 +31,10 @@ public final class GameView {
         void onNextStage();
 
         void onHandOff();
+
+        void onReplaySame();
+
+        void onReplayNew();
     }
 
     private GameView() {
@@ -51,13 +55,7 @@ public final class GameView {
             root.addView(Ui.muted(activity, notice));
         }
         if (!engine.playing()) {
-            root.addView(Ui.body(activity, Protocol.STATUS_DEFUSED.equals(engine.status())
-                    ? "اتفكت القنبلة" : "انفجرت القنبلة"));
-        }
-        if (isHost && !engine.playing()) {
-            Button next = Ui.button(activity, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
-            next.setOnClickListener(v -> listener.onNextStage());
-            root.addView(next);
+            root.addView(resultCard(activity, engine, listener));
         }
         if (showHandOff) {
             Button hand = Ui.button(activity, "تسليم الجهاز", Ui.CARD, Ui.TEXT);
@@ -73,6 +71,34 @@ public final class GameView {
             root.addView(talk);
         }
         return root;
+    }
+
+    /** Victory or defeat, with the team's numbers and the replay options. */
+    private static LinearLayout resultCard(Activity activity, HostEngine engine, ActionListener listener) {
+        boolean won = Protocol.STATUS_DEFUSED.equals(engine.status());
+        LinearLayout card = Ui.card(activity);
+        TextView head = Ui.title(activity, won ? "اتفكت القنبلة" : "انفجرت القنبلة");
+        head.setTextColor(won ? Ui.GREEN : Ui.RED);
+        card.addView(head);
+        card.addView(Ui.body(activity, "المرحلة: " + engine.stage()
+                + " · الصعوبة: " + engine.difficulty()
+                + " · الغلطات: " + engine.strikes() + "/" + engine.maxStrikes()));
+        card.addView(Ui.body(activity, won
+                ? "الوقت الفاضل: " + Ui.mmss(engine.secondsLeft()) + " · الموديولات: " + engine.moduleCount()
+                : "الوقت اللي كان فاضل: " + Ui.mmss(engine.secondsLeft())));
+
+        Button next = Ui.button(activity, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
+        next.setOnClickListener(v -> listener.onNextStage());
+        card.addView(next);
+
+        Button again = Ui.button(activity, "نفس اللغز تاني", Ui.CARD, Ui.TEXT);
+        again.setOnClickListener(v -> listener.onReplaySame());
+        card.addView(again);
+
+        Button fresh = Ui.button(activity, "لغز جديد", Ui.CARD, Ui.TEXT);
+        fresh.setOnClickListener(v -> listener.onReplayNew());
+        card.addView(fresh);
+        return card;
     }
 
     public static LinearLayout topBar(Activity activity, HostEngine engine, String role, boolean isHost) {
