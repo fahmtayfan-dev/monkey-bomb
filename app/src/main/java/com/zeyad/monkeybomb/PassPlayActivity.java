@@ -301,7 +301,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             renderInternal();
         } catch (RuntimeException e) {
             Diag.log("RENDER FAILED: " + e);
-            Diag.save(this);
             setContentView(recoveryScreen(e));
         }
     }
