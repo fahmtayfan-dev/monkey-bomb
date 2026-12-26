@@ -21,10 +21,10 @@ public class MemoryModule extends Module {
             {3, 1, 2, 0}
     };
 
-    private static final int ROUNDS = 3;
-    private static final int PER_ROUND = 3;
+    private int rounds = 3;
+    private int perRound = 3;
 
-    private final int[][] sequence = new int[ROUNDS][PER_ROUND];
+    private int[][] sequence = new int[rounds][perRound];
     private int round;
     private int step;
 
@@ -39,11 +39,14 @@ public class MemoryModule extends Module {
     }
 
     @Override
-    public void generate(Random random) {
+    public void generate(Random random, int difficulty) {
+        rounds = difficulty >= 4 ? 4 : 3;
+        perRound = difficulty >= 5 ? 4 : 3;
+        sequence = new int[rounds][perRound];
         round = 0;
         step = 0;
-        for (int r = 0; r < ROUNDS; r++) {
-            for (int i = 0; i < PER_ROUND; i++) {
+        for (int r = 0; r < rounds; r++) {
+            for (int i = 0; i < perRound; i++) {
                 sequence[r][i] = random.nextInt(NAMES.length);
             }
         }
@@ -51,12 +54,12 @@ public class MemoryModule extends Module {
 
     @Override
     public ViewSpec deafView() {
-        ViewSpec s = spec("القنبلة — ذاكرة الألوان " + (Math.min(round, ROUNDS - 1) + 1) + "/" + ROUNDS);
-        if (round >= ROUNDS) {
+        ViewSpec s = spec("القنبلة — ذاكرة الألوان " + (Math.min(round, rounds - 1) + 1) + "/" + rounds);
+        if (round >= rounds) {
             s.lines.add("خلصت.");
             return s;
         }
-        for (int i = 0; i < PER_ROUND; i++) {
+        for (int i = 0; i < perRound; i++) {
             int c = sequence[round][i];
             chip(s, NAMES[c], COLORS[c], "");
         }
@@ -68,7 +71,7 @@ public class MemoryModule extends Module {
     public ViewSpec muteView() {
         ViewSpec s = spec("الدليل — ذاكرة الألوان");
         s.lines.add("خد الألوان اللي بيقولها، وكل لون حوّله لرقم الزرار من جدول الجولة.");
-        for (int r = 0; r < ROUNDS; r++) {
+        for (int r = 0; r < rounds; r++) {
             StringBuilder line = new StringBuilder("الجولة " + (r + 1) + ": ");
             for (int c = 0; c < NAMES.length; c++) {
                 line.append(NAMES[c]).append(" ← ").append(TABLES[r][c] + 1);
@@ -105,7 +108,7 @@ public class MemoryModule extends Module {
             return WRONG;
         }
         step++;
-        if (step >= PER_ROUND) {
+        if (step >= perRound) {
             step = 0;
             round++;
         }
@@ -114,7 +117,7 @@ public class MemoryModule extends Module {
 
     @Override
     public boolean isSolved() {
-        return round >= ROUNDS;
+        return round >= rounds;
     }
 
     @Override
@@ -122,6 +125,6 @@ public class MemoryModule extends Module {
         if (isSolved()) {
             return "خلص";
         }
-        return "جولة " + (round + 1) + " من " + ROUNDS + "، ضغطة " + (step + 1) + " من " + PER_ROUND;
+        return "جولة " + (round + 1) + " من " + rounds + "، ضغطة " + (step + 1) + " من " + perRound;
     }
 }

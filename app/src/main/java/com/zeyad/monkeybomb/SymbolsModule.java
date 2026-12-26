@@ -11,7 +11,7 @@ import java.util.Random;
  */
 public class SymbolsModule extends Module {
 
-    private static final String[] POOL = {"▲", "●", "■", "◆", "✚"};
+    private static final String[] POOL = {"▲", "●", "■", "◆", "✚", "★", "✖", "⬟"};
 
     /** One fixed press order per possible first symbol: the five columns. */
     private static final int[][] COLUMNS = {
@@ -37,10 +37,11 @@ public class SymbolsModule extends Module {
     }
 
     @Override
-    public void generate(Random random) {
+    public void generate(Random random, int difficulty) {
         step = 0;
-        // Pick four of the five symbols without repeating one.
-        int[] picks = new int[POOL.length];
+        // Easy uses the five guide symbols; harder stages pull from the wider pool.
+        int poolSize = difficulty >= 4 ? POOL.length : 5;
+        int[] picks = new int[poolSize];
         for (int i = 0; i < picks.length; i++) {
             picks[i] = i;
         }
@@ -53,7 +54,7 @@ public class SymbolsModule extends Module {
         for (int i = 0; i < 4; i++) {
             symbols[i] = POOL[picks[i]];
         }
-        int column = picks[0];
+        int column = picks[0] % COLUMNS.length;
         System.arraycopy(COLUMNS[column], 0, order, 0, 4);
     }
 

@@ -13,7 +13,7 @@ public class SwitchesModule extends Module {
     private static final int COUNT = 4;
 
     private final boolean[] states = new boolean[COUNT];
-    private final int[] order = new int[COUNT];
+    private int[] order = new int[COUNT];
     private int step;
 
     @Override
@@ -27,17 +27,23 @@ public class SwitchesModule extends Module {
     }
 
     @Override
-    public void generate(Random random) {
+    public void generate(Random random, int difficulty) {
         step = 0;
         for (int i = 0; i < COUNT; i++) {
             states[i] = random.nextBoolean();
-            order[i] = i;
         }
-        for (int i = COUNT - 1; i > 0; i--) {
+        // Easy: flip every switch once. Harder: five or six flips, so one or two repeat.
+        int flips = difficulty >= 5 ? 6 : (difficulty >= 3 ? 5 : 4);
+        order = new int[flips];
+        int[] base = {0, 1, 2, 3};
+        for (int i = base.length - 1; i > 0; i--) {
             int j = random.nextInt(i + 1);
-            int tmp = order[i];
-            order[i] = order[j];
-            order[j] = tmp;
+            int tmp = base[i];
+            base[i] = base[j];
+            base[j] = tmp;
+        }
+        for (int i = 0; i < flips; i++) {
+            order[i] = base[i % COUNT];
         }
     }
 
@@ -54,9 +60,15 @@ public class SwitchesModule extends Module {
     public ViewSpec muteView() {
         ViewSpec s = spec("الدليل — المفاتيح");
         s.lines.add("اسأل: أنهي لمبات منوّرة وأنهي مطفيّة؟");
-        s.lines.add("الترتيب المطلوب: " + (order[0] + 1) + " ← " + (order[1] + 1) + " ← "
-                + (order[2] + 1) + " ← " + (order[3] + 1));
-        s.lines.add("يعني: قلّب المفتاح ده، وبعدين اللي بعده، بالترتيب. ممنوع تقلب مفتاح مرتين.");
+        StringBuilder orderLine = new StringBuilder("الترتيب المطلوب: ");
+        for (int i = 0; i < order.length; i++) {
+            orderLine.append(order[i] + 1);
+            if (i < order.length - 1) {
+                orderLine.append(" ← ");
+            }
+        }
+        s.lines.add(orderLine.toString());
+        s.lines.add("يعني: قلّب المفتاح ده، وبعدين اللي بعده، بالترتيب. لو المفتاح اتكرر يبقى ترجّعه لحالته الأصلية.");
         return s;
     }
 
@@ -80,7 +92,7 @@ public class SwitchesModule extends Module {
         if (index < 0 || index >= COUNT) {
             return IGNORED;
         }
-        if (index != order[step] || value == states[index]) {
+        if (step >= order.length || index != order[step] || value == states[index]) {
             return WRONG;
         }
         states[index] = value;
@@ -90,11 +102,11 @@ public class SwitchesModule extends Module {
 
     @Override
     public boolean isSolved() {
-        return step >= COUNT;
+        return step >= order.length;
     }
 
     @Override
     public String progress() {
-        return isSolved() ? "خلص" : "قلّب " + step + " من " + COUNT;
+        return isSolved() ? "خلص" : "قلّب " + step + " من " + order.length;
     }
 }

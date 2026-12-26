@@ -36,6 +36,7 @@ public final class Protocol {
     public static final String K_STAGE = "stage";
     public static final String K_SECONDS = "secs";
     public static final String K_STRIKES = "strikes";
+    public static final String K_STRIKES_MAX = "strikesMax";
     public static final String K_STATUS = "status";
     public static final String K_CUT = "cut";
     public static final String K_INDEX = "index";

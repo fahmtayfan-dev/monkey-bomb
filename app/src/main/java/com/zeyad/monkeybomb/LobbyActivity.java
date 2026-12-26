@@ -27,6 +27,11 @@ public class LobbyActivity extends Activity {
     private boolean isHost;
     private String playerName;
     private int timerMinutes = 5;
+    private String gameMode = "CAMPAIGN";
+    private int stageNumber = 1;
+    private int customStrikes = 3;
+    private int customDifficulty = 2;
+    private final List<String> customModules = new ArrayList<>();
 
     private NearbyConnectionManager mgr;
     private final Map<String, String> players = new LinkedHashMap<>();
@@ -45,6 +50,20 @@ public class LobbyActivity extends Activity {
         Ui.rtl(this);
         isHost = "HOST".equals(getIntent().getStringExtra("mode"));
         playerName = getIntent().getStringExtra("name");
+        String mode = getIntent().getStringExtra("gameMode");
+        if (mode != null) {
+            gameMode = mode;
+        }
+        stageNumber = getIntent().getIntExtra("stage", 1);
+        customStrikes = getIntent().getIntExtra("customStrikes", 3);
+        customDifficulty = getIntent().getIntExtra("customDifficulty", 2);
+        ArrayList<String> chosen = getIntent().getStringArrayListExtra("customModules");
+        if (chosen != null) {
+            customModules.addAll(chosen);
+        }
+        if ("CAMPAIGN".equals(gameMode)) {
+            timerMinutes = Math.max(1, Math.min(10, Campaign.campaign(stageNumber).timerSeconds / 60));
+        }
 
         mgr = Net.get(this).manager();
         mgr.setLocalName(playerName);
@@ -64,7 +83,13 @@ public class LobbyActivity extends Activity {
 
     private void buildUi() {
         root = Ui.screen(this);
-        root.addView(Ui.title(this, isHost ? "روم " + playerName : "ادخل روم"));
+        String roomTitle = "روم " + playerName;
+        if (isHost && "CAMPAIGN".equals(gameMode)) {
+            roomTitle = "الحملة — مرحلة " + stageNumber;
+        } else if (isHost && "ENDLESS".equals(gameMode)) {
+            roomTitle = "بلا نهاية";
+        }
+        root.addView(Ui.title(this, isHost ? roomTitle : "ادخل روم"));
 
         status = Ui.muted(this, "");
         status.setGravity(Gravity.CENTER);
@@ -260,6 +285,11 @@ public class LobbyActivity extends Activity {
         intent.putExtra("mode", "HOST");
         intent.putExtra("name", playerName);
         intent.putExtra("timer", timerMinutes * 60);
+        intent.putExtra("gameMode", gameMode);
+        intent.putExtra("stage", stageNumber);
+        intent.putExtra("customStrikes", customStrikes);
+        intent.putExtra("customDifficulty", customDifficulty);
+        intent.putStringArrayListExtra("customModules", new ArrayList<>(customModules));
         intent.putStringArrayListExtra("endpoints", new ArrayList<>(endpoints));
         intent.putStringArrayListExtra("names", new ArrayList<>(players.values()));
         startActivity(intent);

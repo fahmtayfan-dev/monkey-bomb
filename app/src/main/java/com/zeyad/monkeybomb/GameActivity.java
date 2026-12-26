@@ -29,7 +29,6 @@ import java.util.Random;
  */
 public class GameActivity extends Activity {
 
-    private static final int MAX_STRIKES = 3;
 
     private boolean isHost;
     private String playerName;
@@ -46,6 +45,13 @@ public class GameActivity extends Activity {
     private List<Module> modules = new ArrayList<>();
     private int active;
     private int roleOffset;
+    private StagePlan plan;
+    private final List<String> customModules = new ArrayList<>();
+    private String gameMode = "CAMPAIGN";
+    private int maxStrikes = 3;
+    private int customStrikes = 3;
+    private int customDifficulty = 2;
+    private Progress progress;
 
     // shared state
     private int stage = 1;
@@ -85,6 +91,18 @@ public class GameActivity extends Activity {
         if (ns != null) {
             names.addAll(ns);
         }
+        String mode = getIntent().getStringExtra("gameMode");
+        if (mode != null) {
+            gameMode = mode;
+        }
+        stage = getIntent().getIntExtra("stage", 1);
+        customStrikes = getIntent().getIntExtra("customStrikes", 3);
+        customDifficulty = getIntent().getIntExtra("customDifficulty", 2);
+        ArrayList<String> chosen = getIntent().getStringArrayListExtra("customModules");
+        if (chosen != null) {
+            customModules.addAll(chosen);
+        }
+        progress = new Progress(this);
         secondsLeft = timerSeconds;
 
         mgr = Net.get(this).manager();
@@ -107,34 +125,29 @@ public class GameActivity extends Activity {
 
     // ---------------------------------------------------------------- rounds
 
-    /** The ladder for now: one new module per stage, then two at a time. */
-    private List<String> modulesForStage(int stageNumber) {
-        switch (stageNumber) {
-            case 1:
-                return Collections.singletonList(Module.ID_WIRES);
-            case 2:
-                return Collections.singletonList(Module.ID_BUTTON);
-            case 3:
-                return Collections.singletonList(Module.ID_SWITCHES);
-            case 4:
-                return Collections.singletonList(Module.ID_SYMBOLS);
-            case 5:
-                return Collections.singletonList(Module.ID_MEMORY);
-            default:
-                List<String> all = new ArrayList<>(ModuleFactory.ALL);
-                Collections.shuffle(all, random);
-                int count = Math.min(2 + (stageNumber - 6) / 3, 3);
-                return new ArrayList<>(all.subList(0, count));
+    /** Builds this stage from the mode: campaign ladder, endless, or the host's custom setup. */
+    private StagePlan buildPlan() {
+        StagePlan base;
+        if ("ENDLESS".equals(gameMode)) {
+            base = Campaign.endless(stage, random);
+        } else if ("CUSTOM".equals(gameMode)) {
+            base = Campaign.custom(stage, customModules, Math.max(1, timerSeconds / 60), customStrikes, customDifficulty);
+        } else {
+            base = Campaign.campaign(stage);
         }
+        // The host's clock setting always wins; the lobby seeds it from the plan.
+        return new StagePlan(base.stage, base.modules, timerSeconds, base.maxStrikes, base.difficulty, base.label);
     }
 
     private void buildRound() {
+        plan = buildPlan();
+        maxStrikes = plan.maxStrikes;
         strikes = 0;
         secondsLeft = timerSeconds;
         status = Protocol.STATUS_PLAYING;
-        modules = ModuleFactory.createAll(modulesForStage(stage));
+        modules = ModuleFactory.createAll(plan.modules);
         for (Module module : modules) {
-            module.generate(random);
+            module.generate(random, plan.difficulty);
         }
         active = 0;
         myRole = roleOfSeat(0);
@@ -193,6 +206,7 @@ public class GameActivity extends Activity {
             roleMsg.put(Protocol.K_STAGE, stage);
             roleMsg.put(Protocol.K_TIMER, timerSeconds);
             roleMsg.put(Protocol.K_SECONDS, secondsLeft);
+            roleMsg.put(Protocol.K_STRIKES_MAX, maxStrikes);
             mgr.send(endpointId, roleMsg.toString());
 
             if (modules.isEmpty() || active >= modules.size()) {
@@ -233,6 +247,7 @@ public class GameActivity extends Activity {
             state.put(Protocol.K_STAGE, stage);
             state.put(Protocol.K_SECONDS, secondsLeft);
             state.put(Protocol.K_STRIKES, strikes);
+            state.put(Protocol.K_STRIKES_MAX, maxStrikes);
             state.put(Protocol.K_STATUS, status);
             state.put(Protocol.K_MODULE, moduleTitle);
             state.put(Protocol.K_PROGRESS, moduleProgress);
@@ -265,6 +280,7 @@ public class GameActivity extends Activity {
                 if (secondsLeft <= 0) {
                     secondsLeft = 0;
                     status = Protocol.STATUS_EXPLODED;
+                    progress.recordResult(false, 0, stage);
                     broadcastState();
                     broadcastResult("خلص الوقت");
                     render();
@@ -300,6 +316,10 @@ public class GameActivity extends Activity {
             if (active >= modules.size()) {
                 status = Protocol.STATUS_DEFUSED;
                 handler.removeCallbacksAndMessages(null);
+                progress.recordResult(true, secondsLeft, stage);
+                if ("CAMPAIGN".equals(gameMode)) {
+                    progress.unlockNext(stage);
+                }
                 broadcastState();
                 broadcastResult("اتفكت القنبلة");
                 render();
@@ -318,9 +338,10 @@ public class GameActivity extends Activity {
         }
         strikes++;
         notice = reason;
-        if (strikes >= MAX_STRIKES) {
+        if (strikes >= maxStrikes) {
             status = Protocol.STATUS_EXPLODED;
             handler.removeCallbacksAndMessages(null);
+            progress.recordResult(false, secondsLeft, stage);
             broadcastState();
             broadcastResult("٣ غلطات — انفجرت");
         } else {
@@ -361,6 +382,7 @@ public class GameActivity extends Activity {
                     stage = msg.optInt(Protocol.K_STAGE, stage);
                     timerSeconds = msg.optInt(Protocol.K_TIMER, timerSeconds);
                     secondsLeft = msg.optInt(Protocol.K_SECONDS, secondsLeft);
+                    maxStrikes = msg.optInt(Protocol.K_STRIKES_MAX, maxStrikes);
                     render();
                 } else if (Protocol.MODULE.equals(type)) {
                     moduleTitle = msg.optString(Protocol.K_TITLE, "");
@@ -379,6 +401,7 @@ public class GameActivity extends Activity {
                     stage = msg.optInt(Protocol.K_STAGE, stage);
                     secondsLeft = msg.optInt(Protocol.K_SECONDS, secondsLeft);
                     strikes = msg.optInt(Protocol.K_STRIKES, strikes);
+                    maxStrikes = msg.optInt(Protocol.K_STRIKES_MAX, maxStrikes);
                     status = msg.optString(Protocol.K_STATUS, status);
                     String title = msg.optString(Protocol.K_MODULE, "");
                     if (!title.isEmpty()) {
@@ -472,11 +495,11 @@ public class GameActivity extends Activity {
     private String infoText() {
         boolean words = !Roles.BLIND.equals(myRole) || isHost;
         if (words) {
-            return "المرحلة " + stage + " · غلطات " + strikes + "/" + MAX_STRIKES
+            return "المرحلة " + stage + " · غلطات " + strikes + "/" + maxStrikes
                     + (moduleTitle.isEmpty() ? "" : " · " + moduleTitle);
         }
         StringBuilder dots = new StringBuilder();
-        for (int i = 0; i < MAX_STRIKES; i++) {
+        for (int i = 0; i < maxStrikes; i++) {
             dots.append(i < strikes ? "● " : "○ ");
         }
         return dots.toString().trim();

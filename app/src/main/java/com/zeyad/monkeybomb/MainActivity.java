@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
 
     private EditText nameField;
     private String pendingMode;
+    private String pendingGameMode;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,12 +55,20 @@ public class MainActivity extends Activity {
         nameCard.addView(nameField);
         root.addView(nameCard);
 
-        Button host = Ui.button(this, "اعمل روم", Ui.YELLOW, 0xFF101010);
-        host.setOnClickListener(v -> startLobby("HOST"));
+        Button campaign = Ui.button(this, "الحملة", Ui.YELLOW, 0xFF101010);
+        campaign.setOnClickListener(v -> startCampaign());
+        root.addView(campaign);
+
+        Button host = Ui.button(this, "روم حر", Ui.CARD, Ui.TEXT);
+        host.setOnClickListener(v -> startLobby("HOST", "CUSTOM"));
         root.addView(host);
 
-        Button join = Ui.button(this, "ادخل", Ui.CARD, Ui.TEXT);
-        join.setOnClickListener(v -> startLobby("JOIN"));
+        Button endless = Ui.button(this, "بلا نهاية", Ui.CARD, Ui.TEXT);
+        endless.setOnClickListener(v -> startLobby("HOST", "ENDLESS"));
+        root.addView(endless);
+
+        Button join = Ui.button(this, "ادخل روم", Ui.CARD, Ui.TEXT);
+        join.setOnClickListener(v -> startLobby("JOIN", null));
         root.addView(join);
 
         Button how = Ui.button(this, "إزاي تلعب", 0xFF000000, Ui.GREEN);
@@ -67,6 +76,9 @@ public class MainActivity extends Activity {
         root.addView(how);
 
         root.addView(Ui.spacer(this, 8));
+        Progress progress = new Progress(this);
+        root.addView(Ui.muted(this, "اتفكّت: " + progress.defused() + " · انفجرت: " + progress.exploded()
+                + " · أطول سلسلة: " + progress.bestStreak()));
         root.addView(Ui.muted(this, "اللعب محتاج Google Play services على التلات أجهزة."));
 
         setContentView(root);
@@ -77,7 +89,19 @@ public class MainActivity extends Activity {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
     }
 
-    private void startLobby(String mode) {
+    private void startCampaign() {
+        String name = nameField.getText().toString().trim();
+        if (name.isEmpty()) {
+            nameField.setError("اكتب اسمك الأول");
+            return;
+        }
+        prefs().edit().putString("name", name).apply();
+        Intent intent = new Intent(this, StageSelectActivity.class);
+        intent.putExtra("name", name);
+        startActivity(intent);
+    }
+
+    private void startLobby(String mode, String gameMode) {
         String name = nameField.getText().toString().trim();
         if (name.isEmpty()) {
             nameField.setError("اكتب اسمك الأول");
@@ -85,6 +109,7 @@ public class MainActivity extends Activity {
         }
         prefs().edit().putString("name", name).apply();
         pendingMode = mode;
+        pendingGameMode = gameMode;
         String[] missing = missingPermissions();
         if (missing.length > 0) {
             requestPermissions(missing, REQ_PERMS);
@@ -139,6 +164,13 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, LobbyActivity.class);
         intent.putExtra("mode", mode);
         intent.putExtra("name", name);
+        if (pendingGameMode != null) {
+            intent.putExtra("gameMode", pendingGameMode);
+            if ("CUSTOM".equals(pendingGameMode)) {
+                intent.putExtra("customDifficulty", 2);
+                intent.putExtra("customStrikes", 3);
+            }
+        }
         startActivity(intent);
     }
 

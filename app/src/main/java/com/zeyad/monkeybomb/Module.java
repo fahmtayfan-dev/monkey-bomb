@@ -61,8 +61,8 @@ public abstract class Module {
 
     public abstract String title();
 
-    /** Host only: build a fresh puzzle. */
-    public abstract void generate(Random random);
+    /** Host only: build a fresh puzzle. Higher difficulty means harder rules, not just less time. */
+    public abstract void generate(Random random, int difficulty);
 
     /** What the player who cannot hear is allowed to see. */
     public abstract ViewSpec deafView();

@@ -18,6 +18,7 @@ public class BigButtonModule extends Module {
     private static final long HOLD_MIN_MS = 3000;
     private static final long HOLD_MAX_MS = 6000;
 
+    private long holdMaxMs = HOLD_MAX_MS;
     private int colorIndex;
     private int wordIndex;
     private boolean solved;
@@ -33,7 +34,8 @@ public class BigButtonModule extends Module {
     }
 
     @Override
-    public void generate(Random random) {
+    public void generate(Random random, int difficulty) {
+        holdMaxMs = difficulty >= 4 ? 5000 : HOLD_MAX_MS;
         colorIndex = random.nextInt(COLORS.length);
         wordIndex = random.nextInt(WORDS.length);
         solved = false;
@@ -96,7 +98,7 @@ public class BigButtonModule extends Module {
         long duration = action.optLong("d", 0);
         boolean hold = mustHold();
         if (KIND_HOLD.equals(kind)) {
-            if (hold && duration >= HOLD_MIN_MS && duration <= HOLD_MAX_MS) {
+            if (hold && duration >= HOLD_MIN_MS && duration <= holdMaxMs) {
                 solved = true;
                 return CORRECT;
             }
