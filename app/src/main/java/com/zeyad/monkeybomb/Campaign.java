@@ -25,44 +25,56 @@ public final class Campaign {
         int difficulty;
         int timer;
 
-        if (s <= 5) {
-            // Training ladder: one new module per stage, and the first two are quick.
-            modules.add(all.get(s - 1));
+        if (s == 1) {
+            // One easy module and three minutes: the teaching stage.
+            modules.add(all.get(0));
             difficulty = 1;
-            timer = s <= 2 ? 180 : 300;
+            timer = 180;
+        } else if (s <= 3) {
+            modules.add(all.get((s - 1) % all.size()));
+            difficulty = 2;
+            timer = 150;
+        } else if (s <= 6) {
+            int i = (s - 4) % all.size();
+            modules.add(all.get(i));
+            modules.add(all.get((i + 1) % all.size()));
+            difficulty = 3;
+            timer = 200;
         } else if (s <= 9) {
-            int i = (s - 6) % all.size();
+            int i = (s - 7) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 2) % all.size()));
-            difficulty = 2;
-            timer = 300;
+            difficulty = 4;
+            timer = 190;
         } else if (s <= 14) {
             int i = (s - 10) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 1) % all.size()));
-            difficulty = 3;
-            timer = 280;
+            modules.add(all.get((i + 3) % all.size()));
+            difficulty = 4;
+            timer = 240;
         } else if (s <= 19) {
             int i = (s - 15) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 2) % all.size()));
             modules.add(all.get((i + 4) % all.size()));
-            difficulty = 4;
-            timer = 270;
+            difficulty = 5;
+            timer = 220;
         } else if (s <= 24) {
             int i = (s - 20) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 1) % all.size()));
             modules.add(all.get((i + 3) % all.size()));
-            difficulty = 4;
-            timer = 260;
+            difficulty = 5;
+            timer = 200;
         } else {
             int i = (s - 25) % all.size();
             modules.add(all.get(i));
+            modules.add(all.get((i + 1) % all.size()));
             modules.add(all.get((i + 2) % all.size()));
-            modules.add(all.get((i + 3) % all.size()));
+            modules.add(all.get((i + 4) % all.size()));
             difficulty = 5;
-            timer = 250;
+            timer = 200;
         }
         return new StagePlan(s, modules, timer, 3, difficulty, "الحملة — مرحلة " + s);
     }

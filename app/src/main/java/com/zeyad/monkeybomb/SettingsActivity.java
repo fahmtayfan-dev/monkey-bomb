@@ -33,6 +33,7 @@ public class SettingsActivity extends Activity {
         effects.addView(toggle("تقليل الوميض", "النور بيخف بشكل هادي بدل ما يطفي فجأة.", "reduce_flash", settings.reduceFlash()));
         effects.addView(toggle("الصوت", "أصوات الضغط والنجاح والخطأ والانفجار، وتنبيه آخر ٣٠ ثانية.", "sound", settings.sound()));
         effects.addView(toggle("الاهتزاز", "اهتزاز خفيف عند النجاح والخطأ.", "vibration", settings.vibration()));
+        effects.addView(volumeRow());
         inner.addView(effects);
 
         inner.addView(Ui.sectionTitle(this, "إمكانية الوصول"));
@@ -71,6 +72,47 @@ public class SettingsActivity extends Activity {
         } catch (Exception e) {
             return "?";
         }
+    }
+
+    /** Sound level, separate from the sound switch and from vibration. */
+    private LinearLayout volumeRow() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 8));
+
+        LinearLayout row = Ui.row(this);
+        TextView label = Ui.body(this, "مستوى الصوت");
+        label.setTextSize(17);
+        row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final TextView value = Ui.muted(this, percent(settings.volume()));
+        row.addView(value);
+        box.addView(row);
+
+        android.widget.SeekBar bar = new android.widget.SeekBar(this);
+        bar.setMax(100);
+        bar.setProgress(Math.round(settings.volume() * 100));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                settings.setVolume(progress / 100f);
+                value.setText(percent(progress / 100f));
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {
+            }
+        });
+        box.addView(bar);
+        box.addView(Ui.muted(this, "الصوت والاهتزاز منفصلين: تقدر تقفل واحد وتسيب التاني."));
+        return box;
+    }
+
+    private static String percent(float value) {
+        return Math.round(value * 100) + "%";
     }
 
     private LinearLayout toggle(String title, String description, String key, boolean checked) {

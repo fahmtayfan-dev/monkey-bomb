@@ -29,6 +29,15 @@ public final class Settings {
         return prefs.getBoolean("color_blind", false);
     }
 
+    /** How loud the generated sounds play: 0 silent, 1 full. */
+    public float volume() {
+        return Math.max(0f, Math.min(1f, prefs.getFloat("volume", 0.8f)));
+    }
+
+    public void setVolume(float value) {
+        prefs.edit().putFloat("volume", Math.max(0f, Math.min(1f, value))).apply();
+    }
+
     public boolean sound() {
         return prefs.getBoolean("sound", true);
     }

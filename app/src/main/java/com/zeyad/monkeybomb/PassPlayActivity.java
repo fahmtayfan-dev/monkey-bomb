@@ -175,8 +175,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onTick() {
         renderClock();
-        if (engine.playing() && engine.secondsLeft() <= 30) {
-            sound.tick();
+        if (engine.playing() && ClockTicks.shouldTick(engine.secondsLeft())) {
+            sound.tick(ClockTicks.fast(engine.secondsLeft()));
         }
     }
 
@@ -197,10 +197,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             progress.recordSession(won);
             if (won) {
                 sound.win();
-                sound.buzz(60);
             } else {
                 sound.explosion();
-                sound.buzz(400);
             }
         }
         render();
@@ -227,12 +225,15 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             covering = moved;
             render();
         }
+        String moduleId = engine.activeModule() == null ? Module.ID_WIRES : engine.activeModule().id();
+        boolean solved = engine.playing() && engine.activeIndex() != activeBefore;
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
             sound.wrong();
-            sound.buzz(120);
         } else if (engine.lastResult() == Module.CORRECT) {
-            sound.success();
-            sound.buzz(25);
+            sound.step(moduleId);
+            if (solved) {
+                sound.moduleDone();
+            }
         } else {
             sound.press();
         }
@@ -307,6 +308,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onHandOff() {
+        sound.ui();
         String from = currentPlayer();
         turns.advance();
         Diag.log("handoff from=" + from + " to=" + currentPlayer()
@@ -548,6 +550,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
         Button ready = Ui.button(this, "أنا جاهز", Ui.YELLOW, 0xFF101010);
         ready.setOnClickListener(v -> {
+            sound.ui();
             covering = false;
             render();
         });
