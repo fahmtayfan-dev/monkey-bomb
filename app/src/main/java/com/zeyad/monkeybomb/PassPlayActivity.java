@@ -54,6 +54,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private String roundLength = StageTime.NORMAL;
     private int customMinutes;
     private final java.util.HashMap<String, int[]> stageStats = new java.util.HashMap<>();
+    private int[] roleSwapPair;
+    private boolean swappedThisStage;
+    private int blackoutCountdown = 9;
     private View currentRoot;
     private boolean peeking;
     private int peekPlayer = -1;
@@ -130,8 +133,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     }
 
     private String roleOfPlayer(int playerIndex) {
-        return TurnQueue.roleOf(playerIndex, engine.stage(), offset, manualRoles,
-                names.size(), saboteurOn);
+        if (manualRoles != null && names.size() <= 3) {
+            return TurnQueue.roleOf(playerIndex, engine.stage(), offset, manualRoles,
+                    names.size(), saboteurOn);
+        }
+        return RoleSwap.roleAt(playerIndex, names.size(), engine.stage(), offset, saboteurOn, roleSwapPair);
     }
 
     /** The stage clock follows the group size; the only extra time is the vote bonus. */
@@ -169,7 +175,32 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     private String currentRole() {
         TurnQueue.Turn turn = turns.current();
-        return turn == null ? Roles.DEAF : turn.role;
+        if (turn == null) {
+            return Roles.DEAF;
+        }
+        return roleOfPlayer(turn.player);
+    }
+
+
+    /**
+     * Halfway through the stage two roles change places without a word. The handoff
+     * screens show the new role, so the team has to notice it themselves.
+     */
+    private void maybeSwapRoles() {
+        if (swappedThisStage || !engine.playing() || !new Settings(this).roleSwap()) {
+            return;
+        }
+        if (engine.moduleCount() < 2 || engine.activeIndex() < Math.max(1, engine.moduleCount() / 2)) {
+            return;
+        }
+        int[] pair = RoleSwap.pair(names.size(), engine.stage(), offset, saboteurOn);
+        if (pair == null) {
+            return;
+        }
+        roleSwapPair = pair;
+        swappedThisStage = true;
+        showRoles = false;
+        Diag.log("role swap: seats " + pair[0] + " and " + pair[1]);
     }
 
     // ---------------------------------------------------------------- engine callbacks
@@ -182,6 +213,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             // A new module: the group sees the information again before anyone presses.
             lastActive = engine.activeIndex();
             buildTurns();
+            maybeSwapRoles();
         }
         render();
     }
@@ -190,6 +222,14 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     public void onTick() {
         renderClock();
         applyDanger();
+        if (engine.playing() && new Settings(this).blackout()) {
+            blackoutCountdown--;
+            if (blackoutCountdown <= 0) {
+                engine.setEffect("HIDE", 2200);
+                blackoutCountdown = 9 + random.nextInt(4);
+                Diag.log("blackout for 2.2s");
+            }
+        }
         if (engine.playing() && ClockTicks.shouldTick(engine.secondsLeft())) {
             sound.tick(ClockTicks.fast(engine.secondsLeft()));
         }
@@ -290,6 +330,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onNextStage() {
         stageStats.clear();
+        roleSwapPair = null;
+        swappedThisStage = false;
+        blackoutCountdown = 9;
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;
@@ -306,6 +349,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onReplaySame() {
         stageStats.clear();
+        roleSwapPair = null;
+        swappedThisStage = false;
+        blackoutCountdown = 9;
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;
@@ -321,6 +367,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onReplayNew() {
         stageStats.clear();
+        roleSwapPair = null;
+        swappedThisStage = false;
+        blackoutCountdown = 9;
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;

@@ -52,6 +52,16 @@ public final class Settings {
     }
 
     /** Surprises (lights out, shake) can be switched off completely. */
+    /** The bomb goes dark for a couple of seconds now and then. */
+    public boolean blackout() {
+        return prefs.getBoolean("blackout", true);
+    }
+
+    /** Two roles change places halfway through the stage, without telling anyone. */
+    public boolean roleSwap() {
+        return prefs.getBoolean("role_swap", true);
+    }
+
     /** The clock speeds up in the second half of a stage. */
     public boolean speedingClock() {
         return prefs.getBoolean("speeding_clock", true);

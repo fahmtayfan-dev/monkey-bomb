@@ -28,6 +28,8 @@ public class SettingsActivity extends Activity {
         inner.addView(Ui.sectionTitle(this, "المؤثرات"));
         LinearLayout effects = Ui.card(this);
         effects.addView(toggle("المفاجآت", "نور يقطع، اهتزاز، عكس ألوان، إخفاء معلومات وتعطيل أزرار.", "surprises", settings.surprises()));
+        effects.addView(toggle("النور بيقطع", "القنبلة والمعلومات بتختفي ثانيتين كل شوية، وتبان بس وهي منورة.", "blackout", settings.blackout()));
+        effects.addView(toggle("تبديل في النص", "في نص المرحلة دورين بيتبدلوا من غير إعلان، والفريق لازم يكتشفها.", "role_swap", settings.roleSwap()));
         effects.addView(toggle("الوقت بيسرع", "بعد نص الموديولات الساعة بتجري بضعف السرعة.", "speeding_clock", settings.speedingClock()));
         effects.addView(toggle("المخرب", "اللاعب السابع يبقى المخرب. لو قافل، بيبقى الشاهد اللي شايف آخر غلطة.", "saboteur", settings.saboteur()));
         effects.addView(toggle("تقليل الحركة", "مفيش اهتزاز للشاشة خالص.", "reduce_motion", settings.reduceMotion()));

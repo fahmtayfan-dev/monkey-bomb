@@ -76,7 +76,15 @@ public final class GameView {
         boolean showsTools = Roles.seesColors(role) || Roles.canTouch(role);
 
         // The bomb keeps the middle of the screen and never scrolls away.
-        if (showsTools && spec != null) {
+        if (engine.infoHidden()) {
+            // Lights out: nothing on the bomb is readable until the light comes back.
+            LinearLayout dark = Ui.card(activity);
+            dark.setBackground(Ui.cardBackground(activity, 0xFF05070A, Ui.MUTED));
+            TextView off = Ui.body(activity, "النور قطع… استنوا تاني.");
+            off.setGravity(Gravity.CENTER);
+            dark.addView(off);
+            root.addView(dark);
+        } else if (showsTools && spec != null) {
             root.addView(moduleCard(activity, engine, spec));
             View tools = ModuleViews.create(activity, moduleId, spec,
                     Roles.canTouch(role), Roles.canTouch(role), handler(listener));
@@ -298,6 +306,10 @@ public final class GameView {
         }
         if (engine.silenceLeft() > 0) {
             card.addView(Ui.rules(activity, "عقوبة الصمت: " + engine.silenceLeft() + " ثانية — ممنوع أي حد يتكلم."));
+        }
+        if (engine.infoHidden()) {
+            card.addView(Ui.muted(activity, "النور قطع — المعلومات هتبان أول ما ينوّر."));
+            return card;
         }
         if (Roles.seesManual(role)) {
             if (engine.silenceLeft() > 0) {
