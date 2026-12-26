@@ -87,8 +87,8 @@ public class SwitchesModule extends Module {
         if (isSolved()) {
             return IGNORED;
         }
-        int index = action.optInt("i", -1);
-        boolean value = action.optBoolean("v", false);
+        int index = action.optInt(Protocol.K_INDEX, -1);
+        boolean value = action.optBoolean(Protocol.K_VALUE, false);
         if (index < 0 || index >= COUNT) {
             return IGNORED;
         }

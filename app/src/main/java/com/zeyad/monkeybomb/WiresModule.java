@@ -64,7 +64,7 @@ public class WiresModule extends Module {
         if (isSolved()) {
             return IGNORED;
         }
-        int index = action.optInt("i", -1);
+        int index = action.optInt(Protocol.K_INDEX, -1);
         if (index < 0 || index >= wires.size()) {
             return IGNORED;
         }

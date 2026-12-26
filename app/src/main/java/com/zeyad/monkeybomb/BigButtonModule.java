@@ -95,8 +95,8 @@ public class BigButtonModule extends Module {
         if (solved) {
             return IGNORED;
         }
-        String kind = action.optString("k", "");
-        long duration = action.optLong("d", 0);
+        String kind = action.optString(Protocol.K_KIND, "");
+        long duration = action.optLong(Protocol.K_DURATION, 0);
         boolean hold = mustHold();
         if (KIND_HOLD.equals(kind)) {
             if (hold && duration >= HOLD_MIN_MS && duration <= holdMaxMs) {

@@ -90,7 +90,17 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void buildTurns() {
         turns = new ArrayList<>();
         for (String role : Roles.ALL) {
-            turns.addAll(RoleTeams.team(role, names.size(), engine.stage(), offset));
+            for (int i = 0; i < names.size(); i++) {
+                if (role.equals(roleOfPlayer(i))) {
+                    turns.add(i);
+                }
+            }
+        }
+        if (turns.isEmpty()) {
+            // Never stall: worst case every player takes one turn in roster order.
+            for (int i = 0; i < names.size(); i++) {
+                turns.add(i);
+            }
         }
         turnIndex = 0;
         covering = true;
@@ -231,9 +241,17 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     public void onHandOff() {
         turnIndex++;
         if (turnIndex >= turns.size()) {
-            // The blind team keeps executing until the module is done.
+            // The blind team keeps executing; the info phase comes back with a new module.
             turnIndex = firstBlindTurn();
         }
+        covering = true;
+        notice = "";
+        render();
+    }
+
+    /** Jump back to the first turn (the deaf player) without restarting the stage. */
+    private void backToInfoPhase() {
+        turnIndex = 0;
         covering = true;
         notice = "";
         render();
@@ -291,6 +309,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         bar.addView(who);
         bar.addView(Ui.muted(this, "دور " + (Math.min(turnIndex, turns.size() - 1) + 1) + " من " + turns.size()
                 + " · " + names.size() + " لاعبين · المرحلة " + engine.stage()));
+        if (turnIndex != 0) {
+            Button info = Ui.small(this, "معلومات تانية", Ui.CARD2, Ui.YELLOW);
+            info.setOnClickListener(v -> backToInfoPhase());
+            bar.addView(info);
+        }
         return bar;
     }
 
