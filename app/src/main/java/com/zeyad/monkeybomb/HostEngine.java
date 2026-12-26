@@ -332,6 +332,10 @@ public class HostEngine {
         return secondsLeft;
     }
 
+    public int totalSeconds() {
+        return Math.max(1, timerOverride);
+    }
+
     public int strikes() {
         return strikes;
     }

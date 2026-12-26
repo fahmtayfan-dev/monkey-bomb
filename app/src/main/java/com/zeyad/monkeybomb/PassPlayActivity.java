@@ -377,7 +377,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     private void renderClock() {
         View clock = findViewById(R.id.game_clock);
-        if (clock instanceof TextView) {
+        if (clock instanceof ClockView) {
+            ((ClockView) clock).set(engine.secondsLeft(), engine.totalSeconds(), engine.playing());
+        } else if (clock instanceof TextView) {
             ((TextView) clock).setText(Ui.mmss(engine.secondsLeft()));
             ((TextView) clock).setTextColor(engine.secondsLeft() <= 30 ? Ui.RED
                     : (covering ? Ui.YELLOW : Ui.TEXT));

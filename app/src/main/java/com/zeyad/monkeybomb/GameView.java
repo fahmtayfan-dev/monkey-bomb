@@ -11,11 +11,13 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Draws the game screen from the engine plus one role view.
- * Shared by the three phone game and the single phone Pass & Play game.
+ * The game screen: the clock is the hero, then the module, then the role's own
+ * card, then the execution buttons. Shared by the three phone game and Pass & Play.
  */
 public final class GameView {
 
@@ -45,110 +47,110 @@ public final class GameView {
                                      String playerName, List<String> names,
                                      boolean showHandOff, boolean canControl, ActionListener listener) {
         LinearLayout root = Ui.screen(activity);
-        root.addView(topBar(activity, engine, role, isHost));
+        root.addView(topBar(activity, engine));
+        root.addView(clockBlock(activity, engine));
+
         if (isHost) {
             root.addView(judgeCard(activity, engine, playerName, names));
         }
-        root.addView(roleCard(activity, engine, role, spec, listener));
+
+        if (!engine.playing()) {
+            root.addView(resultCard(activity, engine, listener, canControl, names));
+        } else {
+            root.addView(moduleCard(activity, engine, spec));
+            root.addView(roleCard(activity, engine, role, spec, listener));
+        }
 
         if (notice != null && !notice.isEmpty()) {
-            root.addView(Ui.muted(activity, notice));
+            TextView n = Ui.muted(activity, notice);
+            n.setGravity(Gravity.CENTER);
+            root.addView(n);
         }
-        if (!engine.playing()) {
-            root.addView(resultCard(activity, engine, listener, canControl));
-        }
-        if (showHandOff) {
-            Button hand = Ui.button(activity, "خلصت دوري", Ui.CARD, Ui.TEXT);
+
+        if (showHandOff && engine.playing()) {
+            Button hand = Ui.primary(activity, "خلصت دوري");
             hand.setOnClickListener(v -> listener.onHandOff());
             root.addView(hand);
         }
-        if (engine.challenge() != null && !engine.challenge().isEmpty()
-                && Challenge.roleOf(engine.challenge()).equals(role)) {
-            root.addView(Ui.muted(activity, Challenge.title(engine.challenge())
-                    + " — " + Challenge.detail(engine.challenge())));
-        }
-        if (engine.deafSilenced()) {
-            root.addView(Ui.muted(activity, "من المرحلة ١٠: ممنوع أي كلام أو إشارة من أي حد. زرار «حد اتكلم» اتقفل."));
-        }
+
         if (Roles.hasTalkButton(role) && engine.playing() && !engine.deafSilenced()) {
-            Button talk = Ui.button(activity, "حد اتكلم", Ui.CARD, Ui.RED);
+            Button talk = Ui.small(activity, "حد اتكلم", Ui.CARD2, Ui.RED);
             talk.setOnClickListener(v -> listener.onTalk());
             root.addView(talk);
+        }
+        if (engine.deafSilenced() && engine.playing()) {
+            TextView lock = Ui.muted(activity, "من المرحلة ١٠: ممنوع أي كلام أو إشارة. زرار «حد اتكلم» اتقفل.");
+            lock.setGravity(Gravity.CENTER);
+            root.addView(lock);
         }
         return root;
     }
 
-    /** Victory or defeat, with the team's numbers and the replay options. */
-    private static LinearLayout resultCard(Activity activity, HostEngine engine, ActionListener listener,
-                                          boolean canControl) {
-        boolean won = Protocol.STATUS_DEFUSED.equals(engine.status());
-        LinearLayout card = Ui.card(activity);
-        TextView head = Ui.title(activity, won ? "اتفكت القنبلة" : "انفجرت القنبلة");
-        head.setTextColor(won ? Ui.GREEN : Ui.RED);
-        card.addView(head);
-        card.addView(Ui.body(activity, "المرحلة: " + engine.stage()
-                + " · الصعوبة: " + engine.difficulty()
-                + " · الغلطات: " + engine.strikes() + "/" + engine.maxStrikes()));
-        card.addView(Ui.body(activity, won
-                ? "الوقت الفاضل: " + Ui.mmss(engine.secondsLeft()) + " · الموديولات: " + engine.moduleCount()
-                : "الوقت اللي كان فاضل: " + Ui.mmss(engine.secondsLeft())));
+    // ------------------------------------------------------------ top bar and clock
 
-        if (!canControl) {
-            card.addView(Ui.muted(activity, "استنى صاحب الروم يختار المرحلة الجاية."));
-            return card;
-        }
-        Button next = Ui.button(activity, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
-        next.setOnClickListener(v -> listener.onNextStage());
-        card.addView(next);
+    private static LinearLayout topBar(Activity activity, HostEngine engine) {
+        LinearLayout bar = Ui.row(activity);
+        TextView stage = Ui.muted(activity, "المرحلة " + engine.stage()
+                + " · الصعوبة " + engine.difficulty()
+                + " · موديول " + (engine.activeIndex() + 1) + "/" + Math.max(1, engine.moduleCount()));
+        bar.addView(stage, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button again = Ui.button(activity, "نفس اللغز تاني", Ui.CARD, Ui.TEXT);
-        again.setOnClickListener(v -> listener.onReplaySame());
-        card.addView(again);
-
-        Button fresh = Ui.button(activity, "لغز جديد", Ui.CARD, Ui.TEXT);
-        fresh.setOnClickListener(v -> listener.onReplayNew());
-        card.addView(fresh);
-        return card;
+        StrikeView strikes = new StrikeView(activity);
+        strikes.set(engine.strikes(), engine.maxStrikes());
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(activity, 120), Ui.dp(activity, 30));
+        strikes.setLayoutParams(slp);
+        bar.addView(strikes);
+        return bar;
     }
 
-    public static LinearLayout topBar(Activity activity, HostEngine engine, String role, boolean isHost) {
-        LinearLayout bar = new LinearLayout(activity);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        boolean words = !Roles.BLIND.equals(role) || isHost;
+    private static LinearLayout clockBlock(Activity activity, HostEngine engine) {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(0, Ui.dp(activity, 10), 0, Ui.dp(activity, 4));
 
-        TextView clock = new TextView(activity);
+        ClockView clock = new ClockView(activity);
         clock.setId(R.id.game_clock);
-        clock.setText(Ui.mmss(engine.secondsLeft()));
-        clock.setTextSize(34);
-        clock.setTextColor(engine.secondsLeft() <= 30 && engine.playing() ? Ui.RED : Ui.TEXT);
-        clock.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-        bar.addView(clock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        clock.set(engine.secondsLeft(), engine.totalSeconds(), engine.playing());
+        box.addView(clock, new LinearLayout.LayoutParams(Ui.dp(activity, 156), Ui.dp(activity, 156)));
 
-        TextView info = new TextView(activity);
-        info.setId(R.id.game_info);
-        if (words) {
-            info.setText("المرحلة " + engine.stage() + " · غلطات " + engine.strikes() + "/" + engine.maxStrikes()
-                    + (engine.moduleTitle().isEmpty() ? "" : " · " + engine.moduleTitle())
-                    + (engine.playing() && engine.secondsLeft() <= 30 ? " · آخر فرصة" : ""));
-            info.setTextSize(15);
-        } else {
-            StringBuilder dots = new StringBuilder();
-            for (int i = 0; i < engine.maxStrikes(); i++) {
-                dots.append(i < engine.strikes() ? "● " : "○ ");
-            }
-            info.setText(dots.toString().trim());
-            info.setTextSize(20);
+        TextView under = Ui.muted(activity, engine.playing()
+                ? (engine.secondsLeft() <= 30 ? "آخر فرصة — استعجلوا" : "الوقت الباقي")
+                : (Protocol.STATUS_DEFUSED.equals(engine.status()) ? "اتفكت" : "انفجرت"));
+        under.setGravity(Gravity.CENTER);
+        under.setTextColor(engine.secondsLeft() <= 30 && engine.playing() ? Ui.RED : Ui.MUTED);
+        box.addView(under);
+        return box;
+    }
+
+    private static LinearLayout moduleCard(Activity activity, HostEngine engine, Module.ViewSpec spec) {
+        LinearLayout card = Ui.card(activity);
+        LinearLayout row = Ui.row(activity);
+
+        Module module = engine.activeModule();
+        String glyph = module == null ? Icons.BOMB : Icons.moduleGlyph(module.id());
+        row.addView(Icons.glyph(activity, glyph, 40));
+
+        LinearLayout text = new LinearLayout(activity);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(Ui.dp(activity, 10), 0, 0, 0);
+        TextView title = Ui.body(activity, engine.moduleTitle().isEmpty() ? "بنجهز الموديول" : engine.moduleTitle());
+        title.setTextSize(19);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        text.addView(title);
+        if (!engine.moduleProgress().isEmpty()) {
+            text.addView(Ui.muted(activity, engine.moduleProgress()));
         }
-        info.setTextColor(engine.strikes() > 0 ? Ui.RED : Ui.MUTED);
-        bar.addView(info);
-        return bar;
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(row);
+        return card;
     }
 
     private static LinearLayout judgeCard(Activity activity, HostEngine engine, String playerName, List<String> names) {
         LinearLayout card = Ui.card(activity);
         TextView head = Ui.body(activity, "لوحة الحكم — إنت اللي بتحكم");
-        head.setTextSize(17);
+        head.setTextSize(16);
+        head.setTextColor(Ui.YELLOW);
         card.addView(head);
         StringBuilder roles = new StringBuilder();
         roles.append("١. ").append(playerName).append(" — ").append(Roles.title(engine.roleOfSeat(0)));
@@ -157,15 +159,22 @@ public final class GameView {
                     .append(" — ").append(Roles.title(engine.roleOfSeat(i + 1)));
         }
         card.addView(Ui.muted(activity, roles.toString()));
-        if (!engine.moduleTitle().isEmpty()) {
-            card.addView(Ui.muted(activity, "الموديول: " + engine.moduleTitle()
-                    + (engine.moduleProgress().isEmpty() ? "" : " · " + engine.moduleProgress())
-                    + " · موديول " + (engine.activeIndex() + 1) + " من " + engine.moduleCount()));
-        }
-        if (Roles.deafMustStaySilent(engine.stage())) {
-            card.addView(Ui.muted(activity, "من المرحلة ١٠: اللي مبيسمعش كمان ممنوع يتكلم ويشاور."));
+        if (engine.challenge() != null && !engine.challenge().isEmpty()) {
+            card.addView(Ui.muted(activity, Challenge.title(engine.challenge())));
         }
         return card;
+    }
+
+    // ------------------------------------------------------------ role card
+
+    private static int roleAccent(String role) {
+        if (Roles.DEAF.equals(role)) {
+            return Ui.BLUE;
+        }
+        if (Roles.MUTE.equals(role)) {
+            return Ui.YELLOW;
+        }
+        return Ui.MUTED;
     }
 
     private static LinearLayout roleCard(Activity activity, HostEngine engine, String role,
@@ -175,20 +184,34 @@ public final class GameView {
             card.addView(Ui.body(activity, "بنجهز دورك…"));
             return card;
         }
-        TextView head = Ui.title(activity, Roles.title(role));
-        head.setTextSize(20);
+        int accent = roleAccent(role);
+        card.setBackground(Ui.cardBackground(activity, Ui.CARD, accent));
+
+        LinearLayout head = Ui.row(activity);
+        head.addView(Icons.glyph(activity, roleGlyph(role), 36));
+        TextView name = Ui.body(activity, Roles.title(role));
+        name.setTextSize(19);
+        name.setTextColor(accent);
+        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        name.setPadding(Ui.dp(activity, 10), 0, 0, 0);
+        head.addView(name);
         card.addView(head);
-        card.addView(Ui.muted(activity, Roles.job(role)));
+
+        TextView job = Ui.rules(activity, Roles.job(role));
+        job.setTextColor(Ui.TEXT);
+        card.addView(job);
+
+        if (engine.challenge() != null && !engine.challenge().isEmpty()
+                && Challenge.roleOf(engine.challenge()).equals(role)) {
+            card.addView(Ui.muted(activity, Challenge.title(engine.challenge())
+                    + " — " + Challenge.detail(engine.challenge())));
+        }
 
         if (spec == null) {
             card.addView(Ui.muted(activity, "بنجهز الموديول…"));
             return card;
         }
-        if (spec.headline != null && !spec.headline.isEmpty()) {
-            TextView h = Ui.body(activity, spec.headline);
-            h.setTextSize(17);
-            card.addView(h);
-        }
+
         if (!spec.chips.isEmpty()) {
             card.addView(chipsRow(activity, spec, engine.reverseView() && Roles.seesColors(role)));
         }
@@ -200,8 +223,7 @@ public final class GameView {
                 limit = Math.min(1, limit);
             }
             for (int i = 0; i < limit; i++) {
-                TextView v = Ui.body(activity, spec.lines.get(i));
-                v.setTextSize(16);
+                TextView v = Ui.rules(activity, spec.lines.get(i));
                 card.addView(v);
             }
         }
@@ -211,15 +233,28 @@ public final class GameView {
         return card;
     }
 
+    private static String roleGlyph(String role) {
+        if (Roles.DEAF.equals(role)) {
+            return Icons.ROLE_DEAF;
+        }
+        if (Roles.MUTE.equals(role)) {
+            return Icons.ROLE_MUTE;
+        }
+        return Icons.ROLE_BLIND;
+    }
+
     private static LinearLayout chipsRow(Activity activity, Module.ViewSpec spec, boolean reversed) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
-        row.setPadding(0, Ui.dp(activity, 14), 0, Ui.dp(activity, 6));
-        java.util.List<Module.Chip> chips = new java.util.ArrayList<>(spec.chips);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setPadding(0, Ui.dp(activity, 14), 0, Ui.dp(activity, 8));
+
+        List<Module.Chip> chips = new ArrayList<>(spec.chips);
         if (reversed) {
-            java.util.Collections.reverse(chips);
+            Collections.reverse(chips);
         }
+        boolean colorBlind = new Settings(activity).colorBlind();
         for (Module.Chip chip : chips) {
             LinearLayout column = new LinearLayout(activity);
             column.setOrientation(LinearLayout.VERTICAL);
@@ -228,15 +263,15 @@ public final class GameView {
             View bar = new View(activity);
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(chip.color);
-            shape.setCornerRadius(Ui.dp(activity, 10));
+            shape.setCornerRadius(Ui.dp(activity, 9));
+            shape.setStroke(Ui.dp(activity, 1), Ui.mix(chip.color, 0xFFFFFFFF, 0.25f));
             bar.setBackground(shape);
             LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                    Ui.dp(activity, 42), Ui.dp(activity, 140));
+                    Ui.dp(activity, 42), Ui.dp(activity, 118));
             barLp.setMargins(Ui.dp(activity, 4), 0, Ui.dp(activity, 4), 0);
             column.addView(bar, barLp);
 
             String label = chip.glyph != null && !chip.glyph.isEmpty() ? chip.glyph : chip.label;
-            boolean colorBlind = new Settings(activity).colorBlind();
             if (colorBlind && (chip.glyph == null || chip.glyph.isEmpty())) {
                 String glyphShape = shapeFor(chip.color);
                 label = label == null || label.isEmpty() ? glyphShape : label + " " + glyphShape;
@@ -247,6 +282,7 @@ public final class GameView {
                 t.setTextSize(chip.glyph != null && !chip.glyph.isEmpty() ? 30 : 13);
                 t.setTextColor(Ui.TEXT);
                 t.setGravity(Gravity.CENTER);
+                t.setPadding(0, Ui.dp(activity, 4), 0, 0);
                 column.addView(t);
             }
             row.addView(column);
@@ -254,7 +290,6 @@ public final class GameView {
         return row;
     }
 
-    /** A shape per colour, so colour-blind players can read the chips. */
     private static String shapeFor(int color) {
         switch (color) {
             case 0xFFE03131:
@@ -270,26 +305,31 @@ public final class GameView {
         }
     }
 
-    private static LinearLayout controlsRow(Activity activity, Module.ViewSpec spec, ActionListener listener, boolean locked) {
+    private static LinearLayout controlsRow(Activity activity, Module.ViewSpec spec,
+                                            ActionListener listener, boolean locked) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
-        row.setPadding(0, Ui.dp(activity, 16), 0, Ui.dp(activity, 8));
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        row.setPadding(0, Ui.dp(activity, 14), 0, Ui.dp(activity, 6));
 
         if (Module.KIND_HOLD.equals(spec.controlKind)) {
             View pad = new View(activity);
-            pad.setBackground(Ui.rounded(activity, 0xFF4A4A4A, 26));
-            pad.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(activity, 200), Ui.dp(activity, 200)));
-            final long[] startedAt = {0};
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(locked ? 0xFF232A33 : 0xFF333C46);
+            bg.setCornerRadius(Ui.dp(activity, 26));
+            bg.setStroke(Ui.dp(activity, 2), locked ? Ui.BORDER : Ui.YELLOW);
+            pad.setBackground(bg);
+            pad.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(activity, 190), Ui.dp(activity, 190)));
             if (locked) {
-                pad.setAlpha(0.35f);
                 row.addView(pad);
                 return row;
             }
+            final long[] startedAt = {0};
             pad.setOnTouchListener((v, event) -> {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     startedAt[0] = System.currentTimeMillis();
-                    v.setAlpha(0.75f);
+                    v.setAlpha(0.7f);
                     return true;
                 }
                 if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
@@ -315,11 +355,12 @@ public final class GameView {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
             GradientDrawable shape = new GradientDrawable();
-            shape.setColor(on ? 0xFF6E6E6E : 0xFF2C2C2C);
+            shape.setColor(on ? 0xFF2E3945 : 0xFF1B2129);
             shape.setCornerRadius(Ui.dp(activity, 14));
+            shape.setStroke(Ui.dp(activity, on ? 2 : 1), on ? Ui.YELLOW : Ui.BORDER);
             cell.setBackground(shape);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    Ui.dp(activity, 56), Ui.dp(activity, 116));
+                    Ui.dp(activity, 62), Ui.dp(activity, 116));
             lp.setMargins(Ui.dp(activity, 6), 0, Ui.dp(activity, 6), 0);
             cell.setLayoutParams(lp);
 
@@ -327,9 +368,9 @@ public final class GameView {
                 View lamp = new View(activity);
                 GradientDrawable dot = new GradientDrawable();
                 dot.setShape(GradientDrawable.OVAL);
-                dot.setColor(on ? 0xFFF5F5F5 : 0xFF151515);
+                dot.setColor(on ? Ui.YELLOW : 0xFF0F1317);
                 lamp.setBackground(dot);
-                cell.addView(lamp, new LinearLayout.LayoutParams(Ui.dp(activity, 24), Ui.dp(activity, 24)));
+                cell.addView(lamp, new LinearLayout.LayoutParams(Ui.dp(activity, 22), Ui.dp(activity, 22)));
             }
 
             if (locked) {
@@ -346,5 +387,65 @@ public final class GameView {
             row.addView(cell);
         }
         return row;
+    }
+
+    // ------------------------------------------------------------ result
+
+    private static LinearLayout resultCard(Activity activity, HostEngine engine,
+                                           ActionListener listener, boolean canControl, List<String> names) {
+        boolean won = Protocol.STATUS_DEFUSED.equals(engine.status());
+        LinearLayout card = Ui.card(activity);
+        card.setBackground(Ui.cardBackground(activity, Ui.CARD, won ? Ui.GREEN : Ui.RED));
+
+        LinearLayout art = new LinearLayout(activity);
+        art.setGravity(Gravity.CENTER);
+        art.addView(Icons.glyph(activity, won ? Icons.BOMB : Icons.EXPLODED, 110));
+        card.addView(art);
+
+        TextView head = new TextView(activity);
+        head.setText(won ? "نجحتوا! القنبلة اتفكّت" : "انفجرت! المرة الجاية هتظبط");
+        head.setTextSize(24);
+        head.setTextColor(won ? Ui.GREEN : Ui.RED);
+        head.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        head.setGravity(Gravity.CENTER);
+        card.addView(head);
+
+        TextView reason = Ui.muted(activity, won
+                ? "وقت فاضل: " + Ui.mmss(engine.secondsLeft()) + " · أخطاء: " + engine.strikes() + "/" + engine.maxStrikes()
+                : (engine.secondsLeft() <= 0 ? "الوقت خلص" : "الأخطاء اكتملت")
+                + " · أخطاء: " + engine.strikes() + "/" + engine.maxStrikes());
+        reason.setGravity(Gravity.CENTER);
+        card.addView(reason);
+
+        if (!names.isEmpty()) {
+            StringBuilder who = new StringBuilder("الفريق: ");
+            for (int i = 0; i < names.size(); i++) {
+                who.append(names.get(i));
+                if (i < names.size() - 1) {
+                    who.append(" · ");
+                }
+            }
+            TextView team = Ui.muted(activity, who.toString());
+            team.setGravity(Gravity.CENTER);
+            card.addView(team);
+        }
+
+        if (!canControl) {
+            card.addView(Ui.muted(activity, "استنى صاحب الروم يختار المرحلة الجاية."));
+            return card;
+        }
+
+        Button next = Ui.primary(activity, "المرحلة التالية");
+        next.setOnClickListener(v -> listener.onNextStage());
+        card.addView(next);
+
+        Button again = Ui.secondary(activity, "نفس اللغز تاني");
+        again.setOnClickListener(v -> listener.onReplaySame());
+        card.addView(again);
+
+        Button fresh = Ui.secondary(activity, "لغز جديد");
+        fresh.setOnClickListener(v -> listener.onReplayNew());
+        card.addView(fresh);
+        return card;
     }
 }

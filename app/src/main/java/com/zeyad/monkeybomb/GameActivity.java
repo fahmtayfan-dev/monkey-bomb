@@ -3,6 +3,7 @@ package com.zeyad.monkeybomb;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -438,10 +439,12 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
         if (root == null) {
             return;
         }
-        TextView clock = root.findViewById(R.id.game_clock);
-        if (clock != null) {
-            clock.setText(Ui.mmss(engine.secondsLeft()));
-            clock.setTextColor(engine.secondsLeft() <= 30 && engine.playing() ? Ui.RED : Ui.TEXT);
+        View clock = root.findViewById(R.id.game_clock);
+        if (clock instanceof ClockView) {
+            ((ClockView) clock).set(engine.secondsLeft(), engine.totalSeconds(), engine.playing());
+        } else if (clock instanceof TextView) {
+            ((TextView) clock).setText(Ui.mmss(engine.secondsLeft()));
+            ((TextView) clock).setTextColor(engine.secondsLeft() <= 30 && engine.playing() ? Ui.RED : Ui.TEXT);
         }
     }
 
