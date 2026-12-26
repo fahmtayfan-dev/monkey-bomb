@@ -91,20 +91,35 @@ public class TurnQueueTest {
     /** Manual assignment is respected, and the queue still covers everybody. */
     @Test
     public void manualRolesAreRespected() {
-        int players = 5;
-        int[] manual = {0, 0, 1, 2, 2};
+        // A hand written table only exists for the three-player game.
+        int players = 3;
+        int[] manual = {0, 1, 2};
         TurnQueue queue = new TurnQueue();
         queue.build(players, 1, 0, manual);
         assertEquals(players, queue.size());
         for (TurnQueue.Turn turn : queue.turns()) {
             assertEquals(Roles.ALL[manual[turn.player]], turn.role);
         }
-        // every role still has at least one player
         Set<String> roles = new HashSet<>();
         for (TurnQueue.Turn turn : queue.turns()) {
             roles.add(turn.role);
         }
         assertEquals(3, roles.size());
+    }
+
+    /** From four players on nobody shares a role, so the table is ignored. */
+    @Test
+    public void biggerGroupsNeverShareARole() {
+        int players = 5;
+        int[] manual = {0, 0, 1, 2, 2};
+        TurnQueue queue = new TurnQueue();
+        queue.build(players, 1, 0, manual);
+        assertEquals(players, queue.size());
+        Set<String> roles = new HashSet<>();
+        for (TurnQueue.Turn turn : queue.turns()) {
+            assertTrue("duplicate role " + turn.role, roles.add(turn.role));
+        }
+        assertEquals(players, roles.size());
     }
 
     /** An empty roster can never produce an empty queue. */
