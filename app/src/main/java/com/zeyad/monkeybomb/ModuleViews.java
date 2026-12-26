@@ -496,7 +496,6 @@ public final class ModuleViews {
         private final Handler handler;
         private int selected = -1;
         private long touchedAt;
-        private final boolean[] wasCut;
         private int sparkIndex = -1;
         private long sparkAt;
         private boolean lastSuccess = true;
