@@ -244,6 +244,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onFinished(String status, String reason) {
+        ModuleViews.danger = 0;
         notice = reason;
         covering = false;
         if (!resultRecorded) {
@@ -283,6 +284,14 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         }
         String moduleId = engine.activeModule() == null ? Module.ID_WIRES : engine.activeModule().id();
         boolean solved = engine.playing() && engine.activeIndex() != activeBefore;
+        if (engine.lastResult() == Module.CORRECT && !new Settings(this).reduceMotion()) {
+            View bomb = findViewById(R.id.game_bomb);
+            if (bomb != null) {
+                bomb.animate().scaleX(0.985f).scaleY(0.985f).setDuration(70)
+                        .withEndAction(() -> bomb.animate().scaleX(1f).scaleY(1f).setDuration(90).start())
+                        .start();
+            }
+        }
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
             sound.wrong();
         } else if (engine.lastResult() == Module.CORRECT) {
@@ -1145,6 +1154,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             return;
         }
         int left = engine.secondsLeft();
+        ModuleViews.danger = left;
         float red = left <= 10 ? 0.32f : (left <= 30 ? 0.12f : 0f);
         currentRoot.setBackgroundColor(red <= 0f ? Ui.BG : Ui.mix(Ui.BG, Ui.RED, red));
         if (new Settings(this).reduceMotion() || left > 30) {
@@ -1164,6 +1174,15 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void shakeScreen() {
         if (new Settings(this).reduceMotion()) {
             return;
+        }
+        // A flash of fire over the whole screen, then back to normal.
+        if (currentRoot != null) {
+            currentRoot.setBackgroundColor(0xFFFFB300);
+            currentRoot.postDelayed(() -> {
+                if (currentRoot != null) {
+                    currentRoot.setBackgroundColor(Ui.BG);
+                }
+            }, 240);
         }
         View decor = getWindow().getDecorView();
         android.animation.ObjectAnimator shake = android.animation.ObjectAnimator.ofFloat(

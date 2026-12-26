@@ -100,7 +100,7 @@ public final class GameView {
                     }
                 }
             }
-            fadeIn(activity, panel);
+            fadeInUp(activity, panel);
         }
 
         LinearLayout body = Ui.scrollBody(activity, root);
@@ -620,6 +620,16 @@ public final class GameView {
         return box;
     }
 
+
+    /** A new module slides up into place instead of appearing out of nowhere. */
+    private static void fadeInUp(Activity activity, View view) {
+        if (new Settings(activity).reduceMotion()) {
+            return;
+        }
+        view.setAlpha(0f);
+        view.setTranslationY(Ui.dp(activity, 18));
+        view.animate().alpha(1f).translationY(0f).setDuration(240).start();
+    }
 
     private static void fadeIn(Activity activity, View view) {
         if (new Settings(activity).reduceMotion()) {

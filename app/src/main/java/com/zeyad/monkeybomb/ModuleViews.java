@@ -73,6 +73,9 @@ public final class ModuleViews {
         }
     }
 
+    /** Seconds left on the clock, so the bomb's own light can blink faster as time runs out. */
+    public static volatile int danger = 0;
+
     /** Industrial frame: screws, a hazard strip and vents around any component. */
     public static android.widget.FrameLayout panel(Context c, View content) {
         Frame frame = new Frame(c);
@@ -87,10 +90,29 @@ public final class ModuleViews {
 
     static final class Frame extends android.widget.FrameLayout {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean ledOn = true;
 
         Frame(Context c) {
             super(c);
             setWillNotDraw(false);
+        }
+
+        /** The light blinks once a second, twice in the last minute, four times in the last ten. */
+        private void drawStatusLight(Canvas canvas, float w, float h) {
+            int period = danger <= 0 ? 1000 : (danger <= 10 ? 250 : (danger <= 30 ? 500 : 1000));
+            ledOn = (System.currentTimeMillis() % period) < period / 2;
+            int color = danger <= 10 ? 0xFFFF5252 : (danger <= 30 ? 0xFFFFC400 : 0xFF4ADE80);
+            float x = w - Ui.dp(getContext(), 26);
+            float y = Ui.dp(getContext(), 26);
+            float r = Ui.dp(getContext(), 7);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(ledOn ? color : Ui.mix(color, 0xFF000000, 0.65f));
+            canvas.drawCircle(x, y, r, paint);
+            if (ledOn) {
+                paint.setColor(Ui.mix(color, 0xFF000000, 0.55f));
+                canvas.drawCircle(x, y, r * 1.9f, paint);
+            }
+            postInvalidateDelayed(60);
         }
 
         @Override
@@ -123,6 +145,7 @@ public final class ModuleViews {
                 paint.setColor(Ui.YELLOW);
                 canvas.drawRect(x, stripY, Math.min(x + cell, w - 12), stripY + cell * 0.45f, paint);
             }
+            drawStatusLight(canvas, w, h);
         }
     }
 
