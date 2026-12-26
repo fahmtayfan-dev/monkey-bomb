@@ -34,6 +34,12 @@ public class GameLogicTest {
     }
 
     private static Wires.Color colorOf(String arabicName) {
+        if (arabicName.contains("أحمر غامق")) {
+            return Wires.Color.DARK_RED;
+        }
+        if (arabicName.contains("أزرق فاتح")) {
+            return Wires.Color.LIGHT_BLUE;
+        }
         if ("أحمر".equals(arabicName)) {
             return Wires.Color.RED;
         }
@@ -56,10 +62,21 @@ public class GameLogicTest {
 
     @Test
     public void wireRulesFollowTheManual() {
-        assertEquals(1, Wires.correctIndex(wires(Wires.Color.BLUE, Wires.Color.YELLOW, Wires.Color.WHITE)));
-        assertEquals(2, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.BLUE, Wires.Color.BLUE, Wires.Color.WHITE)));
+        // 1: more than one dark red -> the last light blue
+        assertEquals(2, Wires.correctIndex(wires(Wires.Color.DARK_RED, Wires.Color.DARK_RED,
+                Wires.Color.LIGHT_BLUE, Wires.Color.WHITE)));
+        // 2: the last wire is yellow -> the first red
         assertEquals(0, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.WHITE, Wires.Color.YELLOW)));
-        assertEquals(2, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.WHITE, Wires.Color.BLUE)));
+        // 3: more than two blues -> the last blue
+        assertEquals(1, Wires.correctIndex(wires(Wires.Color.BLUE, Wires.Color.BLUE,
+                Wires.Color.LIGHT_BLUE, Wires.Color.WHITE)));
+        // 4: no white at all -> the second wire
+        assertEquals(1, Wires.correctIndex(wires(Wires.Color.BLUE, Wires.Color.RED, Wires.Color.DARK_RED)));
+        // 5: exactly one red and one yellow -> the yellow
+        assertEquals(2, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.WHITE, Wires.Color.YELLOW,
+                Wires.Color.BLUE)));
+        // 6: otherwise -> the last wire
+        assertEquals(2, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.WHITE, Wires.Color.DARK_RED)));
     }
 
     private static List<Wires.Wire> wires(Wires.Color... colors) {

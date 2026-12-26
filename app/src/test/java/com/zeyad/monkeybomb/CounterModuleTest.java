@@ -73,7 +73,11 @@ public class CounterModuleTest {
         for (String line : blind.lines) {
             assertFalse("the number leaked to the blind player", line.contains(String.valueOf(module.target())));
         }
-        assertTrue(module.muteView().lines.get(0).contains(String.valueOf(module.target())));
+        // the manual gives the sum, not the answer
+        String manual = String.join(" | ", module.muteView().lines);
+        assertTrue(manual.contains("اللمبات"));
+        assertTrue(manual.contains("×"));
+        assertTrue(module.target() == Math.max(3, Math.min(9, module.lamps() * 2 - module.reds())));
     }
 
     @Test

@@ -27,6 +27,14 @@ public class WiresModule extends Module {
         int max = difficulty <= 2 ? 4 : (difficulty >= 6 ? Wires.MAX_WIRES : 5);
         int count = Wires.MIN_WIRES + random.nextInt(max - Wires.MIN_WIRES + 1);
         wires.addAll(Wires.generate(count, random));
+        // On the harder stages a layout that only one rule explains is too easy:
+        // keep drawing until at least two rules apply, so the team has to weigh them.
+        if (difficulty >= 4) {
+            for (int attempt = 0; attempt < 40 && Wires.applicableRules(wires) < 3; attempt++) {
+                wires.clear();
+                wires.addAll(Wires.generate(count, random));
+            }
+        }
     }
 
     @Override

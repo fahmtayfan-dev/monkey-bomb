@@ -78,6 +78,35 @@ public class DifficultyTest {
         assertTrue(easyWires.deafView().chips.size() <= 4);
     }
 
+    @Test
+    public void hardWiresNeedMoreThanOneRule() {
+        int many = 0;
+        for (long seed = 0; seed < 200; seed++) {
+            WiresModule module = new WiresModule();
+            module.generate(new java.util.Random(seed), 6);
+            java.util.List<Wires.Wire> wires = new java.util.ArrayList<>();
+            for (Module.Chip chip : module.deafView().chips) {
+                wires.add(Wires.create(colorOf(chip.label)));
+            }
+            int index = Wires.correctIndex(wires);
+            assertTrue("the answer must be a real wire", index >= 0 && index < wires.size());
+            assertTrue("at least one rule must apply", Wires.applicableRules(wires) >= 1);
+            if (Wires.applicableRules(wires) >= 3) {
+                many++;
+            }
+        }
+        assertTrue("most hard layouts must need several rules, got " + many, many > 100);
+    }
+
+    private static Wires.Color colorOf(String label) {
+        for (Wires.Color color : Wires.Color.values()) {
+            if (Wires.arabicName(color).equals(label)) {
+                return color;
+            }
+        }
+        return Wires.Color.WHITE;
+    }
+
     private static int roundsOf(MemoryModule module) {
         String text = module.deafView().headline;
         int slash = text.indexOf('/');

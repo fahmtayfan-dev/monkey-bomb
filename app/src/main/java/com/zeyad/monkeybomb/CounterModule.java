@@ -11,6 +11,8 @@ import java.util.Random;
 public class CounterModule extends Module {
 
     private int target = 4;
+    private int lamps = 3;
+    private int reds = 1;
     private int pressed;
     private boolean solved;
 
@@ -26,8 +28,16 @@ public class CounterModule extends Module {
 
     @Override
     public void generate(Random random, int difficulty) {
-        int spread = 3 + Math.min(3, Math.max(1, difficulty));
-        target = 3 + random.nextInt(spread);
+        // The number is never said out loud: it comes out of two facts the deaf player reads.
+        lamps = 2 + random.nextInt(4);
+        reds = 1 + random.nextInt(3);
+        target = lamps * 2 - reds;
+        if (target < 3) {
+            target = 3;
+        }
+        if (target > 9) {
+            target = 9;
+        }
         pressed = 0;
         solved = false;
     }
@@ -36,9 +46,11 @@ public class CounterModule extends Module {
     @Override
     public ViewSpec deafView() {
         ViewSpec s = spec("القنبلة — العدّاد");
+        chip(s, "لمبات: " + lamps, 0xFFFFC400, "☀");
+        chip(s, "أسلاك حمرا: " + reds, 0xFFE03131, "—");
         chip(s, "دوس", 0xFF45B6FF, "⬤");
         chip(s, "خلصت", 0xFF4ADE80, "✔");
-        s.lines.add("في زرار «دوس» وزرار «خلصت». متلمسش حاجة.");
+        s.lines.add("قول للفريق: اللمبات " + lamps + " والأسلاك الحمرا " + reds + ".");
         return s;
     }
 
@@ -46,9 +58,9 @@ public class CounterModule extends Module {
     @Override
     public ViewSpec muteView() {
         ViewSpec s = spec("الدليل — العدّاد");
-        s.lines.add("الرقم المطلوب: " + target);
-        s.lines.add("خلّي الأعمى يدوس «دوس» " + target + " مرات بالظبط، وبعدها «خلصت».");
-        s.lines.add("الغلط في العدد غلطة.");
+        s.lines.add("الرقم مش مكتوب هنا: احسبه = (عدد اللمبات × ٢) − عدد الأسلاك الحمرا.");
+        s.lines.add("خد الرقمين من اللي مبيسمعش، احسب، وخلّي الأعمى يدوس «دوس» بالعدد ده بالظبط.");
+        s.lines.add("بعدها «خلصت». الغلط في العدد غلطة.");
         return s;
     }
 
@@ -101,7 +113,15 @@ public class CounterModule extends Module {
         return solved ? "خلص" : "دوس " + pressed + " من " + target;
     }
 
-    /** The number the mute player reads out. */
+    public int lamps() {
+        return lamps;
+    }
+
+    public int reds() {
+        return reds;
+    }
+
+    /** The number the mute player has to work out. */
     public int target() {
         return target;
     }
