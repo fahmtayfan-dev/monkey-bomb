@@ -161,7 +161,8 @@ public class MainActivity extends Activity {
         item.setTextSize(12);
         item.setTextColor(color);
         item.setGravity(Gravity.CENTER);
-        item.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+        item.setPadding(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8));
+        Ui.pressable(item);
         if (action != null) {
             item.setOnClickListener(v -> action.run());
         }
@@ -226,9 +227,10 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextColor(Ui.TEXT);
-        t.setTextSize(17);
+        t.setTextSize(16);
         t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         t.setGravity(Gravity.CENTER);
+        t.setPadding(0, Ui.dp(this, 6), 0, 0);
         tile.addView(t);
 
         TextView s = Ui.muted(this, subtitle);
