@@ -31,6 +31,33 @@ public final class ModuleViews {
     private ModuleViews() {
     }
 
+    /** A soft coloured glow behind the result screen. */
+    public static View glow(Context c, int color) {
+        return new Glow(c, color);
+    }
+
+    static final class Glow extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int color;
+
+        Glow(Context c, int color) {
+            super(c);
+            this.color = color;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2f;
+            float cy = getHeight() * 0.32f;
+            float r = Math.max(getWidth(), getHeight()) * 0.7f;
+            paint.setShader(new RadialGradient(cx, cy, r,
+                    Color.argb(120, Color.red(color), Color.green(color), Color.blue(color)),
+                    Color.argb(0, Color.red(color), Color.green(color), Color.blue(color)),
+                    Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
+        }
+    }
+
     /** Flashes green or red on whichever component is on screen. */
     public static void flash(View view, boolean success) {
         if (view instanceof Wires) {
