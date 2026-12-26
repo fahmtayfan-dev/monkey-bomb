@@ -408,8 +408,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 names.get(0), names.subList(1, Math.min(names.size(), 7)), true, true, this);
         root.addView(header(), 0);
         armInfoLock(role);
-        if (spec == null || engine.activeModule() == null) {
-            // Nothing to show for this turn: give a way forward instead of a dead screen.
+        if (engine.activeModule() == null) {
+            // No module left to show: give a way forward instead of a dead screen.
             Button skip = Ui.small(this, "الدور التالي", Ui.CARD2, Ui.YELLOW);
             skip.setOnClickListener(v -> onHandOff());
             root.addView(skip);
