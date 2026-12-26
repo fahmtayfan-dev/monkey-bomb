@@ -52,6 +52,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private String codeEntry = "";
     private long resultShownAt;
     private String roundLength = StageTime.NORMAL;
+    private int customMinutes;
     private View currentRoot;
     private boolean peeking;
     private int peekPlayer = -1;
@@ -80,6 +81,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         sound = new SoundFx(this);
         String length = getIntent().getStringExtra("length");
         roundLength = length == null ? StageTime.NORMAL : length;
+        customMinutes = getIntent().getIntExtra("customMinutes", 0);
         engine = new HostEngine();
         engine.setProgress(progress);
         engine.configure(getIntent().getStringExtra("gameMode"),
@@ -87,7 +89,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getStringArrayListExtra("customModules"),
                 getIntent().getIntExtra("customStrikes", 3),
                 getIntent().getIntExtra("customDifficulty", 2),
-                StageTime.secondsFor(roundLength, names.size()));
+                customMinutes > 0 ? customMinutes * 60 : StageTime.secondsFor(roundLength, names.size()));
         engine.setSurprisesEnabled(new Settings(this).surprises());
         manualRoles = getIntent().getIntArrayExtra("manualRoles");
         saboteurOn = getIntent().getBooleanExtra("saboteur", new Settings(this).saboteur());
@@ -132,7 +134,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     /** The stage clock follows the group size; the only extra time is the vote bonus. */
     private void applyTimeBonus() {
-        engine.setTimerSeconds(StageTime.secondsFor(roundLength, names.size()));
+        engine.setTimerSeconds(customMinutes > 0
+                ? customMinutes * 60
+                : StageTime.secondsFor(roundLength, names.size()));
         int extra = pendingBonusSeconds;
         pendingBonusSeconds = 0;
         engine.addSeconds(extra);

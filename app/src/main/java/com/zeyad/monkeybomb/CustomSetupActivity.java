@@ -166,7 +166,16 @@ public class CustomSetupActivity extends Activity {
             chosen.addAll(ModuleFactory.ALL);
         }
         String name = getSharedPreferences("monkeybomb", MODE_PRIVATE).getString("name", "لاعب");
-        Intent intent = new Intent(this, LobbyActivity.class);
+        // The same setup screen feeds both modes: one phone, or three phones.
+        boolean single = getIntent().getBooleanExtra("singleDevice", false);
+        boolean manual = getIntent().getBooleanExtra("manual", false);
+        Class<?> target = !single ? LobbyActivity.class
+                : (manual ? RoleAssignActivity.class : PassPlayActivity.class);
+        Intent intent = new Intent(this, target);
+        if (single) {
+            intent.putExtra("timer", minutes * 60);
+            intent.putExtra("customMinutes", minutes);
+        }
         intent.putExtra("mode", "HOST");
         intent.putExtra("name", name);
         intent.putExtra("gameMode", "CUSTOM");

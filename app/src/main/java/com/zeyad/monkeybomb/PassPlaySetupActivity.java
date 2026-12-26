@@ -191,7 +191,7 @@ public class PassPlaySetupActivity extends Activity {
         String[] options = {
                 "الحملة — من المرحلة " + progress.highestUnlocked(),
                 "بلا نهاية",
-                "مخصص (٣ موديولات، ٥ دقايق)"
+                "مخصص — الوقت والموديولات والغلطات والصعوبة"
         };
         new android.app.AlertDialog.Builder(this)
                 .setTitle("الوضع")
@@ -201,6 +201,17 @@ public class PassPlaySetupActivity extends Activity {
 
     /** Quick, normal or a marathon: the length of the round. */
     private void askLength(final boolean manual, final int mode, Progress progress) {
+        if (mode == 2) {
+            // Custom asks for its own time, modules, strikes and difficulty.
+            Intent custom = new Intent(this, CustomSetupActivity.class);
+            custom.putExtra("singleDevice", !manual);
+            if (manual) {
+                custom.putExtra("manual", true);
+            }
+            startActivity(custom);
+            finish();
+            return;
+        }
         String[] lengths = {"سريعة — ٩٠ ثانية", "عادية — ٥ دقايق", "ماراثون — ١٠ دقايق"};
         new android.app.AlertDialog.Builder(this)
                 .setTitle("طول الجولة")
