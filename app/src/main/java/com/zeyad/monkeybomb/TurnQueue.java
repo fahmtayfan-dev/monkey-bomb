@@ -24,12 +24,32 @@ public final class TurnQueue {
     private int index;
 
     public void build(int playerCount, int stage, int offset, int[] manualRoles) {
+        build(playerCount, stage, offset, manualRoles, 0);
+    }
+
+    /**
+     * @param blindRotation which member of the blind team starts executing, so a
+     *                      stage with several blind players spreads the modules
+     *                      between them instead of always the first one.
+     */
+    public void build(int playerCount, int stage, int offset, int[] manualRoles, int blindRotation) {
         turns.clear();
+        java.util.List<Turn> blind = new ArrayList<>();
         for (String role : Roles.ALL) {
             for (int i = 0; i < playerCount; i++) {
                 if (role.equals(roleOf(i, stage, offset, manualRoles))) {
-                    turns.add(new Turn(i, role));
+                    if (Roles.BLIND.equals(role)) {
+                        blind.add(new Turn(i, role));
+                    } else {
+                        turns.add(new Turn(i, role));
+                    }
                 }
+            }
+        }
+        if (!blind.isEmpty()) {
+            int shift = Math.floorMod(blindRotation, blind.size());
+            for (int i = 0; i < blind.size(); i++) {
+                turns.add(blind.get((i + shift) % blind.size()));
             }
         }
         if (turns.isEmpty()) {

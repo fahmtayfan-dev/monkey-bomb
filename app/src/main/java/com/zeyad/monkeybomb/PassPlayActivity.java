@@ -102,7 +102,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     /** Info phase first (deaf team, then mute team), then the blind team executes. */
     private void buildTurns() {
-        turns.build(names.size(), engine.stage(), offset, manualRoles);
+        int blindRotation = engine.activeIndex();
+        turns.build(names.size(), engine.stage(), offset, manualRoles, blindRotation);
         covering = true;
         showRoles = true;
         Diag.log("turns built players=" + names.size() + " stage=" + engine.stage()
@@ -179,8 +180,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         int delta = Math.max(0, engine.strikes() - before);
         Diag.log("result=" + engine.lastResult() + " strikes=" + engine.strikes()
                 + " module=" + engine.activeIndex() + "/" + engine.moduleCount());
-        if (engine.playing() && engine.activeIndex() == lastActive) {
-            // the module is still running: the next blind member takes the next action
+        if (engine.playing() && engine.activeIndex() == lastActive
+                && engine.lastResult() == Module.CORRECT) {
+            // a correct step moves the phone to the next blind member; a wrong one stays put
             turns.advanceBlind();
             covering = true;
             render();
@@ -439,14 +441,15 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         root.setGravity(Gravity.CENTER);
 
         TextView hand = new TextView(this);
-        hand.setText("سلم الموبايل لـ " + currentPlayer());
+        hand.setText("سلم الموبايل لـ " + currentPlayer() + "\nإنت " + Roles.title(currentRole()));
         hand.setTextSize(28);
         hand.setTextColor(Ui.TEXT);
         hand.setTypeface(Typeface.DEFAULT_BOLD);
         hand.setGravity(Gravity.CENTER);
         root.addView(hand);
 
-        TextView role = Ui.muted(this, "دور " + (turns.index() + 1) + " من " + turns.size());
+        TextView role = Ui.muted(this, "إنت " + Roles.title(currentRole())
+                + " · دور " + (turns.index() + 1) + " من " + turns.size());
         role.setGravity(Gravity.CENTER);
         root.addView(role);
 

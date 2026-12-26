@@ -73,7 +73,9 @@ public final class GameView {
         }
 
         if (showHandOff && engine.playing()) {
-            Button hand = Ui.primary(activity, "خلصت دوري");
+            String label = Roles.DEAF.equals(role) ? "خلصت كلامي"
+                    : (Roles.MUTE.equals(role) ? "فهمت" : "خلصت دوري");
+            Button hand = Ui.primary(activity, label);
             hand.setOnClickListener(v -> listener.onHandOff());
             root.addView(hand);
         }
