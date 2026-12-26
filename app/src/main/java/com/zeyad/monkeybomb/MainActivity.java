@@ -40,55 +40,85 @@ public class MainActivity extends Activity {
         LinearLayout root = Ui.screen(this);
         LinearLayout inner = Ui.scrollBody(this, root);
 
-        inner.addView(logo());
+        Progress progress = new Progress(this);
 
-        LinearLayout nameCard = Ui.card(this);
-        nameCard.addView(Ui.label(this, "اسمك", Ui.MUTED));
+        // two tone title, like the mockup
+        LinearLayout titleRow = Ui.row(this);
+        titleRow.setGravity(Gravity.CENTER);
+        titleRow.setPadding(0, Ui.dp(this, 18), 0, Ui.dp(this, 6));
+        TextView first = new TextView(this);
+        first.setText("قنبلة ");
+        first.setTextSize(31);
+        first.setTextColor(Ui.YELLOW);
+        first.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        titleRow.addView(first);
+        TextView second = new TextView(this);
+        second.setText("القرود");
+        second.setTextSize(31);
+        second.setTextColor(Ui.TEXT);
+        second.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        titleRow.addView(second);
+        inner.addView(titleRow);
+
+        TextView tagline = Ui.muted(this, "فكّوا القنبلة قبل ما الوقت يخلص.\nكل واحد معاه حتة من الحل، ومحدش يقدر لوحده.");
+        tagline.setGravity(Gravity.CENTER);
+        tagline.setTextSize(13);
+        tagline.setLineSpacing(Ui.dp(this, 3), 1f);
+        inner.addView(tagline);
+
+        LinearLayout playerCard = Ui.card(this);
+        LinearLayout playerRow = Ui.row(this);
+        playerRow.setGravity(Gravity.CENTER_VERTICAL);
+        String saved = prefs().getString("name", "");
+        TextView avatar = Ui.avatar(this, saved.isEmpty() ? "؟" : saved.substring(0, 1),
+                Ui.YELLOW, 0xFF101010, 46);
+        playerRow.addView(avatar);
+
+        LinearLayout nameBox = new LinearLayout(this);
+        nameBox.setOrientation(LinearLayout.VERTICAL);
+        nameBox.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        TextView nameLabel = Ui.muted(this, "اسم اللاعب");
+        nameLabel.setTextSize(11);
+        nameBox.addView(nameLabel);
         nameField = new EditText(this);
         nameField.setHint("اكتب اسمك");
         nameField.setTextColor(Ui.TEXT);
         nameField.setHintTextColor(Ui.MUTED);
-        nameField.setTextSize(19);
+        nameField.setTextSize(18);
+        nameField.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        nameField.setBackground(null);
         nameField.setSingleLine(true);
         nameField.setInputType(InputType.TYPE_CLASS_TEXT);
-        nameField.setText(prefs().getString("name", ""));
-        nameCard.addView(nameField);
-        inner.addView(nameCard);
+        nameField.setText(saved);
+        nameField.setPadding(0, 0, 0, 0);
+        nameBox.addView(nameField);
+        playerRow.addView(nameBox, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        Button play = Ui.primary(this, "ابدأ اللعب");
+        playerRow.addView(Ui.pill(this, "مرحلة " + progress.highestUnlocked(), Ui.YELLOW, 0xFF101010));
+        playerCard.addView(playerRow);
+        inner.addView(playerCard);
+
+        Button play = Ui.primary(this, "كمّل الحملة");
         play.setOnClickListener(v -> startCampaign());
         inner.addView(play);
 
-        inner.addView(Ui.sectionTitle(this, "الأوضاع"));
         List<View> modes = new ArrayList<>();
-        modes.add(modeTile("لعبة مخصصة", "وقت وموديولات وصعوبة على مزاجك",
-                () -> startCustom()));
-        modes.add(modeTile("روم حر", "٣ موبايلات من غير إنترنت",
+        modes.add(modeTile("اعمل روم", "٣ موبايلات على نفس الشبكة",
                 () -> startLobby("HOST", "CUSTOM")));
+        modes.add(modeTile("ادخل روم", "انضم لصاحبك",
+                () -> startLobby("JOIN", null)));
+        modes.add(modeTile("جهاز واحد", "٣–٧ لاعبين على موبايل واحد",
+                () -> startActivity(new Intent(this, PassPlaySetupActivity.class))));
+        modes.add(modeTile("مخصص", "الوقت والموديولات والصعوبة",
+                () -> startCustom()));
         modes.add(modeTile("بلا نهاية", "مراحل عشوائية بلا آخر",
                 () -> startLobby("HOST", "ENDLESS")));
-        modes.add(modeTile("ادخل روم", "انضم لروم صاحبك",
-                () -> startLobby("JOIN", null)));
-        modes.add(modeTile("جهاز واحد", "٣–٦ لاعبين على موبايل واحد",
-                () -> startActivity(new Intent(this, PassPlaySetupActivity.class))));
-        modes.add(modeTile("تدريب", "اتعلم كل موديول لوحده",
+        modes.add(modeTile("تدريب", "اتعلم الموديولات والأدوار",
                 () -> startActivity(new Intent(this, TrainingActivity.class))));
+        modes.add(modeTile("الدليل", "الكتاب كامل بفهرس",
+                () -> startActivity(new Intent(this, ManualActivity.class))));
         inner.addView(Ui.grid(this, 2, modes));
 
-        inner.addView(Ui.sectionTitle(this, "باقي الحاجات"));
-        List<View> extras = new ArrayList<>();
-        Button stats = Ui.small(this, "الإحصائيات", Ui.CARD2, Ui.TEXT);
-        stats.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
-        extras.add(stats);
-        Button settings = Ui.small(this, "الإعدادات", Ui.CARD2, Ui.TEXT);
-        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        extras.add(settings);
-        Button how = Ui.small(this, "إزاي تلعب", Ui.CARD2, Ui.TEXT);
-        how.setOnClickListener(v -> startActivity(new Intent(this, HowToPlayActivity.class)));
-        extras.add(how);
-        inner.addView(Ui.grid(this, 3, extras));
-
-        Progress progress = new Progress(this);
         LinearLayout strip = Ui.card(this);
         strip.addView(Ui.muted(this, "اتفكّت " + progress.defused()
                 + " · انفجرت " + progress.exploded()
@@ -96,6 +126,17 @@ public class MainActivity extends Activity {
                 + " · أبعد مرحلة " + progress.deepestStage()));
         inner.addView(strip);
         inner.addView(Ui.muted(this, "اللعب الجماعي محتاج Google Play services على التلات أجهزة."));
+
+        LinearLayout nav = Ui.row(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0, Ui.dp(this, 10), 0, 0);
+        nav.addView(navItem("الرئيسية", Ui.YELLOW, null));
+        nav.addView(navItem("الحملة", Ui.MUTED, this::startCampaign));
+        nav.addView(navItem("الإحصائيات", Ui.MUTED,
+                () -> startActivity(new Intent(this, StatsActivity.class))));
+        nav.addView(navItem("الإعدادات", Ui.MUTED,
+                () -> startActivity(new Intent(this, SettingsActivity.class))));
+        root.addView(nav);
 
         setContentView(root);
         checkPlayServices();
@@ -110,6 +151,23 @@ public class MainActivity extends Activity {
         }
         settings.setDemoSeen(true);
         startActivity(new Intent(this, TrainingActivity.class).putExtra("demo", true));
+    }
+
+
+    /** One item of the bottom bar: the current screen is yellow, the rest are quiet. */
+    private View navItem(String label, int color, Runnable action) {
+        TextView item = new TextView(this);
+        item.setText(label);
+        item.setTextSize(12);
+        item.setTextColor(color);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6), Ui.dp(this, 6));
+        if (action != null) {
+            item.setOnClickListener(v -> action.run());
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        item.setLayoutParams(lp);
+        return item;
     }
 
     private View logo() {

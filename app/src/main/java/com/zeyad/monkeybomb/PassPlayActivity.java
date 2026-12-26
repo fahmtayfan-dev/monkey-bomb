@@ -403,6 +403,12 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     }
 
     @Override
+    public void onOpenManual() {
+        sound.ui();
+        startActivity(new android.content.Intent(this, ManualActivity.class));
+    }
+
+    @Override
     public void onHandOff() {
         sound.ui();
         String from = currentPlayer();
@@ -531,25 +537,33 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     /** Who plays which role this stage. Never any puzzle information. */
     private View rolesScreen() {
         LinearLayout root = Ui.screen(this);
-        root.addView(Ui.title(this, "أدوار المرحلة " + engine.stage()));
+        TextView title = Ui.title(this, "أدوار المرحلة " + engine.stage());
+        title.setGravity(Gravity.CENTER);
+        root.addView(title);
         LinearLayout inner = Ui.scrollBody(this, root);
-        inner.addView(Ui.body(this, Roles.ONE_LINE));
-        inner.addView(Ui.muted(this, "دي أدوار الجولة. اقراها مرة واحدة بصوت عالي."));
+        TextView line = Ui.muted(this, "اقروها مرة واحدة بصوت عالي، وبعدها كل واحد ياخد الموبايل في دوره.");
+        line.setGravity(Gravity.CENTER);
+        line.setTextSize(12);
+        inner.addView(line);
 
         for (int i = 0; i < names.size(); i++) {
             String role = roleOfPlayer(i);
             LinearLayout card = Ui.card(this);
             card.setBackground(Ui.cardBackground(this, Ui.CARD, roleAccent(role)));
             LinearLayout row = Ui.row(this);
-            row.addView(Icons.glyph(this, roleGlyph(role), 34));
+            row.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout text = new LinearLayout(this);
             text.setOrientation(LinearLayout.VERTICAL);
-            text.setPadding(Ui.dp(this, 10), 0, 0, 0);
-            TextView name = Ui.body(this, names.get(i));
-            name.setTextSize(17);
+            TextView name = Ui.body(this, names.get(i) + " — " + Roles.title(role));
+            name.setTextSize(15);
+            name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             text.addView(name);
-            text.addView(Ui.muted(this, Roles.title(role) + " — " + Roles.shortJob(role)));
-            row.addView(text);
+            TextView job = Ui.muted(this, Roles.shortJob(role));
+            job.setTextSize(12);
+            job.setLineSpacing(Ui.dp(this, 2), 1f);
+            text.addView(job);
+            row.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(Ui.dot(this, roleAccent(role), 34));
             card.addView(row);
             inner.addView(card);
         }

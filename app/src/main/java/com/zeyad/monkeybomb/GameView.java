@@ -37,6 +37,10 @@ public final class GameView {
         void onReplaySame();
 
         void onReplayNew();
+
+        /** Open the full manual as a book; the round clock stays where it is. */
+        default void onOpenManual() {
+        }
     }
 
     private GameView() {
@@ -107,7 +111,7 @@ public final class GameView {
         if (isHost) {
             body.addView(judgeCard(activity, engine, playerName, names));
         }
-        body.addView(roleCard(activity, engine, role, spec, secrets));
+        body.addView(roleCard(activity, engine, role, spec, secrets, listener));
 
         if (notice != null && !notice.isEmpty()) {
             TextView n = Ui.muted(activity, notice);
@@ -302,7 +306,8 @@ public final class GameView {
     }
 
     private static LinearLayout roleCard(Activity activity, HostEngine engine, String role,
-                                         Module.ViewSpec spec, RoundSecrets secrets) {
+                                         Module.ViewSpec spec, RoundSecrets secrets,
+                                         ActionListener listener) {
         LinearLayout card = Ui.card(activity);
         if (role == null || role.isEmpty()) {
             card.addView(Ui.body(activity, "بنجهز دورك…"));
@@ -358,6 +363,10 @@ public final class GameView {
             return card;
         }
         if (Roles.seesManual(role)) {
+            Button book = Ui.button(activity, "افتح الدليل الكامل", Ui.CARD2, Ui.TEXT);
+            book.setTextSize(14);
+            book.setOnClickListener(v -> listener.onOpenManual());
+            card.addView(book);
             if (engine.silenceLeft() > 0) {
                 // the manual waits until the silence is over
             } else if (engine.infoHidden()) {
