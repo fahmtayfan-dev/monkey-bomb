@@ -51,6 +51,66 @@ public final class Progress {
         edit.apply();
     }
 
+    /** Adds one player's numbers for this session. */
+    public void recordPlayer(String name, int actions, int strikes) {
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+        org.json.JSONObject stats = playerStats();
+        try {
+            org.json.JSONObject entry = stats.optJSONObject(name);
+            int a = entry == null ? 0 : entry.optInt("a", 0);
+            int s = entry == null ? 0 : entry.optInt("s", 0);
+            org.json.JSONObject fresh = new org.json.JSONObject();
+            fresh.put("a", a + actions);
+            fresh.put("s", s + strikes);
+            stats.put(name, fresh);
+            prefs.edit().putString("player_stats", stats.toString()).apply();
+        } catch (org.json.JSONException ignored) {
+        }
+    }
+
+    public void recordSession(boolean won) {
+        prefs.edit()
+                .putInt("sessions", prefs.getInt("sessions", 0) + 1)
+                .putInt(won ? "session_wins" : "session_losses",
+                        prefs.getInt(won ? "session_wins" : "session_losses", 0) + 1)
+                .apply();
+    }
+
+    public int sessions() {
+        return prefs.getInt("sessions", 0);
+    }
+
+    public int sessionWins() {
+        return prefs.getInt("session_wins", 0);
+    }
+
+    public int sessionLosses() {
+        return prefs.getInt("session_losses", 0);
+    }
+
+    private org.json.JSONObject playerStats() {
+        try {
+            return new org.json.JSONObject(prefs.getString("player_stats", "{}"));
+        } catch (org.json.JSONException e) {
+            return new org.json.JSONObject();
+        }
+    }
+
+    /** "اسم — ٥ إجراء · ٢ غلطة" per saved player, for the result screen. */
+    public java.util.List<String> playerLines(java.util.List<String> names) {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        org.json.JSONObject stats = playerStats();
+        for (String name : names) {
+            org.json.JSONObject entry = stats.optJSONObject(name);
+            int a = entry == null ? 0 : entry.optInt("a", 0);
+            int s = entry == null ? 0 : entry.optInt("s", 0);
+            lines.add(name + " — " + a + " إجراء · " + s + " غلطة");
+        }
+        return lines;
+    }
+
     public int games() {
         return prefs.getInt("games", 0);
     }

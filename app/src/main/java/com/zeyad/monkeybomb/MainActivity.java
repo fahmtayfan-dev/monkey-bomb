@@ -128,32 +128,7 @@ public class MainActivity extends Activity {
             return;
         }
         prefs().edit().putString("name", name).apply();
-        Progress progress = new Progress(this);
-        String[] options = {
-                "الحملة — من المرحلة " + progress.highestUnlocked(),
-                "بلا نهاية",
-                "مخصص (٣ موديولات، ٥ دقايق)"
-        };
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("بلاي على جهاز واحد")
-                .setItems(options, (dialog, which) -> {
-                    android.content.Intent intent = new android.content.Intent(this, PassPlayActivity.class);
-                    intent.putExtra("timer", 300);
-                    if (which == 0) {
-                        intent.putExtra("gameMode", "CAMPAIGN");
-                        intent.putExtra("stage", progress.highestUnlocked());
-                    } else if (which == 1) {
-                        intent.putExtra("gameMode", "ENDLESS");
-                        intent.putExtra("stage", 1);
-                    } else {
-                        intent.putExtra("gameMode", "CUSTOM");
-                        intent.putExtra("stage", 1);
-                        intent.putExtra("customDifficulty", 2);
-                        intent.putExtra("customStrikes", 3);
-                    }
-                    startActivity(intent);
-                })
-                .show();
+        startActivity(new Intent(this, PassPlaySetupActivity.class));
     }
 
     private void startCustom() {
