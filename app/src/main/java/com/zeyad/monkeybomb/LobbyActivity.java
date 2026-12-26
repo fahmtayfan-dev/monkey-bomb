@@ -213,7 +213,6 @@ public class LobbyActivity extends Activity {
                 names.put(name);
             }
             roster.put(Protocol.K_PLAYERS, names);
-            roster.put(Protocol.K_COUNT, players.size() + 1);
             mgr.broadcast(roster.toString());
         } catch (JSONException ignored) {
         }
