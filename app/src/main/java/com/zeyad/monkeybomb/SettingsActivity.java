@@ -43,7 +43,7 @@ public class SettingsActivity extends Activity {
 
         inner.addView(Ui.sectionTitle(this, "معلومات"));
         LinearLayout about = Ui.card(this);
-        TextView version = Ui.body(this, "الإصدار 2.4.0");
+        TextView version = Ui.body(this, "الإصدار " + appVersion());
         version.setOnLongClickListener(v -> {
             startActivity(new android.content.Intent(this, DiagnosticsActivity.class));
             return true;
@@ -58,6 +58,15 @@ public class SettingsActivity extends Activity {
         root.addView(back);
 
         setContentView(root);
+    }
+
+    /** The real version from the installed package, so the label can never go stale. */
+    private String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private LinearLayout toggle(String title, String description, String key, boolean checked) {
