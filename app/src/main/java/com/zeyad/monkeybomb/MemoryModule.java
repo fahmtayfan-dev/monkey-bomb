@@ -40,8 +40,9 @@ public class MemoryModule extends Module {
 
     @Override
     public void generate(Random random, int difficulty) {
-        rounds = difficulty >= 4 ? 4 : 3;
-        perRound = difficulty >= 5 ? 4 : 3;
+        // Difficulty 1-8: three to six rounds of three to five colours.
+        rounds = 3 + Math.min(3, Math.max(0, (difficulty - 1) / 2));
+        perRound = 3 + Math.min(2, Math.max(0, difficulty / 3));
         sequence = new int[rounds][perRound];
         round = 0;
         step = 0;

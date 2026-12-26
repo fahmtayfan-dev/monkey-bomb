@@ -57,7 +57,7 @@ public class SoundTest {
 
         StagePlan last = Campaign.campaign(30);
         assertTrue("the last stage must have more modules", last.modules.size() >= 3);
-        assertTrue("the last stage must be harder", last.difficulty >= 4);
+        assertTrue("the last stage must be harder", last.difficulty >= 7);
 
         for (int stage = 1; stage <= Campaign.STAGES; stage++) {
             StagePlan plan = Campaign.campaign(stage);
@@ -65,7 +65,7 @@ public class SoundTest {
             assertTrue("stage " + stage + " has no time", plan.timerSeconds >= 120);
             assertTrue("stage " + stage + " is too long", plan.timerSeconds <= 300);
             assertTrue("stage " + stage + " difficulty out of range",
-                    plan.difficulty >= 1 && plan.difficulty <= 5);
+                    plan.difficulty >= 1 && plan.difficulty <= 8);
         }
     }
 }

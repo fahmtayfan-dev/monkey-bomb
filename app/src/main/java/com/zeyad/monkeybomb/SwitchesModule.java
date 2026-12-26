@@ -33,7 +33,7 @@ public class SwitchesModule extends Module {
             states[i] = random.nextBoolean();
         }
         // Easy: flip every switch once. Harder: five or six flips, so one or two repeat.
-        int flips = difficulty >= 5 ? 6 : (difficulty >= 3 ? 5 : 4);
+        int flips = 4 + Math.min(4, Math.max(0, difficulty / 2));
         order = new int[flips];
         int[] base = {0, 1, 2, 3};
         for (int i = base.length - 1; i > 0; i--) {

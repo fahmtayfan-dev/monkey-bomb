@@ -1,0 +1,87 @@
+package com.zeyad.monkeybomb;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.util.Random;
+
+/** The game climbs from 1 to 8, one easy stage, and the modules really get harder. */
+public class DifficultyTest {
+
+    @Test
+    public void theCampaignClimbsFromOneToEight() {
+        int previous = 0;
+        for (int stage = 1; stage <= Campaign.STAGES; stage++) {
+            StagePlan plan = Campaign.campaign(stage);
+            assertTrue("stage " + stage + " went backwards", plan.difficulty >= previous);
+            assertTrue("stage " + stage + " above the ceiling", plan.difficulty <= 8);
+            previous = plan.difficulty;
+        }
+        assertEquals(1, Campaign.campaign(1).difficulty);
+        assertEquals(8, Campaign.campaign(30).difficulty);
+    }
+
+    @Test
+    public void onlyTheFirstStageIsGentle() {
+        assertEquals(1, Campaign.campaign(1).difficulty);
+        assertEquals(1, Campaign.campaign(1).modules.size());
+        for (int stage = 2; stage <= Campaign.STAGES; stage++) {
+            assertTrue("stage " + stage + " must not be a walk in the park",
+                    Campaign.campaign(stage).difficulty >= 2);
+        }
+    }
+
+    @Test
+    public void theSecondHalfIsTightOnTime() {
+        for (int stage = 10; stage <= Campaign.STAGES; stage++) {
+            int timer = Campaign.campaign(stage).timerSeconds;
+            assertTrue("stage " + stage + " has too much time: " + timer, timer <= 230);
+            assertTrue("stage " + stage + " has too little time: " + timer, timer >= 120);
+        }
+    }
+
+    @Test
+    public void theBrutalPresetIsEverythingAtOnce() {
+        StagePlan brutal = Campaign.brutal(1);
+        assertEquals(ModuleFactory.ALL.size(), brutal.modules.size());
+        assertEquals(8, brutal.difficulty);
+        assertEquals(90, brutal.timerSeconds);
+        assertEquals(1, brutal.maxStrikes);
+    }
+
+    @Test
+    public void theModulesScaleWithTheDifficulty() {
+        MemoryModule easy = new MemoryModule();
+        easy.generate(new Random(5), 1);
+        MemoryModule hard = new MemoryModule();
+        hard.generate(new Random(5), 8);
+        assertTrue("memory must get longer", roundsOf(hard) > roundsOf(easy));
+
+        SwitchesModule easySwitches = new SwitchesModule();
+        easySwitches.generate(new Random(5), 1);
+        SwitchesModule hardSwitches = new SwitchesModule();
+        hardSwitches.generate(new Random(5), 8);
+        assertTrue("switches must need more flips", flipsOf(hardSwitches) > flipsOf(easySwitches));
+
+        WiresModule easyWires = new WiresModule();
+        easyWires.generate(new Random(5), 1);
+        WiresModule hardWires = new WiresModule();
+        hardWires.generate(new Random(5), 8);
+        assertTrue("hard wires must allow more wires", hardWires.deafView().chips.size() >= 3);
+        assertTrue(easyWires.deafView().chips.size() <= 4);
+    }
+
+    private static int roundsOf(MemoryModule module) {
+        String text = module.deafView().headline;
+        int slash = text.indexOf('/');
+        return slash < 0 ? 0 : Integer.parseInt(text.substring(slash + 1).trim());
+    }
+
+    private static int flipsOf(SwitchesModule module) {
+        String text = module.progress();
+        int of = text.lastIndexOf("من");
+        return of < 0 ? 0 : Integer.parseInt(text.substring(of + 3).trim());
+    }
+}

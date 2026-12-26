@@ -35,7 +35,8 @@ public class BigButtonModule extends Module {
 
     @Override
     public void generate(Random random, int difficulty) {
-        holdMaxMs = difficulty >= 4 ? 5000 : HOLD_MAX_MS;
+        // The hold window gets tighter and more precise as the difficulty climbs.
+        holdMaxMs = difficulty >= 7 ? 3500 : (difficulty >= 4 ? 5000 : HOLD_MAX_MS);
         colorIndex = random.nextInt(COLORS.length);
         wordIndex = random.nextInt(WORDS.length);
         solved = false;

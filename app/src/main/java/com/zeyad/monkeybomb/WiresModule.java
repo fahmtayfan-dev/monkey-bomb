@@ -24,7 +24,7 @@ public class WiresModule extends Module {
     @Override
     public void generate(Random random, int difficulty) {
         wires.clear();
-        int max = difficulty <= 2 ? 4 : Wires.MAX_WIRES;
+        int max = difficulty <= 2 ? 4 : (difficulty >= 6 ? Wires.MAX_WIRES : 5);
         int count = Wires.MIN_WIRES + random.nextInt(max - Wires.MIN_WIRES + 1);
         wires.addAll(Wires.generate(count, random));
     }

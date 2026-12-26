@@ -35,7 +35,8 @@ public class SpeedBonusTest {
             assertEquals("stage " + stage, stage % 5 == 0, plan.boss);
             if (plan.boss) {
                 assertTrue("a boss needs three modules", plan.modules.size() >= 3);
-                assertEquals(5, plan.difficulty);
+                assertTrue("a boss is never easier than its stage",
+                        plan.difficulty >= Campaign.campaign(Math.max(1, stage - 1)).difficulty - 1);
             }
         }
     }

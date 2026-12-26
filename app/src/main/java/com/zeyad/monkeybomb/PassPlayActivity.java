@@ -106,6 +106,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         engine.start();
         secrets = engine.secrets();
         applyTimeBonus();
+        if (getIntent().getBooleanExtra("brutal", false)) {
+            // The brutal preset: every module, the shortest clock.
+            engine.setTimerSeconds(Campaign.brutal(engine.stage()).timerSeconds);
+            engine.ensureModules(Math.min(5, ModuleFactory.ALL.size()));
+        }
         if (StageTime.MARATHON.equals(roundLength)) {
             // A marathon stacks modules on top of each other.
             engine.ensureModules(Math.min(5, ModuleFactory.ALL.size()));
@@ -291,6 +296,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                         .withEndAction(() -> bomb.animate().scaleX(1f).scaleY(1f).setDuration(90).start())
                         .start();
             }
+        }
+        if (delta > 0) {
+            notice = "غلطة: −" + Mistake.PENALTY_SECONDS + " ثواني من الوقت و"
+                    + Mistake.SILENCE_SECONDS + " ثواني صمت.";
         }
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
             sound.wrong();

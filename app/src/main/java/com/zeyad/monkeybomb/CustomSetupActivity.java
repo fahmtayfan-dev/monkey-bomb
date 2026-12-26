@@ -63,6 +63,19 @@ public class CustomSetupActivity extends Activity {
         }
         inner.addView(Ui.grid(this, 2, chips));
 
+        Button brutal = Ui.button(this, "وحشي — كل حاجة شغالة ووقت قصير", Ui.RED, 0xFF101010);
+        brutal.setOnClickListener(v -> {
+            for (String id : ModuleFactory.ALL) {
+                selected.put(id, true);
+            }
+            difficulty = 8;
+            strikes = 1;
+            minutes = 2;
+            refresh();
+            startRoom();
+        });
+        inner.addView(brutal);
+
         Button start = Ui.primary(this, "ابدأ");
         start.setOnClickListener(v -> startRoom());
         inner.addView(start);
@@ -129,7 +142,7 @@ public class CustomSetupActivity extends Activity {
             } else if (title.contains("الأخطاء")) {
                 strikes = Math.min(5, strikes + 1);
             } else {
-                difficulty = Math.min(5, difficulty + 1);
+                difficulty = Math.min(8, difficulty + 1);
             }
             refresh();
         });
@@ -172,6 +185,9 @@ public class CustomSetupActivity extends Activity {
         Class<?> target = !single ? LobbyActivity.class
                 : (manual ? RoleAssignActivity.class : PassPlayActivity.class);
         Intent intent = new Intent(this, target);
+        if (difficulty >= 8) {
+            intent.putExtra("brutal", true);
+        }
         if (single) {
             intent.putExtra("timer", minutes * 60);
             intent.putExtra("customMinutes", minutes);

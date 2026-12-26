@@ -210,7 +210,9 @@ public class HostEngine {
         moduleStartedAt = System.currentTimeMillis();
         challenge = Challenge.pick(random, stage);
         lastActionAt = 0;
-        nextSurpriseAt = System.currentTimeMillis() + 45000 + random.nextInt(25000);
+        // The harder the stage, the sooner something goes wrong with the room.
+        long gap = Math.max(12000L, 45000L - difficulty * 4000L);
+        nextSurpriseAt = System.currentTimeMillis() + gap + random.nextInt(8000);
     }
 
     private StagePlan buildPlan() {
