@@ -39,34 +39,34 @@ public final class Campaign {
             modules.add(all.get(i));
             modules.add(all.get((i + 1) % all.size()));
             difficulty = 3;
-            timer = 180;
+            timer = 200;
         } else if (s <= 9) {
             int i = (s - 7) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 2) % all.size()));
             difficulty = 4;
-            timer = 170;
+            timer = 190;
         } else if (s <= 14) {
             int i = (s - 10) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 1) % all.size()));
             modules.add(all.get((i + 3) % all.size()));
             difficulty = 5;
-            timer = 200;
+            timer = 240;
         } else if (s <= 19) {
             int i = (s - 15) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 2) % all.size()));
             modules.add(all.get((i + 4) % all.size()));
             difficulty = 6;
-            timer = 180;
+            timer = 220;
         } else if (s <= 24) {
             int i = (s - 20) % all.size();
             modules.add(all.get(i));
             modules.add(all.get((i + 1) % all.size()));
             modules.add(all.get((i + 3) % all.size()));
             difficulty = 7;
-            timer = 165;
+            timer = 200;
         } else {
             int i = (s - 25) % all.size();
             modules.add(all.get(i));
@@ -74,7 +74,7 @@ public final class Campaign {
             modules.add(all.get((i + 2) % all.size()));
             modules.add(all.get((i + 4) % all.size()));
             difficulty = 8;
-            timer = 160;
+            timer = 200;
         }
         boolean boss = s % 5 == 0;
         if (boss) {
@@ -92,9 +92,9 @@ public final class Campaign {
                 (boss ? "بوس — مرحلة " : "الحملة — مرحلة ") + s, boss);
     }
 
-    /** The brutal preset: every module, the shortest clock, one mistake allowed. */
+    /** The brutal preset: every module at the top difficulty, on the normal clock. */
     public static StagePlan brutal(int stage) {
-        return new StagePlan(stage, new ArrayList<>(ModuleFactory.ALL), 90, 1, 8,
+        return new StagePlan(stage, new ArrayList<>(ModuleFactory.ALL), 300, 3, 8,
                 "وحشي — كل حاجة شغالة", false);
     }
 

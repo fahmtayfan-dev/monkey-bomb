@@ -18,7 +18,10 @@ public class MemoryModule extends Module {
     private static final int[][] TABLES = {
             {1, 3, 0, 2},
             {2, 0, 3, 1},
-            {3, 1, 2, 0}
+            {3, 1, 2, 0},
+            {0, 2, 3, 1},
+            {3, 0, 2, 1},
+            {1, 2, 0, 3}
     };
 
     private int rounds = 3;
@@ -75,7 +78,7 @@ public class MemoryModule extends Module {
         for (int r = 0; r < rounds; r++) {
             StringBuilder line = new StringBuilder("الجولة " + (r + 1) + ": ");
             for (int c = 0; c < NAMES.length; c++) {
-                line.append(NAMES[c]).append(" ← ").append(TABLES[r][c] + 1);
+                line.append(NAMES[c]).append(" ← ").append(TABLES[r % TABLES.length][c] + 1);
                 if (c < NAMES.length - 1) {
                     line.append("، ");
                 }

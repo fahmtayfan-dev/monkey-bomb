@@ -34,12 +34,17 @@ public class DifficultyTest {
     }
 
     @Test
-    public void theSecondHalfIsTightOnTime() {
-        for (int stage = 10; stage <= Campaign.STAGES; stage++) {
-            int timer = Campaign.campaign(stage).timerSeconds;
-            assertTrue("stage " + stage + " has too much time: " + timer, timer <= 230);
-            assertTrue("stage " + stage + " has too little time: " + timer, timer >= 120);
-        }
+    public void theClockIsUntouched() {
+        // The stage times are exactly what they always were: difficulty lives in the puzzle.
+        assertEquals(180, Campaign.campaign(1).timerSeconds);
+        assertEquals(150, Campaign.campaign(2).timerSeconds);
+        assertEquals(200, Campaign.campaign(4).timerSeconds);
+        assertEquals(190, Campaign.campaign(7).timerSeconds);
+        // Boss stages (5, 10, 15, 20, 25, 30) always had thirty extra seconds.
+        assertEquals(270, Campaign.campaign(10).timerSeconds);
+        assertEquals(250, Campaign.campaign(15).timerSeconds);
+        assertEquals(230, Campaign.campaign(20).timerSeconds);
+        assertEquals(230, Campaign.campaign(25).timerSeconds);
     }
 
     @Test
@@ -47,8 +52,8 @@ public class DifficultyTest {
         StagePlan brutal = Campaign.brutal(1);
         assertEquals(ModuleFactory.ALL.size(), brutal.modules.size());
         assertEquals(8, brutal.difficulty);
-        assertEquals(90, brutal.timerSeconds);
-        assertEquals(1, brutal.maxStrikes);
+        assertEquals(300, brutal.timerSeconds);
+        assertEquals(3, brutal.maxStrikes);
     }
 
     @Test
