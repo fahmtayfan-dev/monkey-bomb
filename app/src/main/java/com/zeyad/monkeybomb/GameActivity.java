@@ -87,6 +87,11 @@ public class GameActivity extends Activity {
         }
 
         render();
+
+        if (!isHost) {
+            // The host may have sent the role while this screen was still opening.
+            sendReady();
+        }
     }
 
     // ---------------------------------------------------------------- host logic
@@ -132,34 +137,38 @@ public class GameActivity extends Activity {
     /** Each phone hears its own role, and only the bomb data that role is allowed to see. */
     private void sendRolesAndBombs() {
         for (int i = 0; i < endpoints.size(); i++) {
-            int seat = i + 1;
-            String role = roleOfSeat(seat);
-            try {
-                JSONObject msg = new JSONObject();
-                msg.put(Protocol.K_TYPE, Protocol.ROLE);
-                msg.put(Protocol.K_ROLE, role);
-                msg.put(Protocol.K_STAGE, stage);
-                msg.put(Protocol.K_TIMER, timerSeconds);
-                msg.put(Protocol.K_SECONDS, secondsLeft);
-                mgr.send(endpoints.get(i), msg.toString());
+            sendRoleAndBomb(endpoints.get(i), i + 1);
+        }
+    }
 
-                if (Roles.seesColors(role)) {
-                    JSONArray colors = new JSONArray();
-                    for (Wires.Wire w : wires) {
-                        colors.put(w.color.name());
-                    }
-                    JSONObject bomb = new JSONObject();
-                    bomb.put(Protocol.K_TYPE, Protocol.BOMB);
-                    bomb.put(Protocol.K_WIRES, colors);
-                    mgr.send(endpoints.get(i), bomb.toString());
-                } else if (Roles.canTouch(role)) {
-                    JSONObject slots = new JSONObject();
-                    slots.put(Protocol.K_TYPE, Protocol.SLOTS);
-                    slots.put(Protocol.K_COUNT, wires.size());
-                    mgr.send(endpoints.get(i), slots.toString());
+    /** Sends one phone its role plus the part of the bomb that role may know. */
+    private void sendRoleAndBomb(String endpointId, int seat) {
+        String role = roleOfSeat(seat);
+        try {
+            JSONObject msg = new JSONObject();
+            msg.put(Protocol.K_TYPE, Protocol.ROLE);
+            msg.put(Protocol.K_ROLE, role);
+            msg.put(Protocol.K_STAGE, stage);
+            msg.put(Protocol.K_TIMER, timerSeconds);
+            msg.put(Protocol.K_SECONDS, secondsLeft);
+            mgr.send(endpointId, msg.toString());
+
+            if (Roles.seesColors(role)) {
+                JSONArray colors = new JSONArray();
+                for (Wires.Wire w : wires) {
+                    colors.put(w.color.name());
                 }
-            } catch (JSONException ignored) {
+                JSONObject bomb = new JSONObject();
+                bomb.put(Protocol.K_TYPE, Protocol.BOMB);
+                bomb.put(Protocol.K_WIRES, colors);
+                mgr.send(endpointId, bomb.toString());
+            } else if (Roles.canTouch(role)) {
+                JSONObject slots = new JSONObject();
+                slots.put(Protocol.K_TYPE, Protocol.SLOTS);
+                slots.put(Protocol.K_COUNT, wires.size());
+                mgr.send(endpointId, slots.toString());
             }
+        } catch (JSONException ignored) {
         }
     }
 
@@ -262,7 +271,6 @@ public class GameActivity extends Activity {
         stage++;
         handler.removeCallbacksAndMessages(null);
         newRound(false);
-        sendRolesAndBombs();
         render();
     }
 
@@ -278,6 +286,11 @@ public class GameActivity extends Activity {
                     judgeCut(msg.optInt(Protocol.K_INDEX, -1));
                 } else if (Protocol.TALK.equals(type) && isHost) {
                     strike("حد اتكلم");
+                } else if (Protocol.READY.equals(type) && isHost) {
+                    int seat = endpoints.indexOf(endpointId) + 1;
+                    if (seat > 0) {
+                        sendRoleAndBomb(endpointId, seat);
+                    }
                 } else if (Protocol.ROLE.equals(type)) {
                     myRole = msg.optString(Protocol.K_ROLE, myRole);
                     stage = msg.optInt(Protocol.K_STAGE, stage);
@@ -369,6 +382,16 @@ public class GameActivity extends Activity {
             mgr.broadcast(talk.toString());
             notice = "دست على «حد اتكلم» — دي غلطة";
             render();
+        } catch (JSONException ignored) {
+        }
+    }
+
+    private void sendReady() {
+        try {
+            JSONObject ready = new JSONObject();
+            ready.put(Protocol.K_TYPE, Protocol.READY);
+            ready.put(Protocol.K_NAME, playerName);
+            mgr.broadcast(ready.toString());
         } catch (JSONException ignored) {
         }
     }

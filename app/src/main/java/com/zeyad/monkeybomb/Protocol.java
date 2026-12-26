@@ -10,6 +10,8 @@ public final class Protocol {
     public static final String HELLO = "HELLO";
     public static final String CUT = "CUT";
     public static final String TALK = "TALK";
+    /** client asks again for its role data, in case it was still opening its screen */
+    public static final String READY = "READY";
 
     // host -> client
     public static final String WELCOME = "WELCOME";
