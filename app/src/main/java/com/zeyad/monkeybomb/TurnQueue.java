@@ -1,0 +1,109 @@
+package com.zeyad.monkeybomb;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Whose turn it is in Pass & Play. Plain Java so the whole turn machine can be
+ * tested without a phone: the info phase always comes first, the blind team
+ * keeps executing, and the queue can never end up empty.
+ */
+public final class TurnQueue {
+
+    public static final class Turn {
+        public final int player;
+        public final String role;
+
+        Turn(int player, String role) {
+            this.player = player;
+            this.role = role;
+        }
+    }
+
+    private final List<Turn> turns = new ArrayList<>();
+    private int index;
+
+    public void build(int playerCount, int stage, int offset, int[] manualRoles) {
+        turns.clear();
+        for (String role : Roles.ALL) {
+            for (int i = 0; i < playerCount; i++) {
+                if (role.equals(roleOf(i, stage, offset, manualRoles))) {
+                    turns.add(new Turn(i, role));
+                }
+            }
+        }
+        if (turns.isEmpty()) {
+            // Never stall: worst case every player takes one turn in roster order.
+            for (int i = 0; i < playerCount; i++) {
+                turns.add(new Turn(i, Roles.ALL[i % Roles.ALL.length]));
+            }
+        }
+        index = 0;
+    }
+
+    public static String roleOf(int playerIndex, int stage, int offset, int[] manualRoles) {
+        if (manualRoles != null && playerIndex < manualRoles.length) {
+            int position = Math.floorMod(manualRoles[playerIndex] + (stage - 1), Roles.ALL.length);
+            return Roles.ALL[position];
+        }
+        return RoleTeams.roleOf(playerIndex, stage, offset);
+    }
+
+    public boolean isEmpty() {
+        return turns.isEmpty();
+    }
+
+    public int size() {
+        return turns.size();
+    }
+
+    public int index() {
+        return index;
+    }
+
+    public Turn current() {
+        if (turns.isEmpty()) {
+            return null;
+        }
+        return turns.get(Math.min(index, turns.size() - 1));
+    }
+
+    /** Next turn. After the blind team's last turn it wraps to the first blind turn. */
+    public Turn advance() {
+        if (turns.isEmpty()) {
+            return null;
+        }
+        index++;
+        if (index >= turns.size()) {
+            index = firstBlindIndex();
+        }
+        return current();
+    }
+
+    /** Back to the first turn (the information phase), without restarting the stage. */
+    public Turn backToInfo() {
+        if (turns.isEmpty()) {
+            return null;
+        }
+        index = 0;
+        return current();
+    }
+
+    public int firstBlindIndex() {
+        for (int i = 0; i < turns.size(); i++) {
+            if (Roles.BLIND.equals(turns.get(i).role)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    public boolean isBlindTurn() {
+        Turn turn = current();
+        return turn != null && Roles.BLIND.equals(turn.role);
+    }
+
+    public List<Turn> turns() {
+        return turns;
+    }
+}

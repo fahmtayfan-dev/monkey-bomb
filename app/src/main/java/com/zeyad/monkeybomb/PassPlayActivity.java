@@ -32,8 +32,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     private int offset;
     private int[] manualRoles;
-    private List<Integer> turns = new ArrayList<>();
-    private int turnIndex;
+    private final TurnQueue turns = new TurnQueue();
     private boolean covering = true;
     private String notice = "";
     private int lastActive = -1;
@@ -79,56 +78,26 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     // ---------------------------------------------------------------- roles and turns
 
     private String roleOfPlayer(int playerIndex) {
-        if (manualRoles != null && playerIndex < manualRoles.length) {
-            int index = Math.floorMod(manualRoles[playerIndex] + (engine.stage() - 1), Roles.ALL.length);
-            return Roles.ALL[index];
-        }
-        return RoleTeams.roleOf(playerIndex, engine.stage(), offset);
+        return TurnQueue.roleOf(playerIndex, engine.stage(), offset, manualRoles);
     }
 
     /** Info phase first (deaf team, then mute team), then the blind team executes. */
     private void buildTurns() {
-        turns = new ArrayList<>();
-        for (String role : Roles.ALL) {
-            for (int i = 0; i < names.size(); i++) {
-                if (role.equals(roleOfPlayer(i))) {
-                    turns.add(i);
-                }
-            }
-        }
-        if (turns.isEmpty()) {
-            // Never stall: worst case every player takes one turn in roster order.
-            for (int i = 0; i < names.size(); i++) {
-                turns.add(i);
-            }
-        }
-        turnIndex = 0;
+        turns.build(names.size(), engine.stage(), offset, manualRoles);
         covering = true;
     }
 
-    private int firstBlindTurn() {
-        for (int i = 0; i < turns.size(); i++) {
-            if (Roles.BLIND.equals(roleOfPlayer(turns.get(i)))) {
-                return i;
-            }
-        }
-        return 0;
-    }
-
     private String currentPlayer() {
-        if (turns.isEmpty()) {
+        TurnQueue.Turn turn = turns.current();
+        if (turn == null) {
             return names.isEmpty() ? "لاعب" : names.get(0);
         }
-        int index = Math.min(turnIndex, turns.size() - 1);
-        return names.get(turns.get(index));
+        return names.get(turn.player);
     }
 
     private String currentRole() {
-        if (turns.isEmpty()) {
-            return Roles.DEAF;
-        }
-        int index = Math.min(turnIndex, turns.size() - 1);
-        return roleOfPlayer(turns.get(index));
+        TurnQueue.Turn turn = turns.current();
+        return turn == null ? Roles.DEAF : turn.role;
     }
 
     // ---------------------------------------------------------------- engine callbacks
@@ -239,11 +208,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onHandOff() {
-        turnIndex++;
-        if (turnIndex >= turns.size()) {
-            // The blind team keeps executing; the info phase comes back with a new module.
-            turnIndex = firstBlindTurn();
-        }
+        turns.advance();
         covering = true;
         notice = "";
         render();
@@ -251,7 +216,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     /** Jump back to the first turn (the deaf player) without restarting the stage. */
     private void backToInfoPhase() {
-        turnIndex = 0;
+        turns.backToInfo();
         covering = true;
         notice = "";
         render();
@@ -307,9 +272,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         who.setTextSize(18);
         who.setTypeface(Typeface.DEFAULT_BOLD);
         bar.addView(who);
-        bar.addView(Ui.muted(this, "دور " + (Math.min(turnIndex, turns.size() - 1) + 1) + " من " + turns.size()
+        bar.addView(Ui.muted(this, "دور " + (turns.index() + 1) + " من " + turns.size()
                 + " · " + names.size() + " لاعبين · المرحلة " + engine.stage()));
-        if (turnIndex != 0) {
+        if (turns.index() != 0) {
             Button info = Ui.small(this, "معلومات تانية", Ui.CARD2, Ui.YELLOW);
             info.setOnClickListener(v -> backToInfoPhase());
             bar.addView(info);
@@ -329,7 +294,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         hand.setGravity(Gravity.CENTER);
         root.addView(hand);
 
-        TextView role = Ui.muted(this, "دور " + (Math.min(turnIndex, turns.size() - 1) + 1) + " من " + turns.size());
+        TextView role = Ui.muted(this, "دور " + (turns.index() + 1) + " من " + turns.size());
         role.setGravity(Gravity.CENTER);
         root.addView(role);
 
