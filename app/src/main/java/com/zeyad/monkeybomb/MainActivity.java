@@ -103,19 +103,19 @@ public class MainActivity extends Activity {
         inner.addView(play);
 
         List<View> modes = new ArrayList<>();
-        modes.add(modeTile("اعمل روم", "٣ موبايلات على نفس الشبكة",
+        modes.add(modeTile("اعمل روم", "٣ موبايلات على نفس الشبكة", Icons.SECTION_ROOM,
                 () -> startLobby("HOST", "CUSTOM")));
-        modes.add(modeTile("ادخل روم", "انضم لصاحبك",
+        modes.add(modeTile("ادخل روم", "انضم لصاحبك", Icons.SECTION_JOIN,
                 () -> startLobby("JOIN", null)));
-        modes.add(modeTile("جهاز واحد", "٣–٧ لاعبين على موبايل واحد",
+        modes.add(modeTile("جهاز واحد", "٣–٧ لاعبين على موبايل واحد", Icons.SECTION_PHONE,
                 () -> startActivity(new Intent(this, PassPlaySetupActivity.class))));
-        modes.add(modeTile("مخصص", "الوقت والموديولات والصعوبة",
+        modes.add(modeTile("مخصص", "الوقت والموديولات والصعوبة", Icons.SECTION_CUSTOM,
                 () -> startCustom()));
-        modes.add(modeTile("بلا نهاية", "مراحل عشوائية بلا آخر",
+        modes.add(modeTile("بلا نهاية", "مراحل عشوائية بلا آخر", Icons.SECTION_ENDLESS,
                 () -> startLobby("HOST", "ENDLESS")));
-        modes.add(modeTile("تدريب", "اتعلم الموديولات والأدوار",
+        modes.add(modeTile("تدريب", "اتعلم الموديولات والأدوار", Icons.SECTION_TRAIN,
                 () -> startActivity(new Intent(this, TrainingActivity.class))));
-        modes.add(modeTile("الدليل", "الكتاب كامل بفهرس",
+        modes.add(modeTile("الدليل", "الكتاب كامل بفهرس", Icons.SECTION_BOOK,
                 () -> startActivity(new Intent(this, ManualActivity.class))));
         inner.addView(Ui.grid(this, 2, modes));
 
@@ -206,13 +206,22 @@ public class MainActivity extends Activity {
     }
 
     private View modeTile(String title, String subtitle, Runnable action) {
+        return modeTile(title, subtitle, null, action);
+    }
+
+    private View modeTile(String title, String subtitle, String glyph, Runnable action) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
         tile.setBackground(Ui.cardBackground(this, Ui.CARD, Ui.BORDER));
         int p = Ui.dp(this, 12);
         tile.setPadding(p, p, p, p);
-        tile.setMinimumHeight(Ui.dp(this, 84));
+        tile.setMinimumHeight(Ui.dp(this, 92));
+        tile.setElevation(Ui.dp(this, 4));
+        Ui.pressable(tile);
+        if (glyph != null) {
+            tile.addView(Icons.glyph(this, glyph, 30));
+        }
 
         TextView t = new TextView(this);
         t.setText(title);

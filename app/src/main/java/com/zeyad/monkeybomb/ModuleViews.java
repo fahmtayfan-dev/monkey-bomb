@@ -120,12 +120,19 @@ public final class ModuleViews {
             float w = getWidth();
             float h = getHeight();
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFF10151A);
-            canvas.drawRoundRect(new RectF(0, 0, w, h), 20, 20, paint);
+            // casing: a dark metal gradient, with an inner lip so it reads as a real shell
+            paint.setShader(new android.graphics.LinearGradient(0, 0, 0, h,
+                    0xFF1B222B, 0xFF0B0F14, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(new RectF(0, 0, w, h), 22, 22, paint);
+            paint.setShader(null);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(Ui.dp(getContext(), 1.5f));
             paint.setColor(Ui.BORDER);
-            canvas.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 20, 20, paint);
+            canvas.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 22, 22, paint);
+            paint.setStrokeWidth(Ui.dp(getContext(), 1f));
+            paint.setColor(0x22FFFFFF);
+            float inset = Ui.dp(getContext(), 7);
+            canvas.drawRoundRect(new RectF(inset, inset, w - inset, h - inset), 16, 16, paint);
 
             // screws
             float s = Ui.dp(getContext(), 7);
@@ -278,6 +285,17 @@ public final class ModuleViews {
                     path.cubicTo(left + (right - left) * 0.33f, y - rowHeight() * 0.12f,
                             left + (right - left) * 0.66f, y + rowHeight() * 0.12f, right, y);
                     canvas.drawPath(path, wire);
+                }
+
+                if (!cut[i]) {
+                    // a soft shadow under the cable and a highlight along its top
+                    Paint shadow = stroke(Ui.mix(color, 0xFF000000, 0.75f), thickness * 0.9f);
+                    shadow.setAlpha(70);
+                    canvas.drawLine(left, y + thickness * 0.45f, right, y + thickness * 0.45f, shadow);
+                    Paint gloss = stroke(Ui.mix(color, 0xFFFFFFFF, 0.45f), Math.max(1.5f, thickness * 0.16f));
+                    gloss.setAlpha(150);
+                    canvas.drawLine(left + thickness, y - thickness * 0.22f,
+                            right - thickness, y - thickness * 0.22f, gloss);
                 }
 
                 if (i == selected && interactive) {

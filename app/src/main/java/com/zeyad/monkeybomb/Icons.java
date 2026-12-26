@@ -16,6 +16,13 @@ public final class Icons {
     public static final String ROLE_DEAF = "role_deaf";
     public static final String ROLE_MUTE = "role_mute";
     public static final String ROLE_BLIND = "role_blind";
+    public static final String SECTION_ROOM = "section_room";
+    public static final String SECTION_JOIN = "section_join";
+    public static final String SECTION_PHONE = "section_phone";
+    public static final String SECTION_CUSTOM = "section_custom";
+    public static final String SECTION_ENDLESS = "section_endless";
+    public static final String SECTION_TRAIN = "section_train";
+    public static final String SECTION_BOOK = "section_book";
     public static final String ROLE_HOUR = "role_hour";
     public static final String ROLE_SABOT = "role_sabot";
     public static final String MODULE_WIRES = "wires";
@@ -126,7 +133,71 @@ public final class Icons {
             canvas.drawLine(cx - r * 0.16f, cy + r * 0.38f, cx + r * 0.16f, cy + r * 0.38f, stroke);
         }
 
+        private void drawSection(Canvas canvas, float cx, float cy, float r) {
+            stroke.setStrokeWidth(r * 0.11f);
+            stroke.setColor(Ui.YELLOW);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(Ui.YELLOW);
+            if (SECTION_ROOM.equals(kind)) {
+                // two phones talking to each other
+                canvas.drawRoundRect(new RectF(cx - r * 0.75f, cy - r * 0.5f, cx - r * 0.1f, cy + r * 0.5f), r * 0.15f, r * 0.15f, stroke);
+                canvas.drawRoundRect(new RectF(cx + r * 0.1f, cy - r * 0.5f, cx + r * 0.75f, cy + r * 0.5f), r * 0.15f, r * 0.15f, stroke);
+                stroke.setColor(Ui.GREEN);
+                canvas.drawLine(cx - r * 0.06f, cy, cx + r * 0.06f, cy, stroke);
+                return;
+            }
+            if (SECTION_JOIN.equals(kind)) {
+                // a key going into a lock
+                canvas.drawCircle(cx - r * 0.15f, cy, r * 0.4f, stroke);
+                canvas.drawLine(cx + r * 0.2f, cy, cx + r * 0.8f, cy, stroke);
+                canvas.drawLine(cx + r * 0.55f, cy, cx + r * 0.55f, cy + r * 0.28f, stroke);
+                return;
+            }
+            if (SECTION_PHONE.equals(kind)) {
+                canvas.drawRoundRect(new RectF(cx - r * 0.4f, cy - r * 0.75f, cx + r * 0.4f, cy + r * 0.75f), r * 0.2f, r * 0.2f, stroke);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(Ui.YELLOW);
+                canvas.drawCircle(cx, cy + r * 0.5f, r * 0.09f, paint);
+                return;
+            }
+            if (SECTION_CUSTOM.equals(kind)) {
+                // three sliders
+                for (int i = -1; i <= 1; i++) {
+                    float y = cy + i * r * 0.45f;
+                    stroke.setColor(Ui.MUTED);
+                    canvas.drawLine(cx - r * 0.7f, y, cx + r * 0.7f, y, stroke);
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setColor(Ui.YELLOW);
+                    canvas.drawCircle(cx + i * r * 0.35f, y, r * 0.14f, paint);
+                }
+                return;
+            }
+            if (SECTION_ENDLESS.equals(kind)) {
+                // an infinity loop
+                canvas.drawCircle(cx - r * 0.32f, cy, r * 0.32f, stroke);
+                canvas.drawCircle(cx + r * 0.32f, cy, r * 0.32f, stroke);
+                return;
+            }
+            if (SECTION_TRAIN.equals(kind)) {
+                // a target
+                canvas.drawCircle(cx, cy, r * 0.7f, stroke);
+                canvas.drawCircle(cx, cy, r * 0.38f, stroke);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(Ui.GREEN);
+                canvas.drawCircle(cx, cy, r * 0.14f, paint);
+                return;
+            }
+            // book
+            canvas.drawRoundRect(new RectF(cx - r * 0.6f, cy - r * 0.7f, cx + r * 0.6f, cy + r * 0.7f), r * 0.12f, r * 0.12f, stroke);
+            canvas.drawLine(cx, cy - r * 0.7f, cx, cy + r * 0.7f, stroke);
+            stroke.setStrokeWidth(r * 0.06f);
+        }
+
         private void drawRole(Canvas canvas, float cx, float cy, float r) {
+            if (kind != null && kind.startsWith("section_")) {
+                drawSection(canvas, cx, cy, r);
+                return;
+            }
             stroke.setColor(Ui.TEXT);
             if (ROLE_DEAF.equals(kind)) {
                 // an open ear with sound waves

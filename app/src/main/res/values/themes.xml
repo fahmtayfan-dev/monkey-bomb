@@ -7,5 +7,13 @@
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:fontFamily">@font/app_font</item>
+        <item name="android:windowAnimationStyle">@style/MonkeyAnim</item>
+    </style>
+    <style name="MonkeyAnim" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/screen_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/screen_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/screen_out</item>
+        <item name="android:activityCloseExitAnimation">@anim/screen_in</item>
     </style>
 </resources>

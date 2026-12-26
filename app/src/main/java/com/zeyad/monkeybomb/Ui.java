@@ -224,6 +224,7 @@ public final class Ui {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(cardBackground(c, CARD, BORDER));
+        box.setElevation(dp(c, 6));
         int p = dp(c, CARD_PAD);
         box.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -240,10 +241,40 @@ public final class Ui {
         return box;
     }
 
+
+    /** Corner radius used by every card and sheet. */
+    public static final int RADIUS = 20;
+
+    /** A soft press: the view dips a little and springs back. */
+    public static void pressable(View view) {
+        view.setOnTouchListener((v, event) -> {
+            if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                v.animate().scaleX(0.98f).scaleY(0.98f).setDuration(70).start();
+            } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                    || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                v.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+            }
+            return false;
+        });
+    }
+
+    /** Gradient fill with a real ripple on top of it. */
+    public static android.graphics.drawable.Drawable rippleBackground(Context c, int fill, Integer stroke, int radiusDp) {
+        GradientDrawable shape = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{mix(fill, 0xFFFFFFFF, 0.10f), mix(fill, 0xFF000000, 0.22f)});
+        shape.setCornerRadius(dp(c, radiusDp));
+        if (stroke != null) {
+            shape.setStroke(dp(c, 1), stroke);
+        }
+        android.content.res.ColorStateList ripple = android.content.res.ColorStateList.valueOf(0x33FFFFFF);
+        return new android.graphics.drawable.RippleDrawable(ripple, shape, null);
+    }
+
     public static GradientDrawable cardBackground(Context c, int fill, int stroke) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
-        d.setCornerRadius(dp(c, 18));
+        // A card is a soft vertical gradient, not a flat block: it reads as a surface.
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{mix(fill, 0xFFFFFFFF, 0.06f), mix(fill, 0xFF000000, 0.18f)});
+        d.setCornerRadius(dp(c, RADIUS));
         d.setStroke(dp(c, 1), stroke);
         return d;
     }
@@ -289,7 +320,9 @@ public final class Ui {
         b.setAllCaps(false);
         b.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         b.setGravity(Gravity.CENTER);
-        b.setBackground(buttonBackground(c, fill, stroke, radiusDp));
+        b.setBackground(rippleBackground(c, fill, stroke, radiusDp));
+        b.setElevation(dp(c, 4));
+        pressable(b);
         b.setMinimumHeight(0);
         b.setMinHeight(0);
         b.setPadding(dp(c, 12), 0, dp(c, 12), 0);
