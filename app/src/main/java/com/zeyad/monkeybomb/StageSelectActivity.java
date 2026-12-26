@@ -2,14 +2,17 @@ package com.zeyad.monkeybomb;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.widget.Button;
+import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** The 30 stage campaign: pick any stage you have reached. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** The campaign: 30 stages in a 3 column grid, with clear open / done / locked states. */
 public class StageSelectActivity extends Activity {
 
     private String playerName;
@@ -26,61 +29,69 @@ public class StageSelectActivity extends Activity {
         progress = new Progress(this);
 
         LinearLayout root = Ui.screen(this);
-        root.addView(Ui.title(this, "الحملة — ٣٠ مرحلة"));
-
-        LinearLayout stats = Ui.card(this);
-        stats.addView(Ui.muted(this, "أسرع فوز: "
-                + (progress.fastestLeft() > 0 ? Ui.mmss(progress.fastestLeft()) + " فاضل" : "—")
-                + " · أطول سلسلة: " + progress.bestStreak()
-                + " · اتفكّت: " + progress.defused()
-                + " · انفجرت: " + progress.exploded()));
-        root.addView(stats);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(list);
-        root.addView(scroll);
+        root.addView(Ui.title(this, "الحملة"));
+        LinearLayout inner = Ui.scrollBody(this, root);
 
         int unlocked = progress.highestUnlocked();
-        for (int stage = 1; stage <= Campaign.STAGES; stage++) {
-            StagePlan plan = Campaign.campaign(stage);
-            boolean open = stage <= unlocked;
-            Button row = Ui.button(this, open
-                    ? "مرحلة " + stage + " · " + modulesLabel(plan) + " · " + (plan.timerSeconds / 60) + " دقايق"
-                    : "مرحلة " + stage + " · مقفولة", open ? Ui.CARD : 0xFF151515, open ? Ui.TEXT : Ui.MUTED);
-            if (open) {
-                final int chosen = stage;
-                row.setOnClickListener(v -> {
-                    Intent intent = new Intent(this, LobbyActivity.class);
-                    intent.putExtra("mode", "HOST");
-                    intent.putExtra("name", playerName);
-                    intent.putExtra("gameMode", "CAMPAIGN");
-                    intent.putExtra("stage", chosen);
-                    startActivity(intent);
-                    finish();
-                });
-            }
-            list.addView(row);
-        }
+        LinearLayout head = Ui.highlightCard(this);
+        head.addView(Ui.body(this, "وصلت للمرحلة " + unlocked + " من " + Campaign.STAGES));
+        head.addView(Ui.muted(this, "الصعوبة بتزيد بالموديولات والألغاز، مش بالوقت بس."));
+        inner.addView(head);
 
-        Button back = Ui.button(this, "رجوع", 0xFF000000, Ui.RED);
+        List<View> cells = new ArrayList<>();
+        for (int stage = 1; stage <= Campaign.STAGES; stage++) {
+            cells.add(stageCell(stage, unlocked));
+        }
+        inner.addView(Ui.grid(this, 3, cells));
+
+        LinearLayout back = Ui.card(this);
+        TextView backText = Ui.body(this, "رجوع");
+        backText.setGravity(Gravity.CENTER);
+        back.addView(backText);
         back.setOnClickListener(v -> finish());
-        root.addView(back);
+        inner.addView(back);
 
         setContentView(root);
     }
 
-    private String modulesLabel(StagePlan plan) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < plan.modules.size(); i++) {
-            if (i > 0) {
-                sb.append(" + ");
-            }
-            sb.append(ModuleFactory.arabicName(plan.modules.get(i)));
+    private View stageCell(final int stage, int unlocked) {
+        StagePlan plan = Campaign.campaign(stage);
+        boolean done = stage < unlocked;
+        boolean open = stage <= unlocked;
+        int accent = done ? Ui.GREEN : (open ? Ui.YELLOW : Ui.BORDER);
+
+        LinearLayout cell = new LinearLayout(this);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setBackground(Ui.cardBackground(this, open ? Ui.CARD : 0xFF10141A, accent));
+        cell.setMinimumHeight(Ui.dp(this, 72));
+
+        TextView number = new TextView(this);
+        number.setText(String.valueOf(stage));
+        number.setTextSize(22);
+        number.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        number.setTextColor(open ? Ui.TEXT : Ui.MUTED);
+        number.setGravity(Gravity.CENTER);
+        cell.addView(number);
+
+        TextView info = new TextView(this);
+        info.setText(done ? "✓ خلصت" : (open ? plan.modules.size() + " موديول" : "مقفولة"));
+        info.setTextSize(12);
+        info.setTextColor(accent);
+        info.setGravity(Gravity.CENTER);
+        cell.addView(info);
+
+        if (open) {
+            cell.setOnClickListener(v -> {
+                Intent intent = new Intent(this, LobbyActivity.class);
+                intent.putExtra("mode", "HOST");
+                intent.putExtra("name", playerName);
+                intent.putExtra("gameMode", "CAMPAIGN");
+                intent.putExtra("stage", stage);
+                startActivity(intent);
+                finish();
+            });
         }
-        return sb.toString();
+        return cell;
     }
 }

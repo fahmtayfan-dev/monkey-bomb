@@ -2,10 +2,11 @@ package com.zeyad.monkeybomb;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -14,48 +15,59 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Custom game: the host picks the clock, the modules, the strikes and the difficulty. */
+/** Custom game: separate cards for time, strikes, difficulty and modules. */
 public class CustomSetupActivity extends Activity {
 
     private int minutes = 5;
     private int strikes = 3;
     private int difficulty = 2;
-    private final Map<String, CheckBox> boxes = new LinkedHashMap<>();
+    private final Map<String, Boolean> selected = new LinkedHashMap<>();
 
-    private TextView minutesLabel;
-    private TextView strikesLabel;
-    private TextView difficultyLabel;
+    private TextView minutesValue;
+    private TextView strikesValue;
+    private TextView difficultyValue;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Ui.rtl(this);
+        for (String id : ModuleFactory.ALL) {
+            selected.put(id, true);
+        }
 
         LinearLayout root = Ui.screen(this);
         root.addView(Ui.title(this, "لعبة مخصصة"));
+        LinearLayout inner = Ui.scrollBody(this, root);
 
-        root.addView(stepper("الوقت (دقايق)", 1, 10, true));
-        root.addView(stepper("عدد الغلطات", 1, 5, false));
-        root.addView(stepper("الصعوبة", 1, 5, false));
+        inner.addView(stepper("الوقت", "دقايق", true));
+        inner.addView(stepper("عدد الأخطاء", "غلطات مسموحة", false));
+        inner.addView(stepper("الصعوبة", "من ١ لـ ٥", false));
 
-        LinearLayout moduleCard = Ui.card(this);
-        moduleCard.addView(Ui.body(this, "الموديولات"));
-        for (String id : ModuleFactory.ALL) {
-            CheckBox box = new CheckBox(this);
-            box.setText(ModuleFactory.arabicName(id));
-            box.setTextColor(Ui.TEXT);
-            box.setTextSize(18);
-            box.setChecked(true);
-            boxes.put(id, box);
-            moduleCard.addView(box);
+        inner.addView(Ui.sectionTitle(this, "الموديولات"));
+        List<View> chips = new ArrayList<>();
+        for (final String id : ModuleFactory.ALL) {
+            final LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10));
+            chip.addView(Icons.glyph(this, Icons.moduleGlyph(id), 36));
+            TextView name = Ui.label(this, ModuleFactory.arabicName(id), Ui.TEXT);
+            chip.addView(name);
+            paintChip(chip, Boolean.TRUE.equals(selected.get(id)));
+            chip.setOnClickListener(v -> {
+                boolean now = !Boolean.TRUE.equals(selected.get(id));
+                selected.put(id, now);
+                paintChip(chip, now);
+            });
+            chips.add(chip);
         }
-        root.addView(moduleCard);
+        inner.addView(Ui.grid(this, 2, chips));
 
-        Button start = Ui.button(this, "ابدأ", Ui.YELLOW, 0xFF101010);
+        Button start = Ui.primary(this, "ابدأ");
         start.setOnClickListener(v -> startRoom());
-        root.addView(start);
+        inner.addView(start);
 
-        Button back = Ui.button(this, "رجوع", 0xFF000000, Ui.RED);
+        Button back = Ui.secondary(this, "رجوع");
         back.setOnClickListener(v -> finish());
         root.addView(back);
 
@@ -63,69 +75,90 @@ public class CustomSetupActivity extends Activity {
         refresh();
     }
 
-    private LinearLayout stepper(String title, int min, int max, boolean isMinutes) {
-        LinearLayout card = Ui.card(this);
-        card.addView(Ui.body(this, title));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+    private void paintChip(View chip, boolean on) {
+        chip.setBackground(on ? Ui.selectedBackground(this, Ui.YELLOW, 14)
+                : Ui.cardBackground(this, Ui.CARD, Ui.BORDER));
+        chip.setAlpha(on ? 1f : 0.55f);
+    }
 
-        Button minus = Ui.button(this, "−", Ui.CARD, Ui.TEXT);
-        TextView value = Ui.title(this, "");
-        Button plus = Ui.button(this, "+", Ui.CARD, Ui.TEXT);
+    private LinearLayout stepper(String title, String hint, boolean isMinutes) {
+        LinearLayout card = Ui.card(this);
+        LinearLayout row = Ui.row(this);
+
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Ui.body(this, title);
+        t.setTextSize(17);
+        labels.addView(t);
+        labels.addView(Ui.muted(this, hint));
+        row.addView(labels, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView value = new TextView(this);
+        value.setTextSize(30);
+        value.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        value.setTextColor(Ui.YELLOW);
+        value.setGravity(Gravity.CENTER);
+        value.setMinWidth(Ui.dp(this, 56));
+        row.addView(value);
 
         if (isMinutes) {
-            minutesLabel = value;
-        } else if (title.contains("غلطات")) {
-            strikesLabel = value;
+            minutesValue = value;
+        } else if (title.contains("الأخطاء")) {
+            strikesValue = value;
         } else {
-            difficultyLabel = value;
+            difficultyValue = value;
         }
+        card.addView(row);
 
+        LinearLayout controls = Ui.row(this);
+        Button minus = Ui.small(this, "−", Ui.CARD2, Ui.TEXT);
         minus.setOnClickListener(v -> {
             if (isMinutes) {
-                minutes = Math.max(min, minutes - 1);
-            } else if (title.contains("غلطات")) {
-                strikes = Math.max(min, strikes - 1);
+                minutes = Math.max(1, minutes - 1);
+            } else if (title.contains("الأخطاء")) {
+                strikes = Math.max(1, strikes - 1);
             } else {
-                difficulty = Math.max(min, difficulty - 1);
+                difficulty = Math.max(1, difficulty - 1);
             }
             refresh();
         });
+        Button plus = Ui.small(this, "+", Ui.YELLOW, 0xFF0B0B0E);
         plus.setOnClickListener(v -> {
             if (isMinutes) {
-                minutes = Math.min(max, minutes + 1);
-            } else if (title.contains("غلطات")) {
-                strikes = Math.min(max, strikes + 1);
+                minutes = Math.min(10, minutes + 1);
+            } else if (title.contains("الأخطاء")) {
+                strikes = Math.min(5, strikes + 1);
             } else {
-                difficulty = Math.min(max, difficulty + 1);
+                difficulty = Math.min(5, difficulty + 1);
             }
             refresh();
         });
-
-        row.addView(minus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(value);
-        row.addView(plus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(row);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1f);
+        lp.setMargins(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), 0);
+        minus.setLayoutParams(lp);
+        plus.setLayoutParams(lp);
+        controls.addView(minus);
+        controls.addView(plus);
+        card.addView(controls);
         return card;
     }
 
     private void refresh() {
-        if (minutesLabel != null) {
-            minutesLabel.setText(String.valueOf(minutes));
+        if (minutesValue != null) {
+            minutesValue.setText(String.valueOf(minutes));
         }
-        if (strikesLabel != null) {
-            strikesLabel.setText(String.valueOf(strikes));
+        if (strikesValue != null) {
+            strikesValue.setText(String.valueOf(strikes));
         }
-        if (difficultyLabel != null) {
-            difficultyLabel.setText(String.valueOf(difficulty));
+        if (difficultyValue != null) {
+            difficultyValue.setText(String.valueOf(difficulty));
         }
     }
 
     private void startRoom() {
         List<String> chosen = new ArrayList<>();
-        for (Map.Entry<String, CheckBox> entry : boxes.entrySet()) {
-            if (entry.getValue().isChecked()) {
+        for (Map.Entry<String, Boolean> entry : selected.entrySet()) {
+            if (Boolean.TRUE.equals(entry.getValue())) {
                 chosen.add(entry.getKey());
             }
         }
