@@ -135,10 +135,10 @@ public final class GameView {
         if (Roles.hasTalkButton(role)) {
             // From stage 10 talking is forbidden, so the button stays: pressing it is how a
             // violation gets counted. It is never hidden, or nothing could be recorded.
-            Button talk = Ui.small(activity, engine.deafSilenced() ? "حد اتكلم (ممنوع)" : "حد اتكلم",
-                    Ui.CARD2, Ui.RED);
+            Button talk = Ui.button(activity, engine.deafSilenced() ? "حد اتكلم (ممنوع)" : "حد اتكلم",
+                    Ui.RED, 0xFF101010);
             talk.setOnClickListener(v -> listener.onTalk());
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, Ui.dp(activity, 46), 1f);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, Ui.dp(activity, 52), 1f);
             tlp.topMargin = Ui.dp(activity, 8);
             tlp.rightMargin = Ui.dp(activity, 8);
             talk.setLayoutParams(tlp);
@@ -174,59 +174,99 @@ public final class GameView {
 
     private static LinearLayout topBar(Activity activity, HostEngine engine) {
         LinearLayout bar = Ui.row(activity);
-        TextView stage = Ui.muted(activity, "المرحلة " + engine.stage()
-                + " · الصعوبة " + engine.difficulty()
-                + " · موديول " + (engine.activeIndex() + 1) + "/" + Math.max(1, engine.moduleCount()));
-        bar.addView(stage, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.setPadding(0, Ui.dp(activity, 4), 0, Ui.dp(activity, 6));
 
-        StrikeView strikes = new StrikeView(activity);
-        strikes.set(engine.strikes(), engine.maxStrikes());
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(Ui.dp(activity, 120), Ui.dp(activity, 30));
-        strikes.setLayoutParams(slp);
-        bar.addView(strikes);
+        TextView counter = Ui.muted(activity, "موديول " + (engine.activeIndex() + 1)
+                + " من " + Math.max(1, engine.moduleCount()));
+        counter.setTextSize(13);
+        bar.addView(counter, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView stage = Ui.pill(activity, (engine.boss() ? "بوس · " : "") + "مرحلة " + engine.stage(),
+                Ui.YELLOW, 0xFF101010);
+        bar.addView(stage);
         return bar;
     }
 
     private static LinearLayout clockBlock(Activity activity, HostEngine engine) {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        box.setPadding(0, Ui.dp(activity, 10), 0, Ui.dp(activity, 4));
+        LinearLayout card = Ui.card(activity);
 
-        ClockView clock = new ClockView(activity);
+        LinearLayout top = Ui.row(activity);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = Ui.muted(activity, "الوقت اللي فاضل");
+        label.setTextSize(13);
+        top.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView clock = new TextView(activity);
         clock.setId(R.id.game_clock);
-        clock.set(engine.secondsLeft(), engine.totalSeconds(), engine.playing());
-        box.addView(clock, new LinearLayout.LayoutParams(Ui.dp(activity, 124), Ui.dp(activity, 124)));
+        clock.setText(Ui.mmss(engine.secondsLeft()));
+        clock.setTextSize(40);
+        clock.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        clock.setTextColor(engine.secondsLeft() <= 30 ? Ui.RED : Ui.YELLOW);
+        top.addView(clock);
+        card.addView(top);
 
-        TextView under = Ui.muted(activity, engine.playing()
-                ? (engine.secondsLeft() <= 30 ? "آخر فرصة — استعجلوا" : "الوقت الباقي")
-                : (Protocol.STATUS_DEFUSED.equals(engine.status()) ? "اتفكت" : "انفجرت"));
-        under.setGravity(Gravity.CENTER);
-        under.setTextColor(engine.secondsLeft() <= 30 && engine.playing() ? Ui.RED : Ui.MUTED);
-        box.addView(under);
-        return box;
+        LinearLayout strikes = Ui.row(activity);
+        strikes.setGravity(Gravity.CENTER_VERTICAL);
+        TextView wrong = Ui.muted(activity, "الغلطات");
+        wrong.setTextSize(13);
+        strikes.addView(wrong, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        strikes.addView(Ui.strikeDots(activity, engine.strikes(), engine.maxStrikes()));
+        card.addView(strikes);
+
+        android.widget.ProgressBar bar = Ui.bar(activity);
+        bar.setId(R.id.game_progress);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(activity, 6));
+        blp.topMargin = Ui.dp(activity, 8);
+        bar.setLayoutParams(blp);
+        card.addView(bar);
+        return card;
     }
 
     private static LinearLayout moduleCard(Activity activity, HostEngine engine, Module.ViewSpec spec) {
         LinearLayout card = Ui.card(activity);
-        LinearLayout row = Ui.row(activity);
 
-        Module module = engine.activeModule();
-        String glyph = module == null ? Icons.BOMB : Icons.moduleGlyph(module.id());
-        row.addView(Icons.glyph(activity, glyph, 40));
-
-        LinearLayout text = new LinearLayout(activity);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setPadding(Ui.dp(activity, 10), 0, 0, 0);
+        LinearLayout head = Ui.row(activity);
+        head.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = Ui.body(activity, engine.moduleTitle().isEmpty() ? "بنجهز الموديول" : engine.moduleTitle());
-        title.setTextSize(19);
+        title.setTextSize(20);
         title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        text.addView(title);
-        if (!engine.moduleProgress().isEmpty()) {
-            text.addView(Ui.muted(activity, engine.moduleProgress()));
+        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(Ui.dot(activity, engine.playing() ? Ui.GREEN : Ui.MUTED, 9));
+        TextView live = Ui.muted(activity, " لمبة الموديول");
+        live.setTextSize(11);
+        head.addView(live);
+        card.addView(head);
+
+        if (!spec.chips.isEmpty()) {
+            for (int i = 0; i < spec.chips.size(); i++) {
+                Module.Chip chip = spec.chips.get(i);
+                LinearLayout row = Ui.row(activity);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(0, Ui.dp(activity, 7), 0, Ui.dp(activity, 7));
+
+                TextView number = new TextView(activity);
+                number.setText(String.valueOf(i + 1));
+                number.setTextSize(13);
+                number.setTextColor(Ui.MUTED);
+                number.setGravity(Gravity.CENTER);
+                number.setBackground(Ui.rounded(activity, Ui.CARD2, 8));
+                LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(Ui.dp(activity, 24), Ui.dp(activity, 24));
+                nlp.setMarginStart(Ui.dp(activity, 8));
+                number.setLayoutParams(nlp);
+                row.addView(number);
+
+                TextView name = Ui.body(activity, chip.label == null ? "" : chip.label);
+                name.setTextSize(15);
+                row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                View swatch = new View(activity);
+                swatch.setBackground(Ui.rounded(activity, chip.color, 6));
+                row.addView(swatch, new LinearLayout.LayoutParams(Ui.dp(activity, 96), Ui.dp(activity, 12)));
+                card.addView(row);
+            }
+            card.addView(Ui.muted(activity, engine.moduleProgress()));
         }
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(row);
         return card;
     }
 
@@ -272,13 +312,19 @@ public final class GameView {
         card.setBackground(Ui.cardBackground(activity, Ui.CARD, accent));
 
         LinearLayout head = Ui.row(activity);
-        head.addView(Icons.glyph(activity, roleGlyph(role), 34));
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout who = new LinearLayout(activity);
+        who.setOrientation(LinearLayout.VERTICAL);
+        TextView now = Ui.muted(activity, "دورك دالوقتي");
+        now.setTextSize(12);
+        who.addView(now);
         TextView name = Ui.body(activity, Roles.title(role));
-        name.setTextSize(18);
-        name.setTextColor(accent);
+        name.setTextSize(19);
+        name.setTextColor(Ui.TEXT);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        name.setPadding(Ui.dp(activity, 10), 0, 0, 0);
-        head.addView(name);
+        who.addView(name);
+        head.addView(who, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(Ui.dot(activity, accent, 40));
         card.addView(head);
 
         card.addView(Ui.rules(activity, Roles.job(role)));
@@ -516,50 +562,80 @@ public final class GameView {
         boolean won = Protocol.STATUS_DEFUSED.equals(engine.status());
         int accent = won ? Ui.GREEN : Ui.RED;
 
-        LinearLayout card = Ui.card(activity);
-        card.setBackground(Ui.cardBackground(activity, Ui.CARD, accent));
+        LinearLayout root = Ui.screen(activity);
+        LinearLayout inner = Ui.scrollBody(activity, root);
 
-        LinearLayout art = new LinearLayout(activity);
-        art.setGravity(Gravity.CENTER);
-        art.addView(Icons.glyph(activity, won ? Icons.BOMB : Icons.EXPLODED, 130));
-        card.addView(art);
-        if (!new Settings(activity).reduceMotion()) {
-            art.setScaleX(0.7f);
-            art.setScaleY(0.7f);
-            art.animate().scaleX(1f).scaleY(1f).setDuration(380).start();
-        }
-
-        TextView head = new TextView(activity);
-        head.setText(won ? "نجحتوا! القنبلة اتفكّت" : "انفجرت! المرة الجاية هتظبط");
-        head.setTextSize(25);
-        head.setTextColor(accent);
-        head.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        LinearLayout head = new LinearLayout(activity);
+        head.setOrientation(LinearLayout.VERTICAL);
         head.setGravity(Gravity.CENTER);
-        card.addView(head);
+        head.setPadding(0, Ui.dp(activity, 10), 0, Ui.dp(activity, 10));
+        head.addView(Ui.glow(activity, accent, 120));
+        TextView title = new TextView(activity);
+        title.setText(won ? "القنبلة اتفكت" : "القنبلة انفجرت");
+        title.setTextSize(30);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        title.setTextColor(won ? Ui.TEXT : accent);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, Ui.dp(activity, 10), 0, 0);
+        head.addView(title);
 
-        String why;
+        String subtitle;
         if (won) {
-            why = "الوقت الفاضل " + Ui.mmss(engine.secondsLeft());
-        } else if (engine.secondsLeft() <= 0) {
-            why = "الوقت خلص";
+            subtitle = "مرحلة " + engine.stage() + (engine.strikes() == 0
+                    ? " خلصت من غير ولا غلطة" : " خلصت بـ" + engine.strikes() + " غلطة");
         } else {
-            why = "الأخطاء اكتملت";
+            subtitle = engine.secondsLeft() <= 0 ? "الوقت خلص"
+                    : engine.strikes() + " غلطات، والتالتة كانت في " + engine.moduleTitle();
         }
-        TextView reason = Ui.body(activity, why);
-        reason.setGravity(Gravity.CENTER);
-        reason.setTextColor(Ui.MUTED);
-        card.addView(reason);
-        if (!won && engine.lastStrikeReason() != null && !engine.lastStrikeReason().isEmpty()) {
-            TextView last = Ui.muted(activity, "آخر غلطة: " + engine.lastStrikeReason());
-            last.setGravity(Gravity.CENTER);
-            card.addView(last);
-        }
+        TextView sub = Ui.muted(activity, subtitle);
+        sub.setGravity(Gravity.CENTER);
+        head.addView(sub);
+        inner.addView(head);
 
+        // the numbers
         LinearLayout numbers = Ui.row(activity);
-        numbers.addView(stat(activity, String.valueOf(engine.stage()), "المرحلة"));
-        numbers.addView(stat(activity, engine.strikes() + "/" + engine.maxStrikes(), "الأخطاء"));
-        numbers.addView(stat(activity, Ui.mmss(engine.secondsLeft()), "فاضل"));
-        card.addView(numbers);
+        numbers.addView(statBox(activity, "الوقت اللي فاضل", Ui.mmss(engine.secondsLeft()),
+                won ? Ui.GREEN : Ui.TEXT));
+        numbers.addView(statBox(activity, "الغلطات", String.valueOf(engine.strikes()),
+                engine.strikes() == 0 ? Ui.GREEN : Ui.RED));
+        inner.addView(numbers);
+
+        if (!won) {
+            // what the answer actually was
+            Module module = engine.activeModule();
+            String solution = module == null ? "" : module.solution();
+            if (!solution.isEmpty()) {
+                LinearLayout card = Ui.card(activity);
+                card.setBackground(Ui.cardBackground(activity, Ui.CARD, Ui.RED));
+                card.addView(Ui.body(activity, "كان الحل الصح إيه؟"));
+                TextView line = Ui.rules(activity, solution);
+                line.setTextSize(17);
+                card.addView(line);
+                inner.addView(card);
+            }
+            LinearLayout two = Ui.row(activity);
+            two.addView(statBox(activity, "وصلتوا لحد",
+                    (engine.activeIndex() + 1) + " / " + Math.max(1, engine.moduleCount()), Ui.TEXT));
+            two.addView(statBox(activity, "النقاط", "0", Ui.MUTED));
+            inner.addView(two);
+        } else {
+            LinearLayout points = Ui.card(activity);
+            points.addView(Ui.body(activity, "النقاط"));
+            points.addView(Ui.statRow(activity, "قنابل اتفكت × المرحلة",
+                    String.valueOf(Score.base(engine.moduleCount(), engine.stage())), Ui.TEXT));
+            points.addView(Ui.statRow(activity, "ثواني فاضلة",
+                    "+" + Score.timeBonus(engine.secondsLeft()), Ui.GREEN));
+            points.addView(Ui.statRow(activity, "من غير غلطات",
+                    "+" + Score.cleanBonus(engine.strikes()), Ui.GREEN));
+            if (engine.points() > 0) {
+                points.addView(Ui.statRow(activity, "بونص السرعة",
+                        "+" + engine.points(), Ui.GREEN));
+            }
+            points.addView(Ui.statRow(activity, "المجموع",
+                    String.valueOf(Score.total(engine.moduleCount(), engine.stage(),
+                            engine.secondsLeft(), engine.strikes(), engine.points())), Ui.YELLOW));
+            inner.addView(points);
+        }
 
         if (!names.isEmpty()) {
             StringBuilder who = new StringBuilder("الفريق: ");
@@ -571,25 +647,25 @@ public final class GameView {
             }
             TextView team = Ui.muted(activity, who.toString());
             team.setGravity(Gravity.CENTER);
-            card.addView(team);
+            inner.addView(team);
         }
 
         if (!canControl) {
-            card.addView(Ui.muted(activity, "استنى صاحب الروم يختار المرحلة الجاية."));
-            return card;
+            inner.addView(Ui.muted(activity, "استنى صاحب الروم يختار المرحلة الجاية."));
+            return root;
         }
 
-        // The tap that solved the last module must not fire these by accident.
         final long shownAt = System.currentTimeMillis();
-        Button next = Ui.primary(activity, won ? "المرحلة التالية" : "حاول تاني");
+        Button next = Ui.primary(activity, won ? "المرحلة التالية" : "حاولوا تاني");
         next.setOnClickListener(v -> {
             if (System.currentTimeMillis() - shownAt < 700) {
                 return;
             }
             listener.onNextStage();
         });
-        card.addView(next);
+        inner.addView(next);
 
+        LinearLayout more = Ui.row(activity);
         Button again = Ui.secondary(activity, "نفس اللغز تاني");
         again.setOnClickListener(v -> {
             if (System.currentTimeMillis() - shownAt < 700) {
@@ -597,8 +673,7 @@ public final class GameView {
             }
             listener.onReplaySame();
         });
-        card.addView(again);
-
+        more.addView(again, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         Button fresh = Ui.secondary(activity, "لغز جديد");
         fresh.setOnClickListener(v -> {
             if (System.currentTimeMillis() - shownAt < 700) {
@@ -606,22 +681,25 @@ public final class GameView {
             }
             listener.onReplayNew();
         });
-        card.addView(fresh);
-        return card;
+        more.addView(fresh, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        inner.addView(more);
+        return root;
     }
 
-    private static View stat(Activity activity, String value, String label) {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
+    /** One number with its label under it, like the mockup's stat boxes. */
+    private static LinearLayout statBox(Activity activity, String label, String value, int color) {
+        LinearLayout box = Ui.card(activity);
         box.setGravity(Gravity.CENTER);
-        box.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        box.addView(Ui.bigNumber(activity, value, Ui.TEXT));
+        TextView v = Ui.bigNumber(activity, value, color);
+        v.setTextSize(24);
+        box.addView(v);
         box.addView(Ui.muted(activity, label));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginEnd(Ui.dp(activity, 6));
+        box.setLayoutParams(lp);
         return box;
     }
 
-
-    /** A new module slides up into place instead of appearing out of nowhere. */
     private static void fadeInUp(Activity activity, View view) {
         if (new Settings(activity).reduceMotion()) {
             return;

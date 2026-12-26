@@ -109,6 +109,11 @@ public class CounterModule extends Module {
     }
 
     @Override
+    public String solution() {
+        return "الرقم كان " + target + " (" + lamps + " لمبة × ٢ − " + reds + " سلك أحمر).";
+    }
+
+    @Override
     public String progress() {
         return solved ? "خلص" : "دوس " + pressed + " من " + target;
     }

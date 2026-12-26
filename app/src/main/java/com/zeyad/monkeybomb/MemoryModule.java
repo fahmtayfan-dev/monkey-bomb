@@ -125,6 +125,21 @@ public class MemoryModule extends Module {
     }
 
     @Override
+    public String solution() {
+        if (sequence.length == 0 || round >= sequence.length) {
+            return "التسلسل كان " + rounds + " جولات من " + perRound + " ألوان.";
+        }
+        StringBuilder b = new StringBuilder("الجولة " + (round + 1) + " كانت: ");
+        for (int i = 0; i < sequence[round].length; i++) {
+            b.append(NAMES[sequence[round][i]]);
+            if (i < sequence[round].length - 1) {
+                b.append("، ");
+            }
+        }
+        return b.toString();
+    }
+
+    @Override
     public String progress() {
         if (isSolved()) {
             return "خلص";

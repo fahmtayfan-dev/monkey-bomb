@@ -117,6 +117,18 @@ public class SymbolsModule extends Module {
     }
 
     @Override
+    public String solution() {
+        StringBuilder b = new StringBuilder("الترتيب الصح كان: ");
+        for (int i = 0; i < order.length; i++) {
+            b.append(order[i] + 1);
+            if (i < order.length - 1) {
+                b.append(" ← ");
+            }
+        }
+        return b.toString();
+    }
+
+    @Override
     public String progress() {
         return isSolved() ? "خلص" : "ضغط " + step + " من 4";
     }

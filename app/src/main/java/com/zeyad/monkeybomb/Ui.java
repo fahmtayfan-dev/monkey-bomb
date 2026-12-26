@@ -387,4 +387,127 @@ public final class Ui {
                 stroke == 0 ? null : stroke);
         return b;
     }
+
+    // ------------------------------------------------------------ pieces of the design
+
+    /** Small rounded label, like «مرحلة 12». */
+    public static TextView pill(Context c, String text, int fill, int textColor) {
+        TextView v = new TextView(c);
+        v.setText(text);
+        v.setTextSize(13);
+        v.setTextColor(textColor);
+        v.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        v.setBackground(rounded(c, fill, 999));
+        v.setPadding(dp(c, 12), dp(c, 5), dp(c, 12), dp(c, 5));
+        return v;
+    }
+
+    /** A filled circle with a letter or a short label inside. */
+    public static TextView avatar(Context c, String text, int fill, int textColor, int sizeDp) {
+        TextView v = new TextView(c);
+        v.setText(text);
+        v.setTextSize(sizeDp * 0.4f);
+        v.setTextColor(textColor);
+        v.setGravity(Gravity.CENTER);
+        v.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        v.setBackground(rounded(c, fill, 999));
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        return v;
+    }
+
+    /** A small coloured dot: module alive, role colour, and so on. */
+    public static View dot(Context c, int color, int sizeDp) {
+        View v = new View(c);
+        v.setBackground(rounded(c, color, 999));
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        return v;
+    }
+
+    /** The X marks of the strike counter: used ones are red, the rest are grey. */
+    public static LinearLayout strikeDots(Context c, int used, int total) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < total; i++) {
+            TextView x = new TextView(c);
+            x.setText("✕");
+            x.setTextSize(14);
+            x.setGravity(Gravity.CENTER);
+            boolean on = i < used;
+            x.setTextColor(on ? 0xFFFFFFFF : MUTED);
+            x.setBackground(rounded(c, on ? RED : CARD2, 10));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(c, 26), dp(c, 26));
+            lp.setMarginStart(dp(c, 6));
+            x.setLayoutParams(lp);
+            row.addView(x);
+        }
+        return row;
+    }
+
+    /** The thin yellow bar under the clock. */
+    public static android.widget.ProgressBar bar(Context c) {
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(c, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgress(100);
+        try {
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(YELLOW));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(CARD2));
+        } catch (Exception ignored) {
+        }
+        bar.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 6)));
+        return bar;
+    }
+
+    /** A big glowing circle used on the win and loss screens. */
+    public static View glow(Context c, int color, int sizeDp) {
+        return new Glow(c, color, sizeDp);
+    }
+
+    private static final class Glow extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int color;
+
+        Glow(Context c, int color, int sizeDp) {
+            super(c);
+            this.color = color;
+            setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float r = Math.min(cx, cy);
+            int glowColor = mix(color, BG, 0.72f);
+            paint.setColor(glowColor);
+            canvas.drawCircle(cx, cy, r * 0.98f, paint);
+            paint.setColor(mix(color, BG, 0.45f));
+            canvas.drawCircle(cx, cy, r * 0.78f, paint);
+            paint.setColor(color);
+            canvas.drawCircle(cx, cy, r * 0.6f, paint);
+        }
+    }
+
+    /** One row of a stat list: label on the right, value on the left. */
+    public static LinearLayout statRow(Context c, String label, String value, int valueColor) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(c, 5), 0, dp(c, 5));
+        TextView v = new TextView(c);
+        v.setText(value);
+        v.setTextSize(16);
+        v.setTextColor(valueColor);
+        v.setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD));
+        row.addView(v);
+        TextView l = new TextView(c);
+        l.setText(label);
+        l.setTextSize(14);
+        l.setTextColor(MUTED);
+        l.setGravity(Gravity.END);
+        row.addView(l, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
 }

@@ -122,6 +122,14 @@ public class BigButtonModule extends Module {
     }
 
     @Override
+    public String solution() {
+        if (mustHold()) {
+            return "الزرار كان بيتشال ممسوك (" + COLOR_NAMES[colorIndex] + " + " + WORDS[wordIndex] + ").";
+        }
+        return "الزرار كان بيتداس عادي (" + COLOR_NAMES[colorIndex] + " + " + WORDS[wordIndex] + ").";
+    }
+
+    @Override
     public String progress() {
         return solved ? "خلص" : (mustHold() ? "محتاج مسكة" : "محتاج ضغطة");
     }

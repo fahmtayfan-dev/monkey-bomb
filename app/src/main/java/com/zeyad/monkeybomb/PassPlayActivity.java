@@ -666,38 +666,68 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         LinearLayout root = Ui.screen(this);
         LinearLayout inner = Ui.scrollBody(this, root);
 
-        LinearLayout head = Ui.card(this);
-        head.setBackground(Ui.cardBackground(this, Ui.CARD, won ? Ui.GREEN : Ui.RED));
-        LinearLayout art = Ui.row(this);
-        art.setGravity(Gravity.CENTER);
-        art.addView(Icons.glyph(this, won ? Icons.BOMB : Icons.EXPLODED, 110));
-        head.addView(art);
-        TextView title = Ui.title(this, won ? "نجحتوا! القنبلة اتفكّت" : "بوم! القنبلة انفجرت");
-        title.setTextColor(won ? Ui.GREEN : Ui.RED);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setGravity(Gravity.CENTER);
+        head.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 8));
+        head.addView(Ui.glow(this, won ? Ui.GREEN : Ui.RED, 120));
+        TextView title = Ui.title(this, won ? "القنبلة اتفكت" : "القنبلة انفجرت");
+        title.setTextColor(won ? Ui.TEXT : Ui.RED);
         title.setGravity(Gravity.CENTER);
         head.addView(title);
+        TextView subtitle = Ui.muted(this, won
+                ? "مرحلة " + engine.stage() + (engine.strikes() == 0
+                        ? " خلصت من غير ولا غلطة" : " خلصت بـ" + engine.strikes() + " غلطة")
+                : (engine.secondsLeft() <= 0 ? "الوقت خلص"
+                        : engine.strikes() + " غلطات، والتالتة كانت في " + engine.moduleTitle()));
+        subtitle.setGravity(Gravity.CENTER);
+        head.addView(subtitle);
         inner.addView(head);
 
-        LinearLayout numbers = Ui.card(this);
-        numbers.addView(Ui.body(this, "المرحلة " + engine.stage()
-                + (engine.boss() ? " (بوس)" : "")
-                + " · الوقت الفاضل " + Ui.mmss(engine.secondsLeft())
-                + " · الغلطات " + engine.strikes() + "/" + engine.maxStrikes()));
-        if (engine.points() > 0) {
-            numbers.addView(Ui.muted(this, "نقط السرعة: " + engine.points()
-                    + " · موديولات بونص: " + engine.bonusModules()));
-        }
+        LinearLayout numbers = Ui.row(this);
+        numbers.addView(statBox("الوقت اللي فاضل", Ui.mmss(engine.secondsLeft()),
+                won ? Ui.GREEN : Ui.TEXT));
+        numbers.addView(statBox("الغلطات", engine.strikes() + " / " + engine.maxStrikes(),
+                engine.strikes() == 0 ? Ui.GREEN : Ui.RED));
+        inner.addView(numbers);
+
         if (!won) {
-            String why = engine.secondsLeft() <= 0 ? "الوقت خلص." : "الغلطات كملت.";
-            numbers.addView(Ui.muted(this, why));
-            if (engine.lastStrikeReason() != null && !engine.lastStrikeReason().isEmpty()) {
-                numbers.addView(Ui.muted(this, "آخر غلطة: " + engine.lastStrikeReason()));
+            Module last = engine.activeModule();
+            String solution = last == null ? "" : last.solution();
+            if (!solution.isEmpty()) {
+                LinearLayout card = Ui.card(this);
+                card.setBackground(Ui.cardBackground(this, Ui.CARD, Ui.RED));
+                card.addView(Ui.body(this, "كان الحل الصح إيه؟"));
+                TextView line = Ui.rules(this, solution);
+                line.setTextSize(17);
+                card.addView(line);
+                inner.addView(card);
             }
+            LinearLayout two = Ui.row(this);
+            two.addView(statBox("وصلتوا لحد", (engine.activeIndex() + 1) + " / "
+                    + Math.max(1, engine.moduleCount()), Ui.TEXT));
+            two.addView(statBox("النقاط", "0", Ui.MUTED));
+            inner.addView(two);
+        } else {
+            LinearLayout points = Ui.card(this);
+            points.addView(Ui.body(this, "النقاط"));
+            points.addView(Ui.statRow(this, "قنابل اتفكت × المرحلة",
+                    String.valueOf(Score.base(engine.moduleCount(), engine.stage())), Ui.TEXT));
+            points.addView(Ui.statRow(this, "ثواني فاضلة",
+                    "+" + Score.timeBonus(engine.secondsLeft()), Ui.GREEN));
+            points.addView(Ui.statRow(this, "من غير غلطات",
+                    "+" + Score.cleanBonus(engine.strikes()), Ui.GREEN));
+            if (engine.points() > 0) {
+                points.addView(Ui.statRow(this, "بونص السرعة", "+" + engine.points(), Ui.GREEN));
+            }
+            points.addView(Ui.statRow(this, "المجموع", String.valueOf(Score.total(
+                    engine.moduleCount(), engine.stage(), engine.secondsLeft(),
+                    engine.strikes(), engine.points())), Ui.YELLOW));
+            inner.addView(points);
         }
         if (notice != null && !notice.isEmpty()) {
-            numbers.addView(Ui.muted(this, notice));
+            inner.addView(Ui.muted(this, notice));
         }
-        inner.addView(numbers);
 
         LinearLayout team = Ui.card(this);
         team.addView(Ui.body(this, "الفريق في المرحلة دي"));
@@ -748,7 +778,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             inner.addView(voteButton);
         }
 
-        Button next = Ui.button(this, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
+        Button next = Ui.button(this, won ? "المرحلة التالية" : "حاولوا تاني",
+                won ? Ui.YELLOW : Ui.RED, 0xFF101010);
         guard(next, this::onNextStage);
         inner.addView(next);
 
@@ -791,7 +822,29 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 .show();
     }
 
+
+    /** One number with its label under it, like the mockup's stat boxes. */
+    private LinearLayout statBox(String label, String value, int color) {
+        LinearLayout box = Ui.card(this);
+        box.setGravity(Gravity.CENTER);
+        TextView v = Ui.bigNumber(this, value, color);
+        v.setTextSize(24);
+        box.addView(v);
+        box.addView(Ui.muted(this, label));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginEnd(Ui.dp(this, 6));
+        box.setLayoutParams(lp);
+        return box;
+    }
+
     private void renderClock() {
+        View progressView = findViewById(R.id.game_progress);
+        if (progressView instanceof android.widget.ProgressBar) {
+            android.widget.ProgressBar bar = (android.widget.ProgressBar) progressView;
+            int total = Math.max(1, engine.totalSeconds());
+            bar.setMax(total);
+            bar.setProgress(Math.max(0, Math.min(total, engine.secondsLeft())));
+        }
         View clock = findViewById(R.id.game_clock);
         if (clock instanceof ClockView) {
             ((ClockView) clock).set(engine.secondsLeft(), engine.totalSeconds(), engine.playing());

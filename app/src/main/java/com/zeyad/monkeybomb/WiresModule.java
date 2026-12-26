@@ -94,6 +94,16 @@ public class WiresModule extends Module {
     }
 
     @Override
+    public String solution() {
+        int index = Wires.correctIndex(wires);
+        if (index < 0 || index >= wires.size()) {
+            return "";
+        }
+        return "كان المفروض تقص السلك " + (index + 1) + " — "
+                + Wires.arabicName(wires.get(index).color) + ".";
+    }
+
+    @Override
     public String progress() {
         return isSolved() ? "خلص" : wires.size() + " أسلاك";
     }

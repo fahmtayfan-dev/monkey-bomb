@@ -80,6 +80,14 @@ public abstract class Module {
 
     public abstract boolean isSolved();
 
+    /**
+     * What the right answer was, in one line, for the screen after the bomb goes off.
+     * Read only: it never changes the rules, it only explains them.
+     */
+    public String solution() {
+        return "";
+    }
+
     /** Short line for the judge panel, e.g. "مرحلة 2 من 3". */
     public String progress() {
         return isSolved() ? "خلص" : "";

@@ -4,4 +4,5 @@
     <item name="game_info" type="id" />
     <item name="game_handoff" type="id" />
     <item name="game_bomb" type="id" />
+    <item name="game_progress" type="id" />
 </resources>
