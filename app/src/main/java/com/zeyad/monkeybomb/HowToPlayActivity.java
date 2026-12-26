@@ -20,11 +20,20 @@ public class HowToPlayActivity extends Activity {
         LinearLayout inner = Ui.scrollBody(this, root);
 
         inner.addView(textCard("إيه هي Monkey Bomb؟", Manual.IDEA, Icons.BOMB));
+        inner.addView(textCard("القواعد في ٤ سطور", Manual.QUICK_RULES, Icons.ROLE_DEAF));
 
         inner.addView(Ui.sectionTitle(this, "كل واحد دوره إيه؟"));
         inner.addView(roleCard(Roles.DEAF, Icons.ROLE_DEAF, Ui.BLUE, Manual.ROLE_DEAF_TEXT));
         inner.addView(roleCard(Roles.MUTE, Icons.ROLE_MUTE, Ui.YELLOW, Manual.ROLE_MUTE_TEXT));
         inner.addView(roleCard(Roles.BLIND, Icons.ROLE_BLIND, Ui.MUTED, Manual.ROLE_BLIND_TEXT));
+
+        inner.addView(Ui.sectionTitle(this, "لما تكونوا من ٤ لـ٧ لاعبين"));
+        inner.addView(roleCard(Roles.HOUR, Icons.ROLE_HOUR, Ui.GREEN, Roles.job(Roles.HOUR)));
+        inner.addView(roleCard(Roles.ELEC, Icons.ROLE_MUTE, Ui.YELLOW_LIGHT, Roles.job(Roles.ELEC)));
+        inner.addView(roleCard(Roles.KEY, Icons.ROLE_HOUR, Ui.BLUE, Roles.job(Roles.KEY)));
+        inner.addView(roleCard(Roles.SABOT, Icons.ROLE_SABOT, Ui.RED, Roles.job(Roles.SABOT)));
+        inner.addView(roleCard(Roles.WITNESS, Icons.ROLE_BLIND, Ui.MUTED, Roles.job(Roles.WITNESS)));
+        inner.addView(Ui.muted(this, "عدد اللاعبين هو اللي بيحدد الأدوار: ٤ = الساعاتي، ٥ = الكهربجي، ٦ = صاحب المفتاح، ٧ = المخرب أو الشاهد. مفيش دور بيتكرر."));
 
         inner.addView(textCard("إزاي تتواصلوا", Manual.COMMUNICATION, Icons.ROLE_MUTE));
         inner.addView(textCard("إزاي تكسبوا؟", Manual.HOW_TO_WIN, Icons.BOMB));

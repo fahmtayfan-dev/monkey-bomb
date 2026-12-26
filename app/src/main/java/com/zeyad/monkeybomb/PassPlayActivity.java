@@ -50,6 +50,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private int infoLeft;
     private TextView infoClock;
     private String codeEntry = "";
+    private boolean peeking;
+    private int peekPlayer = -1;
     private Vote vote;
     private int voteIndex;
     private int pendingBonusSeconds;
@@ -80,7 +82,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getStringArrayListExtra("customModules"),
                 getIntent().getIntExtra("customStrikes", 3),
                 getIntent().getIntExtra("customDifficulty", 2),
-                getIntent().getIntExtra("timer", 300));
+                StageTime.secondsFor(names.size()));
         engine.setSurprisesEnabled(new Settings(this).surprises());
         manualRoles = getIntent().getIntArrayExtra("manualRoles");
         saboteurOn = getIntent().getBooleanExtra("saboteur", new Settings(this).saboteur());
@@ -119,9 +121,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 names.size(), saboteurOn);
     }
 
-    /** One more player after the third means thirty more seconds on the clock. */
+    /** The stage clock follows the group size; the only extra time is the vote bonus. */
     private void applyTimeBonus() {
-        int extra = 30 * Math.max(0, names.size() - 3) + pendingBonusSeconds;
+        engine.setTimerSeconds(StageTime.secondsFor(names.size()));
+        int extra = pendingBonusSeconds;
         pendingBonusSeconds = 0;
         engine.addSeconds(extra);
     }
@@ -259,8 +262,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;
-        offset = RoleTeams.nextOffset(offset, names.size());
-        engine.setRoleOffset(offset);
+        // The stage number already turns the table one role over, so the offset stays put.
         engine.nextStage();
         secrets = engine.secrets();
         applyTimeBonus();
@@ -374,6 +376,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             setContentView(voteScreen());
             return;
         }
+        if (peeking) {
+            setContentView(peekScreen());
+            return;
+        }
         if (showRoles && engine.playing()) {
             setContentView(rolesScreen());
             return;
@@ -408,6 +414,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 names.get(0), names.subList(1, Math.min(names.size(), 7)), true, true, this);
         root.addView(header(), 0);
         armInfoLock(role);
+        nameHandoffButton(root);
         if (engine.activeModule() == null) {
             // No module left to show: give a way forward instead of a dead screen.
             Button skip = Ui.small(this, "الدور التالي", Ui.CARD2, Ui.YELLOW);
@@ -484,6 +491,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             bar.addView(status);
         }
         LinearLayout buttons = Ui.row(this);
+        Button peek = Ui.small(this, "شوف دوري", Ui.CARD2, Ui.GREEN);
+        peek.setOnClickListener(v -> openPeek());
+        buttons.addView(peek);
         if (turns.index() != 0) {
             Button info = Ui.small(this, "معلومات تانية", Ui.CARD2, Ui.YELLOW);
             info.setOnClickListener(v -> backToInfoPhase());
@@ -499,6 +509,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private View coverScreen() {
         LinearLayout root = Ui.screen(this);
         root.setGravity(Gravity.CENTER);
+        root.setBackground(Ui.cardBackground(this, Ui.CARD, roleAccent(currentRole())));
 
         TextView hand = new TextView(this);
         hand.setText("سلم الموبايل لـ " + currentPlayer() + "\nإنت " + Roles.title(currentRole()));
@@ -524,6 +535,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         clock.setGravity(Gravity.CENTER);
         root.addView(clock);
         root.addView(Ui.muted(this, "الوقت شغال. مفيش إيقاف."));
+
+        Button peekHere = Ui.button(this, "شوف دوري", Ui.CARD2, Ui.GREEN);
+        peekHere.setOnClickListener(v -> openPeek());
+        root.addView(peekHere);
 
         Button ready = Ui.button(this, "أنا جاهز", Ui.YELLOW, 0xFF101010);
         ready.setOnClickListener(v -> {
@@ -558,8 +573,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         LinearLayout roles = Ui.card(this);
         roles.addView(Ui.body(this, "الأدوار في المرحلة الجاية"));
         for (int i = 0; i < names.size(); i++) {
-            String nextRole = RoleTeams.roleOf(names.size(), i, engine.stage() + 1,
-                    RoleTeams.nextOffset(offset, names.size()), saboteurOn);
+            String nextRole = RoleTeams.roleOf(names.size(), i, engine.stage() + 1, offset, saboteurOn);
             roles.addView(Ui.muted(this, names.get(i) + " — " + Roles.title(nextRole)));
         }
         root.addView(roles);
@@ -844,5 +858,109 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 : (saboteurSeat >= 0 ? "المخرب لسه مستخبي — مفيش بونص." : "مفيش مخرب في المرحلة دي.");
         Diag.log("vote caught=" + caught + " saboteurSeat=" + saboteurSeat);
         render();
+    }
+
+    // ---------------------------------------------------------------- peek at my role
+
+    private void openPeek() {
+        peeking = true;
+        peekPlayer = -1;
+        render();
+    }
+
+    /** Names the big handoff button after the player who gets the phone next. */
+    private void nameHandoffButton(LinearLayout root) {
+        View button = root.findViewById(R.id.game_handoff);
+        if (!(button instanceof Button)) {
+            return;
+        }
+        TurnQueue.Turn next = turns.peekNext();
+        if (next == null) {
+            return;
+        }
+        String who = next.player >= 0 && next.player < names.size() ? names.get(next.player) : "اللاعب اللي بعده";
+        ((Button) button).setText("سلّم لـ " + who);
+    }
+
+    /**
+     * "شوف دوري": pick your name, hold the button to read your own role, let go and the
+     * screen hides it again. No countdown, and it returns to exactly where you were.
+     */
+    private View peekScreen() {
+        LinearLayout root = Ui.screen(this);
+        root.addView(Ui.title(this, "شوف دوري"));
+
+        if (peekPlayer < 0) {
+            LinearLayout inner = Ui.scrollBody(this, root);
+            inner.addView(Ui.muted(this, "اختار اسمك. هتشوف دورك ومعلوماتك في أي وقت، ومفيش عدّ ثواني هنا."));
+            for (int i = 0; i < names.size(); i++) {
+                final int seat = i;
+                Button b = Ui.button(this, names.get(i) + " — " + Roles.title(roleOfPlayer(i)),
+                        Ui.CARD, Ui.TEXT);
+                b.setOnClickListener(v -> {
+                    peekPlayer = seat;
+                    render();
+                });
+                inner.addView(b);
+            }
+        } else {
+            String role = roleOfPlayer(peekPlayer);
+            LinearLayout card = Ui.card(this);
+            card.setBackground(Ui.cardBackground(this, Ui.CARD, roleAccent(role)));
+            LinearLayout head = Ui.row(this);
+            head.addView(Icons.glyph(this, roleGlyph(role), 34));
+            TextView name = Ui.body(this, names.get(peekPlayer) + " — " + Roles.title(role));
+            name.setTextSize(19);
+            name.setTextColor(roleAccent(role));
+            name.setPadding(Ui.dp(this, 10), 0, 0, 0);
+            head.addView(name);
+            card.addView(head);
+            card.addView(Ui.rules(this, Roles.job(role)));
+
+            final LinearLayout secret = new LinearLayout(this);
+            secret.setOrientation(LinearLayout.VERTICAL);
+            secret.setVisibility(View.GONE);
+            Module module = engine.activeModule();
+            if (module != null && (Roles.seesColors(role) || Roles.canTouch(role))) {
+                Module.ViewSpec own = Roles.seesColors(role) ? module.deafView() : module.blindView();
+                secret.addView(ModuleViews.panel(this,
+                        ModuleViews.create(this, module.id(), own, false, false, null)));
+            }
+            if (Roles.seesManual(role) && module != null) {
+                for (String line : module.muteView().lines) {
+                    TextView rule = Ui.rules(this, line);
+                    rule.setTextSize(19);
+                    secret.addView(rule);
+                }
+            }
+            for (String line : RoleInfo.lines(role, names.size(), engine.secondsLeft(),
+                    engine.strikes(), engine.maxStrikes(), secrets, engine.lastStrikeReason())) {
+                secret.addView(Ui.rules(this, line));
+            }
+            card.addView(secret);
+            root.addView(card);
+
+            Button hold = Ui.button(this, "اضغط وامسك لتشوف معلوماتك", Ui.YELLOW, 0xFF101010);
+            hold.setOnTouchListener((v, event) -> {
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    secret.setVisibility(View.VISIBLE);
+                } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
+                        || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                    secret.setVisibility(View.GONE);
+                }
+                return true;
+            });
+            root.addView(hold);
+        }
+
+        Button back = Ui.button(this, "رجوع", Ui.CARD, Ui.TEXT);
+        back.setOnClickListener(v -> {
+            peeking = false;
+            peekPlayer = -1;
+            render();
+        });
+        root.addView(back);
+        setContentView(root);
+        return root;
     }
 }

@@ -53,10 +53,100 @@ public class TrainingActivity extends Activity {
         }
         inner.addView(Ui.grid(this, 2, cells));
 
+        Button roles = Ui.primary(this, "شرح الأدوار خطوة بخطوة");
+        roles.setOnClickListener(v -> showRoleStep(0));
+        root.addView(roles);
+
         Button back = Ui.secondary(this, "رجوع");
         back.setOnClickListener(v -> finish());
         root.addView(back);
         setContentView(root);
+    }
+
+    /** The eight role cards one after the other, so a new group can read them in order. */
+    private void showRoleStep(int index) {
+        String[] roles = {Roles.DEAF, Roles.MUTE, Roles.BLIND, Roles.HOUR, Roles.ELEC, Roles.KEY,
+                Roles.SABOT, Roles.WITNESS};
+        int step = Math.max(0, Math.min(roles.length - 1, index));
+        String role = roles[step];
+
+        LinearLayout root = Ui.screen(this);
+        root.addView(Ui.title(this, "الأدوار — " + (step + 1) + " من " + roles.length));
+        LinearLayout inner = Ui.scrollBody(this, root);
+
+        LinearLayout card = Ui.card(this);
+        card.setBackground(Ui.cardBackground(this, Ui.CARD, accentFor(role)));
+        LinearLayout head = Ui.row(this);
+        head.addView(Icons.glyph(this, glyphFor(role), 44));
+        TextView name = Ui.body(this, Roles.title(role));
+        name.setTextSize(22);
+        name.setTextColor(accentFor(role));
+        name.setPadding(Ui.dp(this, 10), 0, 0, 0);
+        head.addView(name);
+        card.addView(head);
+        card.addView(Ui.rules(this, Roles.job(role)));
+        card.addView(Ui.rules(this, Roles.quick(role)));
+        if (Roles.HOUR.equals(role) || Roles.ELEC.equals(role) || Roles.KEY.equals(role)) {
+            card.addView(Ui.muted(this, "الدور ده بيبدأ من ٤ لاعبين وطالع."));
+        }
+        if (Roles.SABOT.equals(role) || Roles.WITNESS.equals(role)) {
+            card.addView(Ui.muted(this, "اللاعب السابع: مخرب لو السويتش شغّال، وشاهد لو مقفول."));
+        }
+        inner.addView(card);
+
+        LinearLayout nav = Ui.row(this);
+        if (step > 0) {
+            Button prev = Ui.button(this, "قبل", Ui.CARD, Ui.TEXT);
+            prev.setOnClickListener(v -> showRoleStep(step - 1));
+            nav.addView(prev);
+        }
+        if (step < roles.length - 1) {
+            Button next = Ui.button(this, "التالي", Ui.YELLOW, 0xFF101010);
+            next.setOnClickListener(v -> showRoleStep(step + 1));
+            nav.addView(next);
+        } else {
+            Button done = Ui.button(this, "خلصت", Ui.GREEN, 0xFF101010);
+            done.setOnClickListener(v -> showPicker());
+            nav.addView(done);
+        }
+        root.addView(nav);
+
+        Button back = Ui.secondary(this, "رجوع للتدريب");
+        back.setOnClickListener(v -> showPicker());
+        root.addView(back);
+        setContentView(root);
+    }
+
+    private static int accentFor(String role) {
+        if (Roles.DEAF.equals(role)) {
+            return Ui.BLUE;
+        }
+        if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
+            return Ui.YELLOW;
+        }
+        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+            return Ui.GREEN;
+        }
+        if (Roles.SABOT.equals(role)) {
+            return Ui.RED;
+        }
+        return Ui.MUTED;
+    }
+
+    private static String glyphFor(String role) {
+        if (Roles.DEAF.equals(role)) {
+            return Icons.ROLE_DEAF;
+        }
+        if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
+            return Icons.ROLE_MUTE;
+        }
+        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+            return Icons.ROLE_HOUR;
+        }
+        if (Roles.SABOT.equals(role)) {
+            return Icons.ROLE_SABOT;
+        }
+        return Icons.ROLE_BLIND;
     }
 
     private void showModule(String moduleId) {

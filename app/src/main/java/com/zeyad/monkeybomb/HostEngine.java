@@ -110,7 +110,15 @@ public class HostEngine {
         return RoundSecrets.fromSeed(seed == 0 ? 1 : seed);
     }
 
-    /** Extra time on the clock: one more player means thirty more seconds. */
+    /** The clock of the next stage, in seconds. */
+    public void setTimerSeconds(int seconds) {
+        this.timerOverride = Math.max(60, seconds);
+        this.secondsLeft = this.timerOverride;
+        this.bonusSeconds = 0;
+        notifyChanged();
+    }
+
+    /** Extra time on the clock, used by the saboteur vote bonus. */
     public void addSeconds(int seconds) {
         if (seconds <= 0) {
             return;

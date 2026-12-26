@@ -110,6 +110,7 @@ public final class GameView {
             String label = Roles.DEAF.equals(role) ? "خلصت كلامي"
                     : (Roles.MUTE.equals(role) ? "فهمت" : "خلصت دوري");
             Button hand = Ui.primary(activity, label);
+            hand.setId(R.id.game_handoff);
             hand.setOnClickListener(v -> listener.onHandOff());
             root.addView(hand);
         }
@@ -303,7 +304,9 @@ public final class GameView {
                     limit = Math.min(1, limit);
                 }
                 for (int i = 0; i < limit; i++) {
-                    card.addView(Ui.rules(activity, spec.lines.get(i)));
+                    TextView rule = Ui.rules(activity, spec.lines.get(i));
+                    rule.setTextSize(19);
+                    card.addView(rule);
                 }
             }
         }

@@ -113,6 +113,32 @@ public final class Roles {
         return "إنت اللي بتنفّذ على القنبلة. ممنوع تتكلم، وشاشتك رمادي فيها أدوات التنفيذ بس.";
     }
 
+    /** One short line per role for the walkthrough: what he sees and what he may do. */
+    public static String quick(String role) {
+        if (DEAF.equals(role)) {
+            return "بيشوف: القنبلة وألوانها. مسموح: الكلام. ممنوع: اللمس.";
+        }
+        if (MUTE.equals(role)) {
+            return "بيشوف: الدليل وقواعد الموديول. مسموح: الإشارة. ممنوع: الكلام.";
+        }
+        if (HOUR.equals(role)) {
+            return "بيشوف: الوقت وعدد الغلطات. مسموح: الإشارة. ممنوع: الكلام.";
+        }
+        if (ELEC.equals(role)) {
+            return "بيشوف: رقمه السرّي زوجي ولا فردي. مسموح: الإشارة بالرقم. ممنوع: الكلام.";
+        }
+        if (KEY.equals(role)) {
+            return "بيشوف: كود القفل. مسموح: الإشارة بالكود. ممنوع: الكلام.";
+        }
+        if (SABOT.equals(role)) {
+            return "بيشوف: إنه المخرب. مسموح: إشارات غلط. ممنوع: إن حد يعرف.";
+        }
+        if (WITNESS.equals(role)) {
+            return "بيشوف: آخر غلطة وسببها. مسموح: الإشارة للغلط. ممنوع: الكلام.";
+        }
+        return "بيشوف: أدوات التنفيذ بس. مسموح: اللمس والتنفيذ. ممنوع: الكلام.";
+    }
+
     public static boolean canTouch(String role) {
         return BLIND.equals(role);
     }

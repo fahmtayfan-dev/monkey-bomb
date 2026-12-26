@@ -115,6 +115,18 @@ public final class TurnQueue {
         return current();
     }
 
+    /** The turn that comes next, without moving the queue. */
+    public Turn peekNext() {
+        if (turns.isEmpty()) {
+            return null;
+        }
+        int next = index + 1;
+        if (next >= turns.size()) {
+            next = firstBlindIndex();
+        }
+        return turns.get(next);
+    }
+
     /** Back to the first turn (the information phase), without restarting the stage. */
     public Turn backToInfo() {
         if (turns.isEmpty()) {

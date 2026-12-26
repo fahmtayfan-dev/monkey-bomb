@@ -2,4 +2,5 @@
 <resources>
     <item name="game_clock" type="id" />
     <item name="game_info" type="id" />
+    <item name="game_handoff" type="id" />
 </resources>
