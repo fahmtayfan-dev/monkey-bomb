@@ -201,8 +201,11 @@ public class HostEngine {
         secondsLeft = timerOverride;
         status = Protocol.STATUS_PLAYING;
         modules = ModuleFactory.createAll(plan.modules);
+        RoundSecrets round = secrets();
+        boolean electrician = playerCount >= 5;
         for (Module module : modules) {
             module.generate(random, difficulty);
+            module.setElectrician(electrician, round.even());
         }
         active = 0;
         points = 0;
@@ -285,6 +288,7 @@ public class HostEngine {
         if (module == null) {
             return Module.IGNORED;
         }
+        module.setClockParity(secondsLeft % 2 == 0);
         int result = module.apply(action);
         lastResult = result;
         lastResultAt = System.currentTimeMillis();

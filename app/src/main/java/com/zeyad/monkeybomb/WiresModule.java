@@ -10,6 +10,8 @@ import java.util.Random;
 public class WiresModule extends Module {
 
     private final List<Wires.Wire> wires = new ArrayList<>();
+    private boolean electrician;
+    private boolean twistEven;
 
     @Override
     public String id() {
@@ -52,6 +54,11 @@ public class WiresModule extends Module {
         for (String line : Manual.WIRE_RULES.split("\n")) {
             s.lines.add(line);
         }
+        if (electrician) {
+            s.lines.add("الكهربجي معانا: اسأله رقمه زوجي ولا فردي؟");
+            s.lines.add("زوجي ← ابدأ من القاعدة ٤ (اتخطى ١ و٢ و٣).");
+            s.lines.add("فردي ← القواعد زي ما هي من الأول.");
+        }
         return s;
     }
 
@@ -68,6 +75,17 @@ public class WiresModule extends Module {
     }
 
     @Override
+    public void setElectrician(boolean present, boolean even) {
+        this.electrician = present;
+        this.twistEven = even;
+    }
+
+    /** The rules the judge actually uses: the electrician's number can skip the first three. */
+    private int answer() {
+        return Wires.correctIndex(wires, Wires.startRule(electrician, twistEven));
+    }
+
+    @Override
     public int apply(JSONObject action) {
         if (isSolved()) {
             return IGNORED;
@@ -76,7 +94,7 @@ public class WiresModule extends Module {
         if (index < 0 || index >= wires.size()) {
             return IGNORED;
         }
-        if (index == Wires.correctIndex(wires)) {
+        if (index == answer()) {
             wires.get(index).cut = true;
             return CORRECT;
         }
@@ -95,7 +113,7 @@ public class WiresModule extends Module {
 
     @Override
     public String solution() {
-        int index = Wires.correctIndex(wires);
+        int index = answer();
         if (index < 0 || index >= wires.size()) {
             return "";
         }

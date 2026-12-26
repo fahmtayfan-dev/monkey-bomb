@@ -53,24 +53,33 @@ public final class Wires {
      * 5. exactly one red and exactly one yellow -> the yellow
      * 6. otherwise -> the last wire
      */
+    /** Where the rule list starts: the electrician's even number skips the first three. */
+    public static int startRule(boolean electricianPresent, boolean even) {
+        return electricianPresent && even ? 3 : 0;
+    }
+
     public static int correctIndex(List<Wire> wires) {
+        return correctIndex(wires, 0);
+    }
+
+    public static int correctIndex(List<Wire> wires, int startRule) {
         int size = wires.size();
         if (size == 0) {
             return -1;
         }
-        if (count(wires, Color.DARK_RED) > 1) {
+        if (startRule <= 0 && count(wires, Color.DARK_RED) > 1) {
             int last = lastIndexOf(wires, Color.LIGHT_BLUE);
             if (last >= 0) {
                 return last;
             }
         }
-        if (wires.get(size - 1).color == Color.YELLOW) {
+        if (startRule <= 1 && wires.get(size - 1).color == Color.YELLOW) {
             int firstRed = firstIndexOf(wires, Color.RED);
             if (firstRed >= 0) {
                 return firstRed;
             }
         }
-        if (count(wires, Color.BLUE) + count(wires, Color.LIGHT_BLUE) > 2) {
+        if (startRule <= 2 && count(wires, Color.BLUE) + count(wires, Color.LIGHT_BLUE) > 2) {
             int lastDark = lastIndexOf(wires, Color.BLUE);
             if (lastDark >= 0) {
                 return lastDark;

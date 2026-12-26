@@ -19,6 +19,7 @@ public class BigButtonModule extends Module {
     private static final long HOLD_MAX_MS = 6000;
 
     private long holdMaxMs = HOLD_MAX_MS;
+    private boolean clockEven = true;
     private int colorIndex;
     private int wordIndex;
     private boolean solved;
@@ -43,6 +44,19 @@ public class BigButtonModule extends Module {
     }
 
     /** True when the answer is to hold the button instead of tapping it. */
+    public String colorName() {
+        return COLOR_NAMES[colorIndex];
+    }
+
+    public String word() {
+        return WORDS[wordIndex];
+    }
+
+    @Override
+    public void setClockParity(boolean even) {
+        this.clockEven = even;
+    }
+
     private boolean mustHold() {
         String word = WORDS[wordIndex];
         String color = COLOR_NAMES[colorIndex];
@@ -52,8 +66,9 @@ public class BigButtonModule extends Module {
         if ("أزرق".equals(color) && "سيب".equals(word)) {
             return false;
         }
-        if ("أصفر".equals(color) && "استنى".equals(word)) {
-            return true;
+        if ("أصفر".equals(color)) {
+            // Yellow only works when the hourkeeper says the clock is on an even second.
+            return clockEven;
         }
         if ("أحمر".equals(color)) {
             return true;
@@ -76,7 +91,8 @@ public class BigButtonModule extends Module {
         s.lines.add("اسأل: لون الزرار إيه، والكلمة المكتوبة إيه؟");
         s.lines.add("١) الكلمة «امسك» ← امسك الزرار (٣–٦ ثواني).");
         s.lines.add("٢) لون أزرق والكلمة «سيب» ← اضغط ضغطة عادية.");
-        s.lines.add("٣) لون أصفر والكلمة «استنى» ← امسك الزرار (٣–٦ ثواني).");
+        s.lines.add("٣) لون أصفر ← اسأل الساعاتي: الوقت زوجي ولا فردي؟");
+        s.lines.add("   زوجي ← امسك الزرار (٣–٦ ثواني). فردي ← اضغط ضغطة عادية.");
         s.lines.add("٤) لون أحمر ← امسك الزرار (٣–٦ ثواني).");
         s.lines.add("٥) غير كده ← اضغط ضغطة عادية.");
         return s;

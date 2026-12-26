@@ -88,6 +88,17 @@ public abstract class Module {
         return "";
     }
 
+    /** The hourkeeper's information: the clock's parity. Only modules that need it react. */
+    public void setClockParity(boolean even) {
+    }
+
+    /**
+     * The electrician's twist: one rule of the manual changes with his number.
+     * Modules that use it say so in their manual.
+     */
+    public void setElectrician(boolean present, boolean even) {
+    }
+
     /** Short line for the judge panel, e.g. "مرحلة 2 من 3". */
     public String progress() {
         return isSolved() ? "خلص" : "";
