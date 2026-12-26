@@ -33,6 +33,9 @@ jobs:
             echo "No KEYSTORE_BASE64 secret: release APK will be debug-signed."
           fi
 
+      - name: Unit tests (module rules and role rotation)
+        run: gradle test --no-daemon --stacktrace
+
       - name: Build debug + release
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.jks

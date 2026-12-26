@@ -1,0 +1,217 @@
+package com.zeyad.monkeybomb;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Rules and wiring that do not need a phone: the module answers, the exact keys
+ * the app sends, and the role rotation for 3 to 6 players.
+ */
+public class GameLogicTest {
+
+    private static JSONObject action(String kind, int index, long duration, boolean value) {
+        JSONObject a = new JSONObject();
+        try {
+            a.put(Protocol.K_TYPE, Protocol.ACTION);
+            a.put(Protocol.K_KIND, kind);
+            a.put(Protocol.K_INDEX, index);
+            a.put(Protocol.K_DURATION, duration);
+            a.put(Protocol.K_VALUE, value);
+        } catch (Exception ignored) {
+        }
+        return a;
+    }
+
+    private static Wires.Color colorOf(String arabicName) {
+        if ("أحمر".equals(arabicName)) {
+            return Wires.Color.RED;
+        }
+        if ("أزرق".equals(arabicName)) {
+            return Wires.Color.BLUE;
+        }
+        if ("أصفر".equals(arabicName)) {
+            return Wires.Color.YELLOW;
+        }
+        return Wires.Color.WHITE;
+    }
+
+    private static List<Wires.Wire> seenWires(Module.ViewSpec spec) {
+        List<Wires.Wire> wires = new ArrayList<>();
+        for (Module.Chip chip : spec.chips) {
+            wires.add(Wires.create(colorOf(chip.label)));
+        }
+        return wires;
+    }
+
+    @Test
+    public void wireRulesFollowTheManual() {
+        assertEquals(1, Wires.correctIndex(wires(Wires.Color.BLUE, Wires.Color.YELLOW, Wires.Color.WHITE)));
+        assertEquals(2, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.BLUE, Wires.Color.BLUE, Wires.Color.WHITE)));
+        assertEquals(0, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.WHITE, Wires.Color.YELLOW)));
+        assertEquals(2, Wires.correctIndex(wires(Wires.Color.RED, Wires.Color.WHITE, Wires.Color.BLUE)));
+    }
+
+    private static List<Wires.Wire> wires(Wires.Color... colors) {
+        List<Wires.Wire> list = new ArrayList<>();
+        for (Wires.Color color : colors) {
+            list.add(Wires.create(color));
+        }
+        return list;
+    }
+
+    /** A press built exactly like the app builds it has to reach the module. */
+    @Test
+    public void wiresAcceptTheRightPressAndRejectTheWrongOne() {
+        Random random = new Random(11);
+        WiresModule module = new WiresModule();
+        module.generate(random, 3);
+        int correct = Wires.correctIndex(seenWires(module.deafView()));
+        assertEquals(Module.CORRECT, module.apply(action(Module.KIND_TAP, correct, 0, false)));
+
+        WiresModule other = new WiresModule();
+        other.generate(random, 3);
+        List<Wires.Wire> wires = seenWires(other.deafView());
+        int right = Wires.correctIndex(wires);
+        int wrong = (right + 1) % wires.size();
+        assertEquals(Module.WRONG, other.apply(action(Module.KIND_TAP, wrong, 0, false)));
+    }
+
+    @Test
+    public void switchesAcceptTheFlipOrder() {
+        Random random = new Random(3);
+        SwitchesModule module = new SwitchesModule();
+        module.generate(random, 2);
+        int[] order = orderFromManual(module.muteView());
+        boolean[] states = module.blindView().states;
+        assertTrue(order.length > 0);
+        for (int index : order) {
+            boolean value = !states[index];
+            assertEquals(Module.CORRECT, module.apply(action(Module.KIND_TOGGLE, index, 0, value)));
+            states[index] = value;
+        }
+        assertTrue(module.isSolved());
+    }
+
+    @Test
+    public void symbolsAcceptTheColumnOrder() {
+        Random random = new Random(5);
+        SymbolsModule module = new SymbolsModule();
+        module.generate(random, 2);
+        List<Module.Chip> chips = module.deafView().chips;
+        int[] column = columnFor(chips.get(0).glyph);
+        assertTrue(column != null);
+        for (int index : column) {
+            assertEquals(Module.CORRECT, module.apply(action(Module.KIND_TAP, index, 0, false)));
+        }
+        assertTrue(module.isSolved());
+    }
+
+    @Test
+    public void memoryColoursAcceptTheMappedPads() {
+        Random random = new Random(9);
+        MemoryModule module = new MemoryModule();
+        module.generate(random, 2);
+        int[][] tables = {{1, 3, 0, 2}, {2, 0, 3, 1}, {3, 1, 2, 0}};
+        for (int round = 0; round < 3; round++) {
+            for (Module.Chip chip : module.deafView().chips) {
+                int pad = tables[round][colorIndex(chip.label)];
+                assertEquals(Module.CORRECT, module.apply(action(Module.KIND_TAP, pad, 0, false)));
+            }
+        }
+        assertTrue(module.isSolved());
+    }
+
+    @Test
+    public void bigButtonAcceptsATapOrAHold() {
+        Random random = new Random(13);
+        boolean accepted = false;
+        for (int i = 0; i < 30 && !accepted; i++) {
+            BigButtonModule tap = new BigButtonModule();
+            tap.generate(random, 2);
+            BigButtonModule hold = new BigButtonModule();
+            hold.generate(random, 2);
+            accepted = tap.apply(action(Module.KIND_TAP, 0, 0, false)) == Module.CORRECT
+                    || hold.apply(action(Module.KIND_HOLD, 0, 4000, true)) == Module.CORRECT;
+        }
+        assertTrue(accepted);
+    }
+
+    /** 3 to 6 players: one turn each per stage, and all three roles over three stages. */
+    @Test
+    public void rolesCoverEveryPlayerAndRotate() {
+        for (int players = 3; players <= 6; players++) {
+            for (int offset = 0; offset < 3; offset++) {
+                Map<Integer, Set<String>> played = new HashMap<>();
+                for (int stage = 1; stage <= 3; stage++) {
+                    List<Integer> turns = new ArrayList<>();
+                    for (String role : Roles.ALL) {
+                        for (int i = 0; i < players; i++) {
+                            if (role.equals(RoleTeams.roleOf(i, stage, offset))) {
+                                turns.add(i);
+                            }
+                        }
+                    }
+                    assertEquals(players, turns.size());
+                    assertEquals(players, new HashSet<>(turns).size());
+                    for (int i = 0; i < players; i++) {
+                        played.computeIfAbsent(i, k -> new HashSet<>()).add(RoleTeams.roleOf(i, stage, offset));
+                    }
+                }
+                for (Set<String> roles : played.values()) {
+                    assertEquals(3, roles.size());
+                }
+            }
+        }
+    }
+
+    private static int colorIndex(String arabicName) {
+        if ("أحمر".equals(arabicName)) {
+            return 0;
+        }
+        if ("أزرق".equals(arabicName)) {
+            return 1;
+        }
+        if ("أصفر".equals(arabicName)) {
+            return 2;
+        }
+        return 3;
+    }
+
+    private static int[] orderFromManual(Module.ViewSpec spec) {
+        for (String line : spec.lines) {
+            if (!line.contains("الترتيب المطلوب")) {
+                continue;
+            }
+            String rest = line.substring(line.indexOf(':') + 1).trim();
+            String[] parts = rest.split("←");
+            int[] order = new int[parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                order[i] = Integer.parseInt(parts[i].trim()) - 1;
+            }
+            return order;
+        }
+        return new int[0];
+    }
+
+    private static int[] columnFor(String glyph) {
+        String[] pool = {"▲", "●", "■", "◆", "✚", "★", "✖", "⬟"};
+        int[][] columns = {{0, 3, 1, 2}, {2, 0, 3, 1}, {1, 2, 3, 0}, {3, 1, 0, 2}, {2, 3, 0, 1}};
+        for (int i = 0; i < pool.length; i++) {
+            if (pool[i].equals(glyph)) {
+                return columns[i % columns.length];
+            }
+        }
+        return null;
+    }
+}
