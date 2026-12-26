@@ -13,13 +13,16 @@ public class SymbolsModule extends Module {
 
     private static final String[] POOL = {"▲", "●", "■", "◆", "✚", "★", "✖", "⬟"};
 
-    /** One fixed press order per possible first symbol: the five columns. */
+    /** One fixed press order per possible first symbol, so every symbol has its column. */
     private static final int[][] COLUMNS = {
             {0, 3, 1, 2},
             {2, 0, 3, 1},
             {1, 2, 3, 0},
             {3, 1, 0, 2},
-            {2, 3, 0, 1}
+            {2, 3, 0, 1},
+            {1, 0, 3, 2},
+            {3, 2, 0, 1},
+            {0, 1, 2, 3}
     };
 
     private final String[] symbols = new String[4];
@@ -54,7 +57,7 @@ public class SymbolsModule extends Module {
         for (int i = 0; i < 4; i++) {
             symbols[i] = POOL[picks[i]];
         }
-        int column = picks[0] % COLUMNS.length;
+        int column = picks[0];
         System.arraycopy(COLUMNS[column], 0, order, 0, 4);
     }
 
