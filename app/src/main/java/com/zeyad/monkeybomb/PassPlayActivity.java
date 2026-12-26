@@ -53,6 +53,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private long resultShownAt;
     private String roundLength = StageTime.NORMAL;
     private int customMinutes;
+    private final java.util.HashMap<String, int[]> stageStats = new java.util.HashMap<>();
     private View currentRoot;
     private boolean peeking;
     private int peekPlayer = -1;
@@ -91,6 +92,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getIntExtra("customDifficulty", 2),
                 customMinutes > 0 ? customMinutes * 60 : StageTime.secondsFor(roundLength, names.size()));
         engine.setSurprisesEnabled(new Settings(this).surprises());
+        engine.setAccelerating(new Settings(this).speedingClock());
         manualRoles = getIntent().getIntArrayExtra("manualRoles");
         saboteurOn = getIntent().getBooleanExtra("saboteur", new Settings(this).saboteur());
         engine.setPlayerCount(names.size());
@@ -252,7 +254,15 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             sound.press();
         }
         // Attribute the action to whoever is holding the phone right now.
-        progress.recordPlayer(currentPlayer(), 1, delta);
+        String who = currentPlayer();
+        int[] numbers = stageStats.get(who);
+        if (numbers == null) {
+            numbers = new int[2];
+            stageStats.put(who, numbers);
+        }
+        numbers[0]++;
+        numbers[1] += delta;
+        progress.recordPlayer(who, 1, delta);
         actionsThisStage++;
         strikesThisStage += delta;
     }
@@ -279,6 +289,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onNextStage() {
+        stageStats.clear();
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;
@@ -294,6 +305,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onReplaySame() {
+        stageStats.clear();
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;
@@ -308,6 +320,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onReplayNew() {
+        stageStats.clear();
         actionsThisStage = 0;
         strikesThisStage = 0;
         resultRecorded = false;
@@ -627,6 +640,31 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                     + ": " + Roles.shortJob(role)));
         }
         inner.addView(team);
+
+        if (!stageStats.isEmpty()) {
+            LinearLayout accuracy = Ui.card(this);
+            accuracy.addView(Ui.body(this, "دقة كل لاعب في المرحلة دي"));
+            java.util.List<String> who = new java.util.ArrayList<>();
+            java.util.List<int[]> numbers = new java.util.ArrayList<>();
+            for (int i = 0; i < names.size(); i++) {
+                int[] pair = stageStats.get(names.get(i));
+                if (pair == null) {
+                    continue;
+                }
+                who.add(names.get(i));
+                numbers.add(pair);
+                accuracy.addView(Ui.muted(this, Accuracy.line(names.get(i), pair[0], pair[1])));
+            }
+            String best = Accuracy.best(who, numbers);
+            if (best != null) {
+                accuracy.addView(Ui.body(this, "أدق لاعب: " + best));
+                int index = who.indexOf(best);
+                if (index >= 0) {
+                    progress.recordAccuracy(best, Accuracy.percent(numbers.get(index)[0], numbers.get(index)[1]));
+                }
+            }
+            inner.addView(accuracy);
+        }
 
         LinearLayout roles = Ui.card(this);
         roles.addView(Ui.body(this, "الأدوار في المرحلة الجاية"));

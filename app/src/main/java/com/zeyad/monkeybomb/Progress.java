@@ -78,6 +78,47 @@ public final class Progress {
                 .apply();
     }
 
+    /** Saves the most accurate player of a finished stage. */
+    public void recordAccuracy(String name, int percent) {
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+        if (percent > prefs.getInt("best_accuracy", 0)) {
+            prefs.edit()
+                    .putInt("best_accuracy", percent)
+                    .putString("best_accuracy_name", name)
+                    .apply();
+        }
+    }
+
+    public String bestAccuracyName() {
+        return prefs.getString("best_accuracy_name", "");
+    }
+
+    public int bestAccuracy() {
+        return prefs.getInt("best_accuracy", 0);
+    }
+
+    public int fastestLeft() {
+        return prefs.getInt("fastest_left", 0);
+    }
+
+    public int bestStreak() {
+        return prefs.getInt("best_streak", 0);
+    }
+
+    /** Per player actions and strikes of the saved history. */
+    public java.util.List<int[]> playerNumbers(java.util.List<String> names) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        org.json.JSONObject stats = playerStats();
+        for (String name : names) {
+            org.json.JSONObject entry = stats.optJSONObject(name);
+            out.add(new int[]{entry == null ? 0 : entry.optInt("a", 0),
+                    entry == null ? 0 : entry.optInt("s", 0)});
+        }
+        return out;
+    }
+
     public int sessions() {
         return prefs.getInt("sessions", 0);
     }

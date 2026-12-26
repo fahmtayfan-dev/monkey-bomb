@@ -28,6 +28,7 @@ public class SettingsActivity extends Activity {
         inner.addView(Ui.sectionTitle(this, "المؤثرات"));
         LinearLayout effects = Ui.card(this);
         effects.addView(toggle("المفاجآت", "نور يقطع، اهتزاز، عكس ألوان، إخفاء معلومات وتعطيل أزرار.", "surprises", settings.surprises()));
+        effects.addView(toggle("الوقت بيسرع", "بعد نص الموديولات الساعة بتجري بضعف السرعة.", "speeding_clock", settings.speedingClock()));
         effects.addView(toggle("المخرب", "اللاعب السابع يبقى المخرب. لو قافل، بيبقى الشاهد اللي شايف آخر غلطة.", "saboteur", settings.saboteur()));
         effects.addView(toggle("تقليل الحركة", "مفيش اهتزاز للشاشة خالص.", "reduce_motion", settings.reduceMotion()));
         effects.addView(toggle("تقليل الوميض", "النور بيخف بشكل هادي بدل ما يطفي فجأة.", "reduce_flash", settings.reduceFlash()));

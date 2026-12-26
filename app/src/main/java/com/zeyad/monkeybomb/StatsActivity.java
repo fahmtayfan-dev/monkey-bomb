@@ -37,6 +37,10 @@ public class StatsActivity extends Activity {
         cards.add(statCard("قنابل انفجرت", String.valueOf(progress.exploded()), Ui.RED));
         cards.add(statCard("إجمالي الجولات", String.valueOf(progress.games()), Ui.TEXT));
         cards.add(statCard("جلسات جهاز واحد", String.valueOf(progress.sessions()), Ui.TEXT));
+        cards.add(statCard("أدق لاعب",
+                progress.bestAccuracy() > 0
+                        ? progress.bestAccuracyName() + " · " + progress.bestAccuracy() + "%"
+                        : "—", Ui.BLUE));
         inner.addView(Ui.grid(this, 2, cards));
 
         LinearLayout ratio = Ui.card(this);

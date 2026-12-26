@@ -73,6 +73,7 @@ public class HostEngine {
     private int points;
     private int bonusModules;
     private boolean boss;
+    private boolean accelerating = true;
 
     public void setListener(Listener listener) {
         this.listener = listener;
@@ -102,6 +103,20 @@ public class HostEngine {
     }
 
     /** Seventh player is the saboteur when this is on, the witness when it is off. */
+    /** The clock runs twice as fast once half of the modules are done. */
+    public void setAccelerating(boolean enabled) {
+        this.accelerating = enabled;
+    }
+
+    public boolean accelerating() {
+        return accelerating;
+    }
+
+    /** How many seconds one tick costs right now. */
+    public int tickCost() {
+        return Speed.tickCost(accelerating, modules.size(), active);
+    }
+
     public void setSaboteurEnabled(boolean enabled) {
         this.saboteur = enabled;
     }
@@ -352,7 +367,7 @@ public class HostEngine {
                     handler.postDelayed(this, 500);
                     return;
                 }
-                secondsLeft--;
+                secondsLeft -= tickCost();
                 if (secondsLeft <= 0) {
                     secondsLeft = 0;
                     finish(Protocol.STATUS_EXPLODED, "خلص الوقت");

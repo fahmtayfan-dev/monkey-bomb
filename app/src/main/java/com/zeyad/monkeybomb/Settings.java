@@ -52,6 +52,11 @@ public final class Settings {
     }
 
     /** Surprises (lights out, shake) can be switched off completely. */
+    /** The clock speeds up in the second half of a stage. */
+    public boolean speedingClock() {
+        return prefs.getBoolean("speeding_clock", true);
+    }
+
     /** True once the one minute demo has been shown automatically. */
     public boolean demoSeen() {
         return prefs.getBoolean("demo_seen", false);
