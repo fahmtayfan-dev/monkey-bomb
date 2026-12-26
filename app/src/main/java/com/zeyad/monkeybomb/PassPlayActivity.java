@@ -104,6 +104,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         engine.setRoleOffset(offset);
         engine.setListener(this);
         engine.start();
+        // The clock waits: roles, the manual and the handoffs are free time.
+        engine.pause();
         secrets = engine.secrets();
         applyTimeBonus();
         if (getIntent().getBooleanExtra("brutal", false)) {
@@ -438,6 +440,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void render() {
         try {
             renderInternal();
+            syncClock();
         } catch (RuntimeException e) {
             Diag.log("RENDER FAILED: " + e);
             setContentView(recoveryScreen(e));
@@ -837,6 +840,20 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         return box;
     }
 
+
+    /** The round clock only runs while the blind player is actually working. */
+    private void syncClock() {
+        if (engine == null || !engine.playing()) {
+            return;
+        }
+        boolean run = ClockGate.shouldRun(currentRole(), covering);
+        if (run && engine.paused()) {
+            engine.resume();
+        } else if (!run && !engine.paused()) {
+            engine.pause();
+        }
+    }
+
     private void renderClock() {
         View progressView = findViewById(R.id.game_progress);
         if (progressView instanceof android.widget.ProgressBar) {
@@ -878,10 +895,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     protected void onResume() {
         super.onResume();
-        if (engine != null && engine.playing() && engine.paused()) {
-            engine.resume();
-            Diag.log("resumed");
-        }
         // Coming back from the background must never leave the screen stale.
         if (engine != null) {
             if (turns.isEmpty()) {
