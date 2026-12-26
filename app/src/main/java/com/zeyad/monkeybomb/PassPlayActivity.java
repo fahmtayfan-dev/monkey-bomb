@@ -50,6 +50,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private int infoLeft;
     private TextView infoClock;
     private String codeEntry = "";
+    private long resultShownAt;
     private boolean peeking;
     private int peekPlayer = -1;
     private Vote vote;
@@ -554,26 +555,52 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         return root;
     }
 
-    /** Victory or defeat, with the whole group and how each one did. */
+    /** Victory or defeat: a full screen that stays until somebody chooses. */
     private View resultScreen() {
         boolean won = Protocol.STATUS_DEFUSED.equals(engine.status());
-        LinearLayout root = Ui.screen(this);
-        TextView head = Ui.title(this, won ? "اتفكت القنبلة" : "انفجرت القنبلة");
-        head.setTextColor(won ? Ui.GREEN : Ui.RED);
-        root.addView(head);
-        if (notice != null && !notice.isEmpty()) {
-            root.addView(Ui.muted(this, notice));
-        }
-        root.addView(Ui.body(this, "المرحلة " + engine.stage() + " · الصعوبة " + engine.difficulty()
-                + " · الغلطات " + engine.strikes() + "/" + engine.maxStrikes()
-                + " · الوقت الفاضل " + Ui.mmss(engine.secondsLeft())));
+        resultShownAt = System.currentTimeMillis();
+        Diag.log("result screen won=" + won + " status=" + engine.status()
+                + " strikes=" + engine.strikes() + " secs=" + engine.secondsLeft());
 
-        LinearLayout card = Ui.card(this);
-        card.addView(Ui.body(this, "الفريق"));
-        for (String line : progress.playerLines(names)) {
-            card.addView(Ui.muted(this, line));
+        LinearLayout root = Ui.screen(this);
+        LinearLayout inner = Ui.scrollBody(this, root);
+
+        LinearLayout head = Ui.card(this);
+        head.setBackground(Ui.cardBackground(this, Ui.CARD, won ? Ui.GREEN : Ui.RED));
+        LinearLayout art = Ui.row(this);
+        art.setGravity(Gravity.CENTER);
+        art.addView(Icons.glyph(this, won ? Icons.BOMB : Icons.EXPLODED, 110));
+        head.addView(art);
+        TextView title = Ui.title(this, won ? "نجحتوا! القنبلة اتفكّت" : "بوم! القنبلة انفجرت");
+        title.setTextColor(won ? Ui.GREEN : Ui.RED);
+        title.setGravity(Gravity.CENTER);
+        head.addView(title);
+        inner.addView(head);
+
+        LinearLayout numbers = Ui.card(this);
+        numbers.addView(Ui.body(this, "المرحلة " + engine.stage()
+                + " · الوقت الفاضل " + Ui.mmss(engine.secondsLeft())
+                + " · الغلطات " + engine.strikes() + "/" + engine.maxStrikes()));
+        if (!won) {
+            String why = engine.secondsLeft() <= 0 ? "الوقت خلص." : "الغلطات كملت.";
+            numbers.addView(Ui.muted(this, why));
+            if (engine.lastStrikeReason() != null && !engine.lastStrikeReason().isEmpty()) {
+                numbers.addView(Ui.muted(this, "آخر غلطة: " + engine.lastStrikeReason()));
+            }
         }
-        root.addView(card);
+        if (notice != null && !notice.isEmpty()) {
+            numbers.addView(Ui.muted(this, notice));
+        }
+        inner.addView(numbers);
+
+        LinearLayout team = Ui.card(this);
+        team.addView(Ui.body(this, "الفريق في المرحلة دي"));
+        for (int i = 0; i < names.size(); i++) {
+            String role = roleOfPlayer(i);
+            team.addView(Ui.muted(this, names.get(i) + " — " + Roles.title(role)
+                    + ": " + Roles.shortJob(role)));
+        }
+        inner.addView(team);
 
         LinearLayout roles = Ui.card(this);
         roles.addView(Ui.body(this, "الأدوار في المرحلة الجاية"));
@@ -581,29 +608,55 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             String nextRole = RoleTeams.roleOf(names.size(), i, engine.stage() + 1, offset, saboteurOn);
             roles.addView(Ui.muted(this, names.get(i) + " — " + Roles.title(nextRole)));
         }
-        root.addView(roles);
+        inner.addView(roles);
 
         if (saboteurOn && names.size() == Roles.MAX_PLAYERS) {
             Button voteButton = Ui.button(this, "تصويت: مين المخرب؟", Ui.BLUE, 0xFF101010);
-            voteButton.setOnClickListener(v -> startVote());
-            root.addView(voteButton);
+            guard(voteButton, this::startVote);
+            inner.addView(voteButton);
         }
+
         Button next = Ui.button(this, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
-        next.setOnClickListener(v -> onNextStage());
-        root.addView(next);
+        guard(next, this::onNextStage);
+        inner.addView(next);
 
         Button again = Ui.button(this, "نفس اللغز تاني", Ui.CARD, Ui.TEXT);
-        again.setOnClickListener(v -> onReplaySame());
-        root.addView(again);
+        guard(again, this::onReplaySame);
+        inner.addView(again);
 
         Button fresh = Ui.button(this, "لغز جديد", Ui.CARD, Ui.TEXT);
-        fresh.setOnClickListener(v -> onReplayNew());
-        root.addView(fresh);
+        guard(fresh, this::onReplayNew);
+        inner.addView(fresh);
 
-        Button done = Ui.button(this, "خلصنا", 0xFF000000, Ui.RED);
-        done.setOnClickListener(v -> finish());
-        root.addView(done);
+        Button exit = Ui.button(this, "خروج", Ui.CARD, Ui.RED);
+        guard(exit, this::confirmExit);
+        inner.addView(exit);
+
+        setContentView(root);
         return root;
+    }
+
+    /**
+     * The tap that solved the last module lands where the tools were, so the result
+     * screen ignores taps for a moment: nobody leaves it by accident.
+     */
+    private void guard(View button, Runnable action) {
+        button.setOnClickListener(v -> {
+            if (System.currentTimeMillis() - resultShownAt < 700) {
+                return;
+            }
+            action.run();
+        });
+    }
+
+    /** Leaving is a choice, so it asks first. */
+    private void confirmExit() {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("تخرج من اللعبة؟")
+                .setMessage("نتيجة المرحلة اتحفظت.")
+                .setPositiveButton("خروج", (dialog, which) -> finish())
+                .setNegativeButton("كمل", null)
+                .show();
     }
 
     private void renderClock() {

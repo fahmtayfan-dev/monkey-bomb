@@ -561,16 +561,33 @@ public final class GameView {
             return card;
         }
 
+        // The tap that solved the last module must not fire these by accident.
+        final long shownAt = System.currentTimeMillis();
         Button next = Ui.primary(activity, won ? "المرحلة التالية" : "حاول تاني");
-        next.setOnClickListener(v -> listener.onNextStage());
+        next.setOnClickListener(v -> {
+            if (System.currentTimeMillis() - shownAt < 700) {
+                return;
+            }
+            listener.onNextStage();
+        });
         card.addView(next);
 
         Button again = Ui.secondary(activity, "نفس اللغز تاني");
-        again.setOnClickListener(v -> listener.onReplaySame());
+        again.setOnClickListener(v -> {
+            if (System.currentTimeMillis() - shownAt < 700) {
+                return;
+            }
+            listener.onReplaySame();
+        });
         card.addView(again);
 
         Button fresh = Ui.secondary(activity, "لغز جديد");
-        fresh.setOnClickListener(v -> listener.onReplayNew());
+        fresh.setOnClickListener(v -> {
+            if (System.currentTimeMillis() - shownAt < 700) {
+                return;
+            }
+            listener.onReplayNew();
+        });
         card.addView(fresh);
         return card;
     }
