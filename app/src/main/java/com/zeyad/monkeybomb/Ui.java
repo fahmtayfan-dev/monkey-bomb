@@ -62,6 +62,8 @@ public final class Ui {
     }
 
     public static void rtl(Activity activity) {
+        Diag.install(activity);
+        Diag.log("screen " + activity.getClass().getSimpleName());
         activity.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         activity.getWindow().setStatusBarColor(BG);
         activity.getWindow().setNavigationBarColor(BG);

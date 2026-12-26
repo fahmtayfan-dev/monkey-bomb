@@ -175,16 +175,20 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void judge(JSONObject action) {
         Diag.log("action " + action.optString(Protocol.K_KIND) + " i=" + action.optInt(Protocol.K_INDEX, -1)
                 + " by=" + currentPlayer() + " role=" + currentRole());
+        int activeBefore = engine.activeIndex();
+        int playerBefore = turns.current() == null ? -1 : turns.current().player;
         int before = engine.strikes();
         engine.judge(action);
         int delta = Math.max(0, engine.strikes() - before);
         Diag.log("result=" + engine.lastResult() + " strikes=" + engine.strikes()
                 + " module=" + engine.activeIndex() + "/" + engine.moduleCount());
-        if (engine.playing() && engine.activeIndex() == lastActive
+        if (engine.playing() && engine.activeIndex() == activeBefore
                 && engine.lastResult() == Module.CORRECT) {
-            // a correct step moves the phone to the next blind member; a wrong one stays put
+            // a correct step moves the phone to the next blind member, a wrong one stays put,
+            // and a solved module never rotates (the info phase already took over).
             turns.advanceBlind();
-            covering = true;
+            boolean moved = turns.current() != null && turns.current().player != playerBefore;
+            covering = moved;
             render();
         }
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
@@ -314,6 +318,16 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             render();
         });
         root.addView(next);
+        Button copy = Ui.secondary(this, "انسخ اللوج");
+        copy.setOnClickListener(v -> {
+            android.content.ClipboardManager clipboard =
+                    (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if (clipboard != null) {
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Monkey Bomb log", Diag.dump()));
+                android.widget.Toast.makeText(this, "اتنسخ. ابعته لزياد.", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        root.addView(copy);
         Button log = Ui.secondary(this, "افتح اللوج");
         log.setOnClickListener(v -> startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
         root.addView(log);

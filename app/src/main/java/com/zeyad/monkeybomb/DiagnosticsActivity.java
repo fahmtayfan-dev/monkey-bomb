@@ -35,7 +35,7 @@ public class DiagnosticsActivity extends Activity {
         copy.setOnClickListener(v -> {
             String text = Diag.dump();
             if (text.isEmpty()) {
-                text = Diag.lastSaved(this);
+                text = "مفيش أحداث مسجلة لسه.";
             }
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             if (clipboard != null) {
@@ -49,7 +49,7 @@ public class DiagnosticsActivity extends Activity {
         share.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
-            intent.putExtra(Intent.EXTRA_TEXT, Diag.dump());
+            intent.putExtra(Intent.EXTRA_TEXT, Diag.dump().isEmpty() ? "مفيش أحداث مسجلة لسه." : Diag.dump());
             startActivity(Intent.createChooser(intent, "شارك اللوج"));
         });
         root.addView(share);
@@ -71,7 +71,7 @@ public class DiagnosticsActivity extends Activity {
 
     private void refresh() {
         String live = Diag.dump();
-        logView.setText(live.isEmpty() ? Diag.lastSaved(this) : live);
+        logView.setText(live.isEmpty() ? "مفيش أحداث مسجلة لسه." : live);
     }
 
     @Override

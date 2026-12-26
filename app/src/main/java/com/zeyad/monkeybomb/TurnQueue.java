@@ -123,9 +123,14 @@ public final class TurnQueue {
         if (turns.isEmpty()) {
             return null;
         }
+        Turn now = current();
         for (int step = 1; step <= turns.size(); step++) {
             int candidate = (index + step) % turns.size();
             if (Roles.BLIND.equals(turns.get(candidate).role)) {
+                if (now != null && turns.get(candidate).player == now.player) {
+                    // the same person is the only executor: no pointless handoff
+                    return current();
+                }
                 index = candidate;
                 return current();
             }

@@ -49,7 +49,10 @@ public class SettingsActivity extends Activity {
             return true;
         });
         about.addView(version);
-        about.addView(Ui.muted(this, "دوس مطوّل على رقم الإصدار تفتح شاشة التشخيص واللوج."));
+        about.addView(Ui.muted(this, "لو حصل أي تعليق أو مشكلة، افتح «سجل الأخطاء» وابعت النص."));
+        Button logButton = Ui.secondary(this, "سجل الأخطاء (Log)");
+        logButton.setOnClickListener(v -> startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
+        about.addView(logButton);
         about.addView(toggle("شريط الحالة في اللعب", "سطر صغير تحت شاشة اللعب يقول الدور واللاعب ورقم الموديول.", "diagnostics", settings.diagnostics()));
         inner.addView(about);
 
