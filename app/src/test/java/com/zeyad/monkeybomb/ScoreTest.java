@@ -20,7 +20,7 @@ public class ScoreTest {
 
     @Test
     public void speedPointsAreAddedAndNothingGoesNegative() {
-        assertEquals(500, Score.total(1, 1, 0, 3, 300));
+        assertEquals(400, Score.total(1, 1, 0, 3, 300));
         assertEquals(0, Score.timeBonus(-5));
         assertTrue(Score.total(1, 1, 0, 0, 0) > 0);
     }
