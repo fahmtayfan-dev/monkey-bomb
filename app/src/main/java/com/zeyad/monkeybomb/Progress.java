@@ -99,14 +99,6 @@ public final class Progress {
         return prefs.getInt("best_accuracy", 0);
     }
 
-    public int fastestLeft() {
-        return prefs.getInt("fastest_left", 0);
-    }
-
-    public int bestStreak() {
-        return prefs.getInt("best_streak", 0);
-    }
-
     /** Per player actions and strikes of the saved history. */
     public java.util.List<int[]> playerNumbers(java.util.List<String> names) {
         java.util.List<int[]> out = new java.util.ArrayList<>();

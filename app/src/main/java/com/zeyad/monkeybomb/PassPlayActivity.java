@@ -645,22 +645,23 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             LinearLayout accuracy = Ui.card(this);
             accuracy.addView(Ui.body(this, "دقة كل لاعب في المرحلة دي"));
             java.util.List<String> who = new java.util.ArrayList<>();
-            java.util.List<int[]> numbers = new java.util.ArrayList<>();
+            java.util.List<int[]> stageNumbers = new java.util.ArrayList<>();
             for (int i = 0; i < names.size(); i++) {
                 int[] pair = stageStats.get(names.get(i));
                 if (pair == null) {
                     continue;
                 }
                 who.add(names.get(i));
-                numbers.add(pair);
+                stageNumbers.add(pair);
                 accuracy.addView(Ui.muted(this, Accuracy.line(names.get(i), pair[0], pair[1])));
             }
-            String best = Accuracy.best(who, numbers);
+            String best = Accuracy.best(who, stageNumbers);
             if (best != null) {
                 accuracy.addView(Ui.body(this, "أدق لاعب: " + best));
                 int index = who.indexOf(best);
                 if (index >= 0) {
-                    progress.recordAccuracy(best, Accuracy.percent(numbers.get(index)[0], numbers.get(index)[1]));
+                    progress.recordAccuracy(best,
+                            Accuracy.percent(stageNumbers.get(index)[0], stageNumbers.get(index)[1]));
                 }
             }
             inner.addView(accuracy);
