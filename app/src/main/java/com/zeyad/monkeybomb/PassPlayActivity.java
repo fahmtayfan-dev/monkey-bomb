@@ -51,6 +51,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private TextView infoClock;
     private String codeEntry = "";
     private long resultShownAt;
+    private String roundLength = StageTime.NORMAL;
     private View currentRoot;
     private boolean peeking;
     private int peekPlayer = -1;
@@ -77,6 +78,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
         progress = new Progress(this);
         sound = new SoundFx(this);
+        String length = getIntent().getStringExtra("length");
+        roundLength = length == null ? StageTime.NORMAL : length;
         engine = new HostEngine();
         engine.setProgress(progress);
         engine.configure(getIntent().getStringExtra("gameMode"),
@@ -84,7 +87,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getStringArrayListExtra("customModules"),
                 getIntent().getIntExtra("customStrikes", 3),
                 getIntent().getIntExtra("customDifficulty", 2),
-                StageTime.secondsFor(names.size()));
+                StageTime.secondsFor(roundLength, names.size()));
         engine.setSurprisesEnabled(new Settings(this).surprises());
         manualRoles = getIntent().getIntArrayExtra("manualRoles");
         saboteurOn = getIntent().getBooleanExtra("saboteur", new Settings(this).saboteur());
@@ -96,6 +99,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         engine.start();
         secrets = engine.secrets();
         applyTimeBonus();
+        if (StageTime.MARATHON.equals(roundLength)) {
+            // A marathon stacks modules on top of each other.
+            engine.ensureModules(Math.min(5, ModuleFactory.ALL.size()));
+        }
         ensureEnoughModules();
         lastActive = engine.activeIndex();
         buildTurns();
@@ -125,7 +132,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     /** The stage clock follows the group size; the only extra time is the vote bonus. */
     private void applyTimeBonus() {
-        engine.setTimerSeconds(StageTime.secondsFor(names.size()));
+        engine.setTimerSeconds(StageTime.secondsFor(roundLength, names.size()));
         int extra = pendingBonusSeconds;
         pendingBonusSeconds = 0;
         engine.addSeconds(extra);
@@ -481,6 +488,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         who.setTextSize(18);
         who.setTypeface(Typeface.DEFAULT_BOLD);
         bar.addView(who);
+        if (engine.boss()) {
+            bar.addView(Ui.muted(this, "بوس: كل الموديولات في مرحلة واحدة — لازم تتكلموا كلكم."));
+        }
         bar.addView(Ui.muted(this, "دور " + currentPlayer() + " · " + (turns.index() + 1) + " من " + turns.size()
                 + " · فاضل " + Math.max(0, turns.size() - turns.index() - 1) + " دور"));
         android.widget.ProgressBar progress = new android.widget.ProgressBar(this, null,
@@ -586,8 +596,13 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
         LinearLayout numbers = Ui.card(this);
         numbers.addView(Ui.body(this, "المرحلة " + engine.stage()
+                + (engine.boss() ? " (بوس)" : "")
                 + " · الوقت الفاضل " + Ui.mmss(engine.secondsLeft())
                 + " · الغلطات " + engine.strikes() + "/" + engine.maxStrikes()));
+        if (engine.points() > 0) {
+            numbers.addView(Ui.muted(this, "نقط السرعة: " + engine.points()
+                    + " · موديولات بونص: " + engine.bonusModules()));
+        }
         if (!won) {
             String why = engine.secondsLeft() <= 0 ? "الوقت خلص." : "الغلطات كملت.";
             numbers.addView(Ui.muted(this, why));

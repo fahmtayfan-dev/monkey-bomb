@@ -69,6 +69,10 @@ public class HostEngine {
     private String lastStrikeReason = "";
     private long lastResultAt;
     private long silentUntil;
+    private long moduleStartedAt;
+    private int points;
+    private int bonusModules;
+    private boolean boss;
 
     public void setListener(Listener listener) {
         this.listener = listener;
@@ -186,6 +190,9 @@ public class HostEngine {
             module.generate(random, difficulty);
         }
         active = 0;
+        points = 0;
+        bonusModules = 0;
+        moduleStartedAt = System.currentTimeMillis();
         challenge = Challenge.pick(random, stage);
         lastActionAt = 0;
         nextSurpriseAt = System.currentTimeMillis() + 45000 + random.nextInt(25000);
@@ -201,7 +208,9 @@ public class HostEngine {
         } else {
             base = Campaign.campaign(stage);
         }
-        return new StagePlan(base.stage, base.modules, timerOverride, base.maxStrikes, base.difficulty, base.label);
+        boss = base.boss;
+        return new StagePlan(base.stage, base.modules, timerOverride, base.maxStrikes, base.difficulty,
+                base.label, base.boss);
     }
 
     /**
@@ -270,11 +279,25 @@ public class HostEngine {
             return Module.WRONG;
         }
         if (module.isSolved()) {
+            boolean fast = SpeedBonus.earned(System.currentTimeMillis() - moduleStartedAt,
+                    SpeedBonus.allottedMs(totalSeconds(), modules.size()));
             active++;
             if (active >= modules.size()) {
                 finish(Protocol.STATUS_DEFUSED, "اتفكت القنبلة");
                 return Module.CORRECT;
             }
+            if (fast && bonusModules < 2) {
+                // A quick solve brings a bonus module worth points.
+                List<String> pool = new ArrayList<>(ModuleFactory.ALL);
+                java.util.Collections.shuffle(pool, random);
+                Module extra = ModuleFactory.create(pool.get(0));
+                extra.generate(random, Math.min(5, difficulty + 1));
+                modules.add(extra);
+                bonusModules++;
+                points += SpeedBonus.POINTS;
+                Diag.log("speed bonus: +" + SpeedBonus.POINTS + " points, module " + extra.id());
+            }
+            moduleStartedAt = System.currentTimeMillis();
         }
         notifyChanged();
         return Module.CORRECT;
@@ -450,6 +473,20 @@ public class HostEngine {
     }
 
     /** CORRECT or WRONG for the action judged a moment ago, so the module can flash. */
+    /** Points earned from speed bonuses this stage. */
+    public int points() {
+        return points;
+    }
+
+    public int bonusModules() {
+        return bonusModules;
+    }
+
+    /** Boss stages are the big ones: every fifth stage of the campaign. */
+    public boolean boss() {
+        return boss;
+    }
+
     /** Seconds of the silence penalty still to serve, 0 when talking is allowed. */
     public int silenceLeft() {
         return Mistake.silenceLeft(System.currentTimeMillis(), silentUntil);

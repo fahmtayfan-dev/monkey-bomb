@@ -76,7 +76,20 @@ public final class Campaign {
             difficulty = 5;
             timer = 200;
         }
-        return new StagePlan(s, modules, timer, 3, difficulty, "الحملة — مرحلة " + s);
+        boolean boss = s % 5 == 0;
+        if (boss) {
+            while (modules.size() < 3) {
+                for (String id : all) {
+                    if (!modules.contains(id) && modules.size() < 3) {
+                        modules.add(id);
+                    }
+                }
+            }
+            difficulty = 5;
+            timer += 30;
+        }
+        return new StagePlan(s, modules, timer, 3, difficulty,
+                (boss ? "بوس — مرحلة " : "الحملة — مرحلة ") + s, boss);
     }
 
     /** Endless: random module mixes, difficulty climbs every few stages, time never below 3 minutes. */

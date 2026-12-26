@@ -195,13 +195,24 @@ public class PassPlaySetupActivity extends Activity {
         };
         new android.app.AlertDialog.Builder(this)
                 .setTitle("الوضع")
-                .setItems(options, (dialog, which) -> {
+                .setItems(options, (dialog, which) -> askLength(manual, which, progress))
+                .show();
+    }
+
+    /** Quick, normal or a marathon: the length of the round. */
+    private void askLength(final boolean manual, final int mode, Progress progress) {
+        String[] lengths = {"سريعة — ٩٠ ثانية", "عادية — ٥ دقايق", "ماراثون — ١٠ دقايق"};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("طول الجولة")
+                .setItems(lengths, (dialog, which) -> {
                     Intent intent = new Intent(this, manual ? RoleAssignActivity.class : PassPlayActivity.class);
                     intent.putExtra("timer", 300);
-                    if (which == 0) {
+                    intent.putExtra("length", which == 0 ? StageTime.QUICK
+                            : (which == 2 ? StageTime.MARATHON : StageTime.NORMAL));
+                    if (mode == 0) {
                         intent.putExtra("gameMode", "CAMPAIGN");
                         intent.putExtra("stage", progress.highestUnlocked());
-                    } else if (which == 1) {
+                    } else if (mode == 1) {
                         intent.putExtra("gameMode", "ENDLESS");
                         intent.putExtra("stage", 1);
                     } else {

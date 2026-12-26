@@ -21,6 +21,25 @@ public final class StageTime {
         return SIX_TO_SEVEN;
     }
 
+    /** Round lengths the group can pick: quick, normal, or a marathon. */
+    public static final String QUICK = "QUICK";
+    public static final String NORMAL = "NORMAL";
+    public static final String MARATHON = "MARATHON";
+
+    public static int secondsFor(String length, int players) {
+        if (QUICK.equals(length)) {
+            return 90;
+        }
+        if (MARATHON.equals(length)) {
+            return 600;
+        }
+        return secondsFor(players);
+    }
+
+    public static String label(String length, int players) {
+        return (secondsFor(length, players) / 60) + " دقايق";
+    }
+
     public static String label(int players) {
         return (secondsFor(players) / 60) + " دقايق";
     }
