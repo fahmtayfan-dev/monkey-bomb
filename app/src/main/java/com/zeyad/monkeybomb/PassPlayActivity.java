@@ -554,8 +554,21 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (engine != null && engine.playing()) {
+            engine.pause();
+            Diag.log("paused (background)");
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
+        if (engine != null && engine.playing() && engine.paused()) {
+            engine.resume();
+            Diag.log("resumed");
+        }
         // Coming back from the background must never leave the screen stale.
         if (engine != null) {
             if (turns.isEmpty()) {

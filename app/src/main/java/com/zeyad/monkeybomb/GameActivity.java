@@ -43,6 +43,9 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     private Module.ViewSpec blindSpec;
     private LinearLayout root;
     private SoundFx sound;
+    private final android.os.Handler reconnectHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable reconnectTimeout;
+    private boolean waitingForReconnect;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -297,6 +300,13 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
                 } else if (Protocol.TALK.equals(type) && isHost) {
                     engine.strike("حد اتكلم");
                 } else if (Protocol.READY.equals(type) && isHost) {
+                    if (waitingForReconnect) {
+                        waitingForReconnect = false;
+                        reconnectHandler.removeCallbacksAndMessages(null);
+                        engine.resume();
+                        notice = "الجهاز رجع. كملنا.";
+                        Diag.log("host: endpoint reconnected");
+                    }
                     int seat = endpoints.indexOf(endpointId) + 1;
                     if (seat > 0) {
                         sendViewsTo(endpointId, seat);
@@ -367,7 +377,26 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
 
         @Override
         public void onDisconnected(String endpointId) {
-            notice = "جهاز فصل من الروم";
+            if (isHost) {
+                Diag.log("host: endpoint disconnected " + endpointId);
+                engine.pause();
+                waitingForReconnect = true;
+                notice = "جهاز فصل. المؤقت وقف، وبنستنى رجوعه ٣٠ ثانية.";
+                reconnectHandler.removeCallbacksAndMessages(null);
+                reconnectTimeout = () -> {
+                    if (waitingForReconnect) {
+                        waitingForReconnect = false;
+                        Diag.log("host: reconnect window expired");
+                        notice = "الجهاز مرجعش. الجولة خلصت.";
+                        engine.strike("جهاز فصل");
+                        render();
+                    }
+                };
+                reconnectHandler.postDelayed(reconnectTimeout, 30000);
+            } else {
+                Diag.log("client: disconnected from host");
+                notice = "الاتصال بصاحب الروم اتقطع.";
+            }
             render();
         }
 
@@ -544,8 +573,26 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        if (isHost && engine != null && engine.playing()) {
+            engine.pause();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (isHost && engine != null && engine.paused() && !waitingForReconnect) {
+            engine.resume();
+        }
+        render();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
+        reconnectHandler.removeCallbacksAndMessages(null);
         if (engine != null) {
             engine.stopClock();
         }

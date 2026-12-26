@@ -147,6 +147,28 @@ public class GameLogicTest {
         assertTrue(accepted);
     }
 
+    /** Every role gets only its own view: the manual, the puzzle, or the tools. */
+    @Test
+    public void eachRoleGetsOnlyItsOwnView() {
+        Random random = new Random(31);
+        for (String id : ModuleFactory.ALL) {
+            Module module = ModuleFactory.create(id);
+            module.generate(random, 3);
+            Module.ViewSpec deaf = module.deafView();
+            Module.ViewSpec mute = module.muteView();
+            Module.ViewSpec blind = module.blindView();
+
+            assertTrue(id + ": the manual must have text for the mute player", !mute.lines.isEmpty());
+            assertTrue(id + ": the blind player needs tools", blind.controls > 0);
+            assertEquals(id + ": the blind view must not carry colours", 0, blind.chips.size());
+            assertTrue(id + ": the blind view must not carry the answer word",
+                    blind.word == null || blind.word.isEmpty());
+            if (!Module.ID_SWITCHES.equals(id)) {
+                assertTrue(id + ": the deaf player must see the puzzle itself", !deaf.chips.isEmpty());
+            }
+        }
+    }
+
     /** The blind view must say how many wires to draw, since it carries no colours. */
     @Test
     public void everyModuleTellsTheBlindPlayerHowManyControlsToDraw() {

@@ -44,7 +44,7 @@ public final class Roles {
         if (MUTE.equals(role)) {
             return "معاك الدليل والقواعد. بتسمع، وممنوع تتكلم، شاور بإيدك بس.";
         }
-        return "إنت اللي بتقص الأسلاك. ممنوع تتكلم، وشاشتك رمادي فيها أماكن الأسلاك بس.";
+        return "إنت اللي بتنفّذ على القنبلة. ممنوع تتكلم، وشاشتك رمادي فيها أدوات التنفيذ بس.";
     }
 
     public static boolean canTouch(String role) {

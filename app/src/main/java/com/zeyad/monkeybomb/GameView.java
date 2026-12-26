@@ -80,15 +80,13 @@ public final class GameView {
             root.addView(hand);
         }
 
-        if (Roles.hasTalkButton(role) && engine.playing() && !engine.deafSilenced()) {
-            Button talk = Ui.small(activity, "حد اتكلم", Ui.CARD2, Ui.RED);
+        if (Roles.hasTalkButton(role) && engine.playing()) {
+            // From stage 10 talking is forbidden, so the button stays: pressing it is how a
+            // violation gets counted. It is never hidden, or nothing could be recorded.
+            Button talk = Ui.small(activity, engine.deafSilenced() ? "حد اتكلم (ممنوع من المرحلة ١٠)"
+                    : "حد اتكلم", Ui.CARD2, Ui.RED);
             talk.setOnClickListener(v -> listener.onTalk());
             root.addView(talk);
-        }
-        if (engine.deafSilenced() && engine.playing()) {
-            TextView lock = Ui.muted(activity, "من المرحلة ١٠: ممنوع أي كلام أو إشارة. زرار «حد اتكلم» اتقفل.");
-            lock.setGravity(Gravity.CENTER);
-            root.addView(lock);
         }
         return root;
     }
@@ -207,6 +205,9 @@ public final class GameView {
         TextView job = Ui.rules(activity, Roles.job(role));
         job.setTextColor(Ui.TEXT);
         card.addView(job);
+        if (Roles.canTouch(role) && engine.activeModule() != null) {
+            card.addView(Ui.muted(activity, blindTaskFor(engine.activeModule().id())));
+        }
 
         if (engine.challenge() != null && !engine.challenge().isEmpty()
                 && Challenge.roleOf(engine.challenge()).equals(role)) {
@@ -299,6 +300,23 @@ public final class GameView {
                 listener.onToggle(index, value);
             }
         };
+    }
+
+    /** What the blind player is about to do, per module. */
+    private static String blindTaskFor(String moduleId) {
+        if (Module.ID_WIRES.equals(moduleId)) {
+            return "قص السلك اللي الفريق يقولك عليه.";
+        }
+        if (Module.ID_BUTTON.equals(moduleId)) {
+            return "اضغط الزرار أو امسكه حسب اللي الفريق يقولك.";
+        }
+        if (Module.ID_SWITCHES.equals(moduleId)) {
+            return "قلّب المفاتيح بالترتيب اللي الفريق يقولك عليه.";
+        }
+        if (Module.ID_SYMBOLS.equals(moduleId)) {
+            return "اضغط الأزرار بترتيب الرموز اللي الفريق يقولك عليه.";
+        }
+        return "اضغط الأزرار بالترتيب اللي الفريق يقولك عليه.";
     }
 
     private static String roleGlyph(String role) {

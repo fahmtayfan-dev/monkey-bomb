@@ -59,6 +59,7 @@ public class HostEngine {
     private int difficulty = 1;
     private int secondsLeft;
     private String status = Protocol.STATUS_PLAYING;
+    private boolean paused;
     private String challenge = "";
     private long lastActionAt;
     private int lastResult = Module.IGNORED;
@@ -267,6 +268,10 @@ public class HostEngine {
                 if (!Protocol.STATUS_PLAYING.equals(status)) {
                     return;
                 }
+                if (paused) {
+                    handler.postDelayed(this, 500);
+                    return;
+                }
                 secondsLeft--;
                 if (secondsLeft <= 0) {
                     secondsLeft = 0;
@@ -326,6 +331,21 @@ public class HostEngine {
         if (listener != null) {
             listener.onSurprise(event, duration);
         }
+    }
+
+    /** Freezes the clock (a phone call, or a phone that dropped out). */
+    public void pause() {
+        paused = true;
+        notifyChanged();
+    }
+
+    public void resume() {
+        paused = false;
+        notifyChanged();
+    }
+
+    public boolean paused() {
+        return paused;
     }
 
     public void stopClock() {
