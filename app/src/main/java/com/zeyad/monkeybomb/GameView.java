@@ -62,7 +62,7 @@ public final class GameView {
 
         // The bomb keeps the middle of the screen and never scrolls away.
         if (showsTools) {
-            root.addView(moduleCard(activity, engine));
+            root.addView(moduleCard(activity, engine, spec));
             View tools = ModuleViews.create(activity, moduleId, spec,
                     Roles.canTouch(role), Roles.canTouch(role), handler(listener));
             View panel = ModuleViews.panel(activity, tools);
@@ -553,4 +553,31 @@ public final class GameView {
         return box;
     }
 
+
+    private static void fadeIn(Activity activity, View view) {
+        if (new Settings(activity).reduceMotion()) {
+            return;
+        }
+        view.setAlpha(0f);
+        view.animate().alpha(1f).setDuration(220).start();
+    }
+
+    private static ModuleViews.Handler handler(final ActionListener listener) {
+        return new ModuleViews.Handler() {
+            @Override
+            public void onTap(int index) {
+                listener.onTap(index);
+            }
+
+            @Override
+            public void onHold(long durationMs) {
+                listener.onHold(durationMs);
+            }
+
+            @Override
+            public void onToggle(int index, boolean value) {
+                listener.onToggle(index, value);
+            }
+        };
+    }
 }
