@@ -1,0 +1,283 @@
+package com.zeyad.monkeybomb;
+
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * The judge, independent of how the phones are wired together.
+ * Both the three phone game and the single phone Pass & Play game drive this
+ * same engine, so the rules live in exactly one place.
+ */
+public class HostEngine {
+
+    public interface Listener {
+        /** Something the screens draw has changed. */
+        void onChanged();
+
+        /** One second passed. */
+        void onTick();
+
+        /** The bomb was defused or exploded. */
+        void onFinished(String status, String reason);
+    }
+
+    private final Random random = new Random();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private Listener listener;
+    private Progress progress;
+
+    private String gameMode = "CAMPAIGN";
+    private List<String> customModules = new ArrayList<>();
+    private int customStrikes = 3;
+    private int customDifficulty = 2;
+    private int timerOverride;
+
+    private int stage = 1;
+    private int roleOffset;
+    private StagePlan plan;
+    private List<Module> modules = new ArrayList<>();
+    private int active;
+    private int strikes;
+    private int maxStrikes = 3;
+    private int difficulty = 1;
+    private int secondsLeft;
+    private String status = Protocol.STATUS_PLAYING;
+
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
+
+    public void setProgress(Progress progress) {
+        this.progress = progress;
+    }
+
+    public void configure(String gameMode, int stage, List<String> customModules,
+                          int customStrikes, int customDifficulty, int timerSeconds) {
+        this.gameMode = gameMode == null ? "CAMPAIGN" : gameMode;
+        this.stage = Math.max(1, stage);
+        this.customModules = customModules == null ? new ArrayList<>() : new ArrayList<>(customModules);
+        this.customStrikes = Math.max(1, Math.min(5, customStrikes));
+        this.customDifficulty = Math.max(1, Math.min(5, customDifficulty));
+        this.timerOverride = Math.max(60, timerSeconds);
+    }
+
+    public void setRoleOffset(int offset) {
+        roleOffset = offset;
+    }
+
+    public int roleOffset() {
+        return roleOffset;
+    }
+
+    /** Builds the round for the current stage and starts the clock. */
+    public void start() {
+        buildRound();
+        startClock();
+    }
+
+    public void buildRound() {
+        plan = buildPlan();
+        maxStrikes = plan.maxStrikes;
+        difficulty = plan.difficulty;
+        strikes = 0;
+        secondsLeft = timerOverride;
+        status = Protocol.STATUS_PLAYING;
+        modules = ModuleFactory.createAll(plan.modules);
+        for (Module module : modules) {
+            module.generate(random, difficulty);
+        }
+        active = 0;
+    }
+
+    private StagePlan buildPlan() {
+        StagePlan base;
+        if ("ENDLESS".equals(gameMode)) {
+            base = Campaign.endless(stage, random);
+        } else if ("CUSTOM".equals(gameMode)) {
+            base = Campaign.custom(stage, customModules, Math.max(1, timerOverride / 60),
+                    customStrikes, customDifficulty);
+        } else {
+            base = Campaign.campaign(stage);
+        }
+        return new StagePlan(base.stage, base.modules, timerOverride, base.maxStrikes, base.difficulty, base.label);
+    }
+
+    /** The next stage of the same mode. */
+    public void nextStage() {
+        stage++;
+        handler.removeCallbacksAndMessages(null);
+        buildRound();
+        startClock();
+        notifyChanged();
+    }
+
+    public String roleOfSeat(int seat) {
+        return Roles.forSeat(seat, stage, roleOffset);
+    }
+
+    public Module activeModule() {
+        if (modules.isEmpty() || active >= modules.size()) {
+            return null;
+        }
+        return modules.get(active);
+    }
+
+    /** Judges one action from the blind player. */
+    public int judge(JSONObject action) {
+        if (!Protocol.STATUS_PLAYING.equals(status)) {
+            return Module.IGNORED;
+        }
+        Module module = activeModule();
+        if (module == null) {
+            return Module.IGNORED;
+        }
+        int result = module.apply(action);
+        if (result == Module.IGNORED) {
+            return Module.IGNORED;
+        }
+        if (result == Module.WRONG) {
+            strike("إجراء غلط");
+            return Module.WRONG;
+        }
+        if (module.isSolved()) {
+            active++;
+            if (active >= modules.size()) {
+                finish(Protocol.STATUS_DEFUSED, "اتفكت القنبلة");
+                return Module.CORRECT;
+            }
+        }
+        notifyChanged();
+        return Module.CORRECT;
+    }
+
+    public void strike(String reason) {
+        if (!Protocol.STATUS_PLAYING.equals(status)) {
+            return;
+        }
+        strikes++;
+        if (strikes >= maxStrikes) {
+            finish(Protocol.STATUS_EXPLODED, "٣ غلطات — انفجرت");
+            return;
+        }
+        notifyChanged();
+    }
+
+    private void finish(String newStatus, String reason) {
+        status = newStatus;
+        handler.removeCallbacksAndMessages(null);
+        if (progress != null) {
+            progress.recordResult(Protocol.STATUS_DEFUSED.equals(newStatus), secondsLeft, stage);
+            if (Protocol.STATUS_DEFUSED.equals(newStatus) && "CAMPAIGN".equals(gameMode)) {
+                progress.unlockNext(stage);
+            }
+        }
+        if (listener != null) {
+            listener.onChanged();
+            listener.onFinished(status, reason);
+        }
+    }
+
+    private void startClock() {
+        handler.removeCallbacksAndMessages(null);
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!Protocol.STATUS_PLAYING.equals(status)) {
+                    return;
+                }
+                secondsLeft--;
+                if (secondsLeft <= 0) {
+                    secondsLeft = 0;
+                    finish(Protocol.STATUS_EXPLODED, "خلص الوقت");
+                    return;
+                }
+                if (listener != null) {
+                    listener.onTick();
+                }
+                handler.postDelayed(this, 1000);
+            }
+        }, 1000);
+    }
+
+    public void stopClock() {
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    private void notifyChanged() {
+        if (listener != null) {
+            listener.onChanged();
+        }
+    }
+
+    // ---------------------------------------------------------------- getters
+
+    public String status() {
+        return status;
+    }
+
+    public boolean playing() {
+        return Protocol.STATUS_PLAYING.equals(status);
+    }
+
+    public int stage() {
+        return stage;
+    }
+
+    public int secondsLeft() {
+        return secondsLeft;
+    }
+
+    public int strikes() {
+        return strikes;
+    }
+
+    public int maxStrikes() {
+        return maxStrikes;
+    }
+
+    public int difficulty() {
+        return difficulty;
+    }
+
+    public int activeIndex() {
+        return active;
+    }
+
+    public int moduleCount() {
+        return modules.size();
+    }
+
+    public String gameMode() {
+        return gameMode;
+    }
+
+    public String moduleTitle() {
+        Module m = activeModule();
+        return m == null ? "" : m.title();
+    }
+
+    public String moduleProgress() {
+        Module m = activeModule();
+        return m == null ? "" : m.progress();
+    }
+
+    public List<Module> modules() {
+        return modules;
+    }
+
+    /** A client phone keeps the same engine object purely as a view model. */
+    public void applyRemoteState(int stage, int secondsLeft, int strikes, int maxStrikes, String status) {
+        this.stage = stage;
+        this.secondsLeft = secondsLeft;
+        this.strikes = strikes;
+        this.maxStrikes = Math.max(1, maxStrikes);
+        this.status = status;
+    }
+}

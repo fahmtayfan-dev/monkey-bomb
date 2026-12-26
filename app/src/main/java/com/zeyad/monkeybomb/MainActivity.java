@@ -75,6 +75,10 @@ public class MainActivity extends Activity {
         join.setOnClickListener(v -> startLobby("JOIN", null));
         root.addView(join);
 
+        Button pass = Ui.button(this, "بلاي على جهاز واحد", 0xFF000000, Ui.GREEN);
+        pass.setOnClickListener(v -> choosePassPlayMode());
+        root.addView(pass);
+
         Button how = Ui.button(this, "إزاي تلعب", 0xFF000000, Ui.GREEN);
         how.setOnClickListener(v -> startActivity(new Intent(this, HowToPlayActivity.class)));
         root.addView(how);
@@ -103,6 +107,41 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, StageSelectActivity.class);
         intent.putExtra("name", name);
         startActivity(intent);
+    }
+
+    private void choosePassPlayMode() {
+        String name = nameField.getText().toString().trim();
+        if (name.isEmpty()) {
+            nameField.setError("اكتب اسمك الأول");
+            return;
+        }
+        prefs().edit().putString("name", name).apply();
+        Progress progress = new Progress(this);
+        String[] options = {
+                "الحملة — من المرحلة " + progress.highestUnlocked(),
+                "بلا نهاية",
+                "مخصص (٣ موديولات، ٥ دقايق)"
+        };
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("بلاي على جهاز واحد")
+                .setItems(options, (dialog, which) -> {
+                    android.content.Intent intent = new android.content.Intent(this, PassPlayActivity.class);
+                    intent.putExtra("timer", 300);
+                    if (which == 0) {
+                        intent.putExtra("gameMode", "CAMPAIGN");
+                        intent.putExtra("stage", progress.highestUnlocked());
+                    } else if (which == 1) {
+                        intent.putExtra("gameMode", "ENDLESS");
+                        intent.putExtra("stage", 1);
+                    } else {
+                        intent.putExtra("gameMode", "CUSTOM");
+                        intent.putExtra("stage", 1);
+                        intent.putExtra("customDifficulty", 2);
+                        intent.putExtra("customStrikes", 3);
+                    }
+                    startActivity(intent);
+                })
+                .show();
     }
 
     private void startCustom() {
