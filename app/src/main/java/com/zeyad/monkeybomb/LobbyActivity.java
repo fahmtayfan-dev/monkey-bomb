@@ -2,6 +2,7 @@ package com.zeyad.monkeybomb;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -18,10 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * The room screen. The host advertises the room and waits for two phones;
- * the other two discover the room and connect to it.
- */
+/** The room: who is in, who is the host, and the clock the host picks. */
 public class LobbyActivity extends Activity {
 
     private boolean isHost;
@@ -76,7 +74,7 @@ public class LobbyActivity extends Activity {
 
         if (isHost) {
             mgr.startAdvertising();
-            status.setText("الروم مفتوح. استنى الجهازين التانيين يدخلوا.");
+            status.setText("الروم مفتوح. استنى الجهازين التانيين.");
         } else {
             mgr.startDiscovery();
             status.setText("بندور على روم قريب…");
@@ -84,69 +82,83 @@ public class LobbyActivity extends Activity {
         refresh();
     }
 
+    private String roomTitle() {
+        if ("CAMPAIGN".equals(gameMode)) {
+            return "الحملة — مرحلة " + stageNumber;
+        }
+        if ("ENDLESS".equals(gameMode)) {
+            return "بلا نهاية";
+        }
+        return "روم " + playerName;
+    }
+
     private void buildUi() {
         root = Ui.screen(this);
-        String roomTitle = "روم " + playerName;
-        if (isHost && "CAMPAIGN".equals(gameMode)) {
-            roomTitle = "الحملة — مرحلة " + stageNumber;
-        } else if (isHost && "ENDLESS".equals(gameMode)) {
-            roomTitle = "بلا نهاية";
-        }
-        root.addView(Ui.title(this, isHost ? roomTitle : "ادخل روم"));
+        root.addView(Ui.title(this, isHost ? roomTitle() : "ادخل روم"));
+        LinearLayout inner = Ui.scrollBody(this, root);
 
-        status = Ui.muted(this, "");
-        status.setGravity(Gravity.CENTER);
-        root.addView(status);
+        LinearLayout stateCard = Ui.card(this);
+        stateCard.addView(Ui.label(this, isHost ? "الحالة" : "البحث", Ui.MUTED));
+        status = Ui.body(this, "");
+        status.setTextSize(16);
+        stateCard.addView(status);
+        inner.addView(stateCard);
 
         if (isHost) {
             LinearLayout card = Ui.card(this);
+            LinearLayout head = Ui.row(this);
+            head.addView(Icons.glyph(this, Icons.ROLE_DEAF, 30));
             TextView header = Ui.body(this, "اللاعبين");
-            header.setTextSize(20);
-            card.addView(header);
+            header.setTextSize(18);
+            header.setPadding(Ui.dp(this, 8), 0, 0, 0);
+            head.addView(header);
+            card.addView(head);
             playersBox = new LinearLayout(this);
             playersBox.setOrientation(LinearLayout.VERTICAL);
             card.addView(playersBox);
-            root.addView(card);
+            inner.addView(card);
 
             LinearLayout timerCard = Ui.card(this);
             timerCard.addView(Ui.body(this, "وقت المرحلة (دقايق)"));
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            Button minus = Ui.button(this, "−", Ui.CARD, Ui.TEXT);
+            LinearLayout row = Ui.row(this);
+            Button minus = Ui.small(this, "−", Ui.CARD2, Ui.TEXT);
             minus.setOnClickListener(v -> {
                 timerMinutes = Math.max(1, timerMinutes - 1);
                 refresh();
             });
-            timerLabel = Ui.title(this, "");
-            timerLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            Button plus = Ui.button(this, "+", Ui.CARD, Ui.TEXT);
+            timerLabel = Ui.bigNumber(this, "", Ui.YELLOW);
+            Button plus = Ui.small(this, "+", Ui.YELLOW, 0xFF0B0B0E);
             plus.setOnClickListener(v -> {
                 timerMinutes = Math.min(10, timerMinutes + 1);
                 refresh();
             });
-            row.addView(minus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(timerLabel);
-            row.addView(plus, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 46), 1f);
+            lp.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+            minus.setLayoutParams(lp);
+            plus.setLayoutParams(lp);
+            row.addView(minus);
+            row.addView(timerLabel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(plus);
             timerCard.addView(row);
-            timerCard.addView(Ui.muted(this, "دي الإعدادات الوحيدة في اللعبة كلها."));
-            root.addView(timerCard);
-
-            startButton = Ui.button(this, "ابدأ اللعبة", Ui.YELLOW, 0xFF101010);
-            startButton.setOnClickListener(v -> startGameAsHost());
-            root.addView(startButton);
+            timerCard.addView(Ui.muted(this, "دي الإعدادات الوحيدة في اللعبة."));
+            inner.addView(timerCard);
         } else {
             LinearLayout card = Ui.card(this);
             card.addView(Ui.body(this, "الرومات القريبة"));
             roomsBox = new LinearLayout(this);
             roomsBox.setOrientation(LinearLayout.VERTICAL);
             card.addView(roomsBox);
-            root.addView(card);
-            root.addView(Ui.muted(this, "لو مش لاقي الروم: قرب الموبايلات من بعض وخلي البلوتوث شغال."));
+            inner.addView(card);
+            inner.addView(Ui.muted(this, "لو مش لاقي الروم: قرب الموبايلات وخلي البلوتوث شغال."));
         }
 
-        Button leave = Ui.button(this, "خروج", 0xFF000000, Ui.RED);
+        if (isHost) {
+            startButton = Ui.primary(this, "ابدأ اللعبة");
+            startButton.setOnClickListener(v -> startGameAsHost());
+            root.addView(startButton);
+        }
+
+        Button leave = Ui.danger(this, "خروج");
         leave.setOnClickListener(v -> {
             mgr.shutdown();
             finish();
@@ -211,7 +223,6 @@ public class LobbyActivity extends Activity {
                     joinStartedGame(msg);
                 }
             } catch (JSONException ignored) {
-                // A malformed payload is dropped; the room keeps working.
             }
         }
 
@@ -247,31 +258,31 @@ public class LobbyActivity extends Activity {
     }
 
     private void refresh() {
-        if (isHost) {
+        if (isHost && playersBox != null) {
             playersBox.removeAllViews();
-            playersBox.addView(Ui.body(this, "١. " + playerName + " (صاحب الروم)"));
+            playersBox.addView(playerRow("١. " + playerName, true));
             int seat = 2;
             for (String name : players.values()) {
-                playersBox.addView(Ui.body(this, seat + ". " + name));
+                playersBox.addView(playerRow(seat + ". " + name, false));
                 seat++;
             }
             int count = players.size() + 1;
             playersBox.addView(Ui.muted(this, "العدد: " + count + " من ٣"));
-            timerLabel.setText(String.valueOf(timerMinutes));
-            startButton.setEnabled(count == 3);
-            startButton.setAlpha(count == 3 ? 1f : 0.4f);
-            if (count < 3) {
-                startButton.setText("محتاج ٣ أجهزة (" + count + "/٣)");
-            } else {
-                startButton.setText("ابدأ اللعبة");
+            if (timerLabel != null) {
+                timerLabel.setText(String.valueOf(timerMinutes));
+            }
+            if (startButton != null) {
+                boolean ready = count == 3;
+                startButton.setEnabled(ready);
+                startButton.setText(ready ? "ابدأ اللعبة" : "محتاج ٣ أجهزة (" + count + "/٣)");
             }
         } else if (roomsBox != null) {
             roomsBox.removeAllViews();
             if (found.isEmpty()) {
                 roomsBox.addView(Ui.muted(this, "مفيش رومات لسه…"));
             }
-            for (String[] room : found) {
-                Button b = Ui.button(this, room[1], Ui.CARD, Ui.YELLOW);
+            for (final String[] room : found) {
+                Button b = Ui.secondary(this, room[1]);
                 b.setOnClickListener(v -> {
                     mgr.stopDiscovery();
                     mgr.connect(room[0]);
@@ -280,6 +291,23 @@ public class LobbyActivity extends Activity {
                 roomsBox.addView(b);
             }
         }
+    }
+
+    private View playerRow(String text, boolean host) {
+        LinearLayout row = Ui.row(this);
+        row.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+        TextView name = Ui.body(this, text);
+        name.setTextSize(17);
+        row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView badge = Ui.label(this, host ? "الهوست" : "متصل", host ? Ui.YELLOW : Ui.GREEN);
+        badge.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        row.addView(badge);
+        if (host) {
+            row.setBackground(Ui.cardBackground(this, Ui.CARD2, Ui.YELLOW));
+            int p = Ui.dp(this, 8);
+            row.setPadding(p, p, p, p);
+        }
+        return row;
     }
 
     private void startGameAsHost() {

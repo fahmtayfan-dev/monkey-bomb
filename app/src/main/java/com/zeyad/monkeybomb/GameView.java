@@ -233,6 +233,9 @@ public final class GameView {
             int result = engine.lastResult();
             if (result != Module.IGNORED) {
                 ModuleViews.flash(controls, result == Module.CORRECT);
+                if (result == Module.WRONG && !new Settings(activity).reduceMotion()) {
+                    controls.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT);
+                }
             }
         } else {
             int limit = spec.lines.size();

@@ -95,9 +95,10 @@ public class PassPlaySetupActivity extends Activity {
             final int index = i;
             Roster.Player player = roster.players().get(i);
 
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout row = Ui.row(this);
+            row.setBackground(Ui.cardBackground(this, Ui.CARD, Ui.BORDER));
+            int rowPad = Ui.dp(this, 8);
+            row.setPadding(rowPad, rowPad, rowPad, rowPad);
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             rowLp.topMargin = Ui.dp(this, 8);
