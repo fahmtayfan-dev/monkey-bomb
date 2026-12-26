@@ -156,10 +156,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             resultRecorded = true;
             boolean won = Protocol.STATUS_DEFUSED.equals(status);
             progress.recordSession(won);
-            for (int i = 0; i < names.size(); i++) {
-                progress.recordPlayer(names.get(i), actionsThisStage / Math.max(1, names.size()),
-                        strikesThisStage / Math.max(1, names.size()));
-            }
         }
         render();
     }
@@ -169,8 +165,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void judge(JSONObject action) {
         int before = engine.strikes();
         engine.judge(action);
+        int delta = Math.max(0, engine.strikes() - before);
+        // Attribute the action to whoever is holding the phone right now.
+        progress.recordPlayer(currentPlayer(), 1, delta);
         actionsThisStage++;
-        strikesThisStage += Math.max(0, engine.strikes() - before);
+        strikesThisStage += delta;
     }
 
     @Override
