@@ -31,6 +31,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private final Random random = new Random();
 
     private int offset;
+    private int[] manualRoles;
     private List<Integer> turns = new ArrayList<>();
     private int turnIndex;
     private boolean covering = true;
@@ -65,6 +66,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getIntExtra("customDifficulty", 2),
                 getIntent().getIntExtra("timer", 300));
         engine.setSurprisesEnabled(new Settings(this).surprises());
+        manualRoles = getIntent().getIntArrayExtra("manualRoles");
         offset = random.nextInt(Roles.ALL.length);
         engine.setRoleOffset(offset);
         engine.setListener(this);
@@ -76,6 +78,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     // ---------------------------------------------------------------- roles and turns
 
     private String roleOfPlayer(int playerIndex) {
+        if (manualRoles != null && playerIndex < manualRoles.length) {
+            int index = Math.floorMod(manualRoles[playerIndex] + (engine.stage() - 1), Roles.ALL.length);
+            return Roles.ALL[index];
+        }
         return RoleTeams.roleOf(playerIndex, engine.stage(), offset);
     }
 

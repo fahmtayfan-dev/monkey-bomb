@@ -56,14 +56,25 @@ public class PassPlaySetupActivity extends Activity {
         });
         root.addView(add);
 
-        start = Ui.button(this, "اختار الوضع", Ui.YELLOW, 0xFF101010);
+        Button manual = Ui.button(this, "وزّع الأدوار بنفسي", Ui.CARD, Ui.YELLOW);
+        manual.setOnClickListener(v -> {
+            if (!roster.valid()) {
+                hint.setText("لازم ٣ لاعبين على الأقل، ومفيش اسم فاضي.");
+                return;
+            }
+            roster.save();
+            chooseMode(true);
+        });
+        root.addView(manual);
+
+        start = Ui.button(this, "ابدأ (توزيع عشوائي)", Ui.YELLOW, 0xFF101010);
         start.setOnClickListener(v -> {
             if (!roster.valid()) {
                 hint.setText("لازم ٣ لاعبين على الأقل، ومفيش اسم فاضي.");
                 return;
             }
             roster.save();
-            chooseMode();
+            chooseMode(false);
         });
         root.addView(start);
 
@@ -174,7 +185,7 @@ public class PassPlaySetupActivity extends Activity {
         roster.save();
     }
 
-    private void chooseMode() {
+    private void chooseMode(final boolean manual) {
         Progress progress = new Progress(this);
         String[] options = {
                 "الحملة — من المرحلة " + progress.highestUnlocked(),
@@ -184,7 +195,7 @@ public class PassPlaySetupActivity extends Activity {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("الوضع")
                 .setItems(options, (dialog, which) -> {
-                    Intent intent = new Intent(this, PassPlayActivity.class);
+                    Intent intent = new Intent(this, manual ? RoleAssignActivity.class : PassPlayActivity.class);
                     intent.putExtra("timer", 300);
                     if (which == 0) {
                         intent.putExtra("gameMode", "CAMPAIGN");

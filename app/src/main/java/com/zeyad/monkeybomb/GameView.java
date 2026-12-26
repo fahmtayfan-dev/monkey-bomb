@@ -58,7 +58,7 @@ public final class GameView {
             root.addView(resultCard(activity, engine, listener, canControl));
         }
         if (showHandOff) {
-            Button hand = Ui.button(activity, "تسليم الجهاز", Ui.CARD, Ui.TEXT);
+            Button hand = Ui.button(activity, "خلصت دوري", Ui.CARD, Ui.TEXT);
             hand.setOnClickListener(v -> listener.onHandOff());
             root.addView(hand);
         }
