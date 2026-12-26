@@ -83,7 +83,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getIntExtra("timer", 300));
         engine.setSurprisesEnabled(new Settings(this).surprises());
         manualRoles = getIntent().getIntArrayExtra("manualRoles");
-        saboteurOn = getIntent().getBooleanExtra("saboteur", true);
+        saboteurOn = getIntent().getBooleanExtra("saboteur", new Settings(this).saboteur());
         engine.setPlayerCount(names.size());
         engine.setSaboteurEnabled(saboteurOn);
         offset = random.nextInt(Roles.rolesFor(names.size(), saboteurOn).length);

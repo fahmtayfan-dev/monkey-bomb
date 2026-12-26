@@ -43,6 +43,11 @@ public final class Settings {
     }
 
     /** Surprises (lights out, shake) can be switched off completely. */
+    /** Seventh player is the saboteur when on, the witness when off. */
+    public boolean saboteur() {
+        return prefs.getBoolean("saboteur", true);
+    }
+
     public boolean surprises() {
         return prefs.getBoolean("surprises", true);
     }
