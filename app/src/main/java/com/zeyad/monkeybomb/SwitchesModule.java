@@ -32,18 +32,27 @@ public class SwitchesModule extends Module {
         for (int i = 0; i < COUNT; i++) {
             states[i] = random.nextBoolean();
         }
-        // Easy: flip every switch once. Harder: five or six flips, so one or two repeat.
-        int flips = 4 + Math.min(4, Math.max(0, difficulty / 2));
-        order = new int[flips];
-        int[] base = {0, 1, 2, 3};
-        for (int i = base.length - 1; i > 0; i--) {
-            int j = random.nextInt(i + 1);
-            int tmp = base[i];
-            base[i] = base[j];
-            base[j] = tmp;
+        // The order is not a fixed rule: it comes out of which lamps are lit right now.
+        java.util.List<Integer> seq = new java.util.ArrayList<>();
+        for (int i = 0; i < COUNT; i++) {
+            if (states[i]) {
+                seq.add(i);
+            }
         }
-        for (int i = 0; i < flips; i++) {
-            order[i] = base[i % COUNT];
+        for (int i = 0; i < COUNT; i++) {
+            if (!states[i]) {
+                seq.add(i);
+            }
+        }
+        if (difficulty >= 5) {
+            seq.add(seq.get(0));
+        }
+        if (difficulty >= 7) {
+            seq.add(seq.get(seq.size() - 1));
+        }
+        order = new int[seq.size()];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = seq.get(i);
         }
     }
 
@@ -59,16 +68,11 @@ public class SwitchesModule extends Module {
     @Override
     public ViewSpec muteView() {
         ViewSpec s = spec("الدليل — المفاتيح");
-        s.lines.add("اسأل: أنهي لمبات منوّرة وأنهي مطفيّة؟");
-        StringBuilder orderLine = new StringBuilder("الترتيب المطلوب: ");
-        for (int i = 0; i < order.length; i++) {
-            orderLine.append(order[i] + 1);
-            if (i < order.length - 1) {
-                orderLine.append(" ← ");
-            }
-        }
-        s.lines.add(orderLine.toString());
-        s.lines.add("يعني: قلّب المفتاح ده، وبعدين اللي بعده، بالترتيب. لو المفتاح اتكرر يبقى ترجّعه لحالته الأصلية.");
+        s.lines.add("القاعدة: ابدأ بالمفاتيح اللي لمبتها منوّرة، من ١ لـ٤.");
+        s.lines.add("وبعدهم اللي لمبتها مطفية، من ١ لـ٤.");
+        s.lines.add("اسأل اللي مبيسمعش: أنهي لمبات منوّرة وأنهي مطفية؟ الترتيب بيتحسب من إجابتهم.");
+        s.lines.add("المفتاح اللي اتقلب بيرجع لحالته الأصلية، فلو طلبناه تاني بنقلبه تاني.");
+        s.lines.add("في المراحل الصعبة بيطلب تكرار أول مفتاح، وبعدين آخر مفتاح.");
         return s;
     }
 
