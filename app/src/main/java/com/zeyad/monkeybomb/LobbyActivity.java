@@ -61,7 +61,10 @@ public class LobbyActivity extends Activity {
         if (chosen != null) {
             customModules.addAll(chosen);
         }
-        if ("CAMPAIGN".equals(gameMode)) {
+        int customMinutes = getIntent().getIntExtra("customMinutes", 0);
+        if (customMinutes > 0) {
+            timerMinutes = Math.max(1, Math.min(10, customMinutes));
+        } else if ("CAMPAIGN".equals(gameMode)) {
             timerMinutes = Math.max(1, Math.min(10, Campaign.campaign(stageNumber).timerSeconds / 60));
         }
 

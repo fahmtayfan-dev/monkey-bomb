@@ -59,6 +59,10 @@ public class MainActivity extends Activity {
         campaign.setOnClickListener(v -> startCampaign());
         root.addView(campaign);
 
+        Button custom = Ui.button(this, "لعبة مخصصة", Ui.CARD, Ui.TEXT);
+        custom.setOnClickListener(v -> startCustom());
+        root.addView(custom);
+
         Button host = Ui.button(this, "روم حر", Ui.CARD, Ui.TEXT);
         host.setOnClickListener(v -> startLobby("HOST", "CUSTOM"));
         root.addView(host);
@@ -99,6 +103,16 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, StageSelectActivity.class);
         intent.putExtra("name", name);
         startActivity(intent);
+    }
+
+    private void startCustom() {
+        String name = nameField.getText().toString().trim();
+        if (name.isEmpty()) {
+            nameField.setError("اكتب اسمك الأول");
+            return;
+        }
+        prefs().edit().putString("name", name).apply();
+        startActivity(new Intent(this, CustomSetupActivity.class));
     }
 
     private void startLobby(String mode, String gameMode) {
