@@ -147,6 +147,21 @@ public class GameLogicTest {
         assertTrue(accepted);
     }
 
+    /** The blind view must say how many wires to draw, since it carries no colours. */
+    @Test
+    public void everyModuleTellsTheBlindPlayerHowManyControlsToDraw() {
+        Random random = new Random(21);
+        for (String id : ModuleFactory.ALL) {
+            Module module = ModuleFactory.create(id);
+            module.generate(random, 3);
+            Module.ViewSpec blind = module.blindView();
+            assertTrue(id + " must expose controls for the blind player", blind.controls > 0);
+        }
+        WiresModule wires = new WiresModule();
+        wires.generate(random, 3);
+        assertEquals(wires.deafView().chips.size(), wires.blindView().controls);
+    }
+
     /** 3 to 6 players: one turn each per stage, and all three roles over three stages. */
     @Test
     public void rolesCoverEveryPlayerAndRotate() {

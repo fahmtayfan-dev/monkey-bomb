@@ -188,10 +188,12 @@ public final class ModuleViews {
             this.interactive = interactive;
             this.blind = blind;
             this.handler = handler;
-            int n = spec.chips.size();
+            // The blind player's spec has no colours, only a count, so the wire count
+            // has to come from controls as well. Otherwise the blind screen is empty.
+            int n = Math.max(spec.chips.size(), spec.controls);
             colors = new int[n];
             for (int i = 0; i < n; i++) {
-                colors[i] = spec.chips.get(i).color;
+                colors[i] = i < spec.chips.size() ? spec.chips.get(i).color : 0xFF6E7781;
             }
             cut = new boolean[n];
             if (spec.states != null) {
