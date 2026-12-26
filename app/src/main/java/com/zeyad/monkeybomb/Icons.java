@@ -16,6 +16,8 @@ public final class Icons {
     public static final String ROLE_DEAF = "role_deaf";
     public static final String ROLE_MUTE = "role_mute";
     public static final String ROLE_BLIND = "role_blind";
+    public static final String ROLE_HOUR = "role_hour";
+    public static final String ROLE_SABOT = "role_sabot";
     public static final String MODULE_WIRES = "wires";
     public static final String MODULE_BUTTON = "button";
     public static final String MODULE_SWITCHES = "switches";
@@ -149,6 +151,25 @@ public final class Icons {
                 stroke.setStrokeWidth(r * 0.12f);
                 canvas.drawLine(cx - r * 0.6f, cy + r * 0.45f, cx + r * 0.6f, cy - r * 0.45f, stroke);
                 stroke.setStrokeWidth(r * 0.06f);
+                return;
+            }
+            if (ROLE_HOUR.equals(kind)) {
+                // a clock face with two hands
+                stroke.setColor(Ui.GREEN);
+                canvas.drawCircle(cx, cy, r * 0.55f, stroke);
+                canvas.drawLine(cx, cy, cx, cy - r * 0.35f, stroke);
+                canvas.drawLine(cx, cy, cx + r * 0.28f, cy + r * 0.12f, stroke);
+                return;
+            }
+            if (ROLE_SABOT.equals(kind)) {
+                // a masked face: two eyes over a grin
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(Ui.RED);
+                canvas.drawCircle(cx - r * 0.25f, cy - r * 0.15f, r * 0.12f, paint);
+                canvas.drawCircle(cx + r * 0.25f, cy - r * 0.15f, r * 0.12f, paint);
+                stroke.setColor(Ui.RED);
+                canvas.drawArc(new RectF(cx - r * 0.4f, cy - r * 0.05f, cx + r * 0.4f, cy + r * 0.55f),
+                        20, 140, false, stroke);
                 return;
             }
             // blind: an eye with a slash

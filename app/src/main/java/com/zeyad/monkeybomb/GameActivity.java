@@ -38,6 +38,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     private final List<String> rosterNames = new ArrayList<>();
     private final List<String> rosterRoles = new ArrayList<>();
     private String notice = "";
+    private RoundSecrets clientSecrets;
     private Module.ViewSpec deafSpec;
     private Module.ViewSpec muteSpec;
     private Module.ViewSpec blindSpec;
@@ -82,8 +83,10 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
                 getIntent().getIntExtra("customDifficulty", 2),
                 timerSeconds);
 
+        int phones = 1 + endpoints.size();
+        engine.setPlayerCount(phones);
         if (isHost) {
-            engine.setRoleOffset(random.nextInt(Roles.ALL.length));
+            engine.setRoleOffset(random.nextInt(Roles.rolesFor(phones, true).length));
             engine.setListener(this);
             engine.start();
             sendStartToEveryone();
@@ -189,6 +192,9 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             roleMsg.put(Protocol.K_SECONDS, engine.secondsLeft());
             roleMsg.put(Protocol.K_STRIKES_MAX, engine.maxStrikes());
             roleMsg.put(Protocol.K_PLAYERS, rolesJson());
+            RoundSecrets round = engine.secrets();
+            roleMsg.put(Protocol.K_PARITY, round.number());
+            roleMsg.put(Protocol.K_CODE, round.code());
             mgr.send(endpointId, roleMsg.toString());
 
             Module module = engine.activeModule();
@@ -314,6 +320,10 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
                     }
                 } else if (Protocol.ROLE.equals(type)) {
                     myRole = msg.optString(Protocol.K_ROLE, myRole);
+                    if (msg.has(Protocol.K_CODE)) {
+                        clientSecrets = RoundSecrets.of(msg.optInt(Protocol.K_PARITY, 5),
+                                msg.optString(Protocol.K_CODE, "000"));
+                    }
                     int incomingStage = msg.optInt(Protocol.K_STAGE, engine.stage());
                     if (incomingStage != rolesStageSeen) {
                         rolesStageSeen = incomingStage;
@@ -503,18 +513,24 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             if (Roles.seesColors(role)) {
                 return module.deafView();
             }
-            if (Roles.hasTalkButton(role)) {
+            if (Roles.seesManual(role)) {
                 return module.muteView();
             }
-            return module.blindView();
+            if (Roles.canTouch(role)) {
+                return module.blindView();
+            }
+            return null;
         }
         if (Roles.seesColors(role)) {
             return deafSpec;
         }
-        if (Roles.hasTalkButton(role)) {
+        if (Roles.seesManual(role)) {
             return muteSpec;
         }
-        return blindSpec;
+        if (Roles.canTouch(role)) {
+            return blindSpec;
+        }
+        return null;
     }
 
     private void render() {
@@ -522,7 +538,8 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             setContentView(rolesScreen());
             return;
         }
-        root = GameView.build(this, engine, role(), spec(), isHost, notice, playerName, names, false, isHost, this);
+        root = GameView.build(this, engine, role(), spec(), isHost, notice, playerName, names, false, isHost, this,
+                isHost ? null : clientSecrets);
         setContentView(root);
     }
 

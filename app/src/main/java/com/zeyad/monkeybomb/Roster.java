@@ -10,11 +10,11 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The saved group: 3 to 6 players with stable ids, kept between sessions. */
+/** The saved group: 3 to 7 players with stable ids, kept between sessions. */
 public final class Roster {
 
     public static final int MIN_PLAYERS = 3;
-    public static final int MAX_PLAYERS = 6;
+    public static final int MAX_PLAYERS = 7;
 
     private static final String FILE = "monkeybomb_roster";
     private static final String KEY = "players";

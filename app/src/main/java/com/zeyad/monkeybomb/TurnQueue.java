@@ -5,8 +5,8 @@ import java.util.List;
 
 /**
  * Whose turn it is in Pass & Play. Plain Java so the whole turn machine can be
- * tested without a phone: the info phase always comes first, the blind team
- * keeps executing, and the queue can never end up empty.
+ * tested without a phone: the information turns come first, the blind player keeps
+ * executing, and the queue can never end up empty.
  */
 public final class TurnQueue {
 
@@ -24,25 +24,33 @@ public final class TurnQueue {
     private int index;
 
     public void build(int playerCount, int stage, int offset, int[] manualRoles) {
-        build(playerCount, stage, offset, manualRoles, 0);
+        build(playerCount, stage, offset, manualRoles, 0, false);
+    }
+
+    public void build(int playerCount, int stage, int offset, int[] manualRoles, int blindRotation) {
+        build(playerCount, stage, offset, manualRoles, blindRotation, false);
     }
 
     /**
      * @param blindRotation which member of the blind team starts executing, so a
      *                      stage with several blind players spreads the modules
      *                      between them instead of always the first one.
+     * @param saboteur      true when the seventh player is the saboteur instead of
+     *                      the witness.
      */
-    public void build(int playerCount, int stage, int offset, int[] manualRoles, int blindRotation) {
+    public void build(int playerCount, int stage, int offset, int[] manualRoles,
+                      int blindRotation, boolean saboteur) {
         turns.clear();
-        java.util.List<Turn> blind = new ArrayList<>();
-        for (String role : Roles.ALL) {
+        List<Turn> blind = new ArrayList<>();
+        for (String role : Roles.rolesFor(playerCount, saboteur)) {
             for (int i = 0; i < playerCount; i++) {
-                if (role.equals(roleOf(i, stage, offset, manualRoles))) {
-                    if (Roles.BLIND.equals(role)) {
-                        blind.add(new Turn(i, role));
-                    } else {
-                        turns.add(new Turn(i, role));
-                    }
+                if (!role.equals(roleOf(i, stage, offset, manualRoles, playerCount, saboteur))) {
+                    continue;
+                }
+                if (Roles.BLIND.equals(role)) {
+                    blind.add(new Turn(i, role));
+                } else {
+                    turns.add(new Turn(i, role));
                 }
             }
         }
@@ -54,19 +62,26 @@ public final class TurnQueue {
         }
         if (turns.isEmpty()) {
             // Never stall: worst case every player takes one turn in roster order.
+            String[] list = Roles.rolesFor(playerCount, saboteur);
             for (int i = 0; i < playerCount; i++) {
-                turns.add(new Turn(i, Roles.ALL[i % Roles.ALL.length]));
+                turns.add(new Turn(i, list[i % list.length]));
             }
         }
         index = 0;
     }
 
-    public static String roleOf(int playerIndex, int stage, int offset, int[] manualRoles) {
-        if (manualRoles != null && playerIndex < manualRoles.length) {
+    public static String roleOf(int playerIndex, int stage, int offset, int[] manualRoles,
+                                int players, boolean saboteur) {
+        // A hand written role table only exists for the three-player game.
+        if (manualRoles != null && players <= 3 && playerIndex < manualRoles.length) {
             int position = Math.floorMod(manualRoles[playerIndex] + (stage - 1), Roles.ALL.length);
             return Roles.ALL[position];
         }
-        return RoleTeams.roleOf(playerIndex, stage, offset);
+        return RoleTeams.roleOf(players, playerIndex, stage, offset, saboteur);
+    }
+
+    public static String roleOf(int playerIndex, int stage, int offset, int[] manualRoles) {
+        return roleOf(playerIndex, stage, offset, manualRoles, 3, false);
     }
 
     public boolean isEmpty() {

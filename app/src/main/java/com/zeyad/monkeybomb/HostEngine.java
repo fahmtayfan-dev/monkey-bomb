@@ -51,6 +51,9 @@ public class HostEngine {
 
     private int stage = 1;
     private int roleOffset;
+    private int playerCount = 3;
+    private boolean saboteur = true;
+    private int bonusSeconds;
     private StagePlan plan;
     private List<Module> modules = new ArrayList<>();
     private int active;
@@ -82,6 +85,39 @@ public class HostEngine {
         this.customStrikes = Math.max(1, Math.min(5, customStrikes));
         this.customDifficulty = Math.max(1, Math.min(5, customDifficulty));
         this.timerOverride = Math.max(60, timerSeconds);
+    }
+
+    /** How many people are playing this stage: 3 to 7. Drives the role table. */
+    public void setPlayerCount(int count) {
+        this.playerCount = Math.max(Roles.MIN_PLAYERS, Math.min(Roles.MAX_PLAYERS, count));
+    }
+
+    public int playerCount() {
+        return playerCount;
+    }
+
+    /** Seventh player is the saboteur when this is on, the witness when it is off. */
+    public void setSaboteurEnabled(boolean enabled) {
+        this.saboteur = enabled;
+    }
+
+    public boolean saboteurEnabled() {
+        return saboteur;
+    }
+
+    /** The electrician's number and the keyholder's code for this round. */
+    public RoundSecrets secrets() {
+        return RoundSecrets.fromSeed(seed == 0 ? 1 : seed);
+    }
+
+    /** Extra time on the clock: one more player means thirty more seconds. */
+    public void addSeconds(int seconds) {
+        if (seconds <= 0) {
+            return;
+        }
+        secondsLeft += seconds;
+        bonusSeconds += seconds;
+        notifyChanged();
     }
 
     public void setRoleOffset(int offset) {
@@ -133,6 +169,7 @@ public class HostEngine {
         maxStrikes = plan.maxStrikes;
         difficulty = plan.difficulty;
         strikes = 0;
+        bonusSeconds = 0;
         secondsLeft = timerOverride;
         status = Protocol.STATUS_PLAYING;
         modules = ModuleFactory.createAll(plan.modules);
@@ -188,7 +225,7 @@ public class HostEngine {
     }
 
     public String roleOfSeat(int seat) {
-        return Roles.forSeat(seat, stage, roleOffset);
+        return Roles.forSeat(playerCount, seat, stage, roleOffset, saboteur);
     }
 
     public Module activeModule() {
@@ -380,7 +417,7 @@ public class HostEngine {
     }
 
     public int totalSeconds() {
-        return Math.max(1, timerOverride);
+        return Math.max(1, timerOverride + bonusSeconds);
     }
 
     public int strikes() {

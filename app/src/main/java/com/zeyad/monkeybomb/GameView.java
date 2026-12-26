@@ -46,9 +46,24 @@ public final class GameView {
                                      Module.ViewSpec spec, boolean isHost, String notice,
                                      String playerName, List<String> names,
                                      boolean showHandOff, boolean canControl, ActionListener listener) {
+        return build(activity, engine, role, spec, isHost, notice, playerName, names,
+                showHandOff, canControl, listener, null);
+    }
+
+    /**
+     * @param secrets the host's round secrets, so a client phone shows the same number
+     *                and code as the host instead of its own.
+     */
+    public static LinearLayout build(Activity activity, HostEngine engine, String role,
+                                     Module.ViewSpec spec, boolean isHost, String notice,
+                                     String playerName, List<String> names,
+                                     boolean showHandOff, boolean canControl, ActionListener listener,
+                                     RoundSecrets secrets) {
         LinearLayout root = Ui.screen(activity);
         root.addView(topBar(activity, engine));
-        root.addView(clockBlock(activity, engine));
+        if (Roles.seesTimer(role, engine.playerCount())) {
+            root.addView(clockBlock(activity, engine));
+        }
 
         if (!engine.playing()) {
             root.addView(resultCard(activity, engine, listener, canControl, names));
@@ -61,7 +76,7 @@ public final class GameView {
         boolean showsTools = Roles.seesColors(role) || Roles.canTouch(role);
 
         // The bomb keeps the middle of the screen and never scrolls away.
-        if (showsTools) {
+        if (showsTools && spec != null) {
             root.addView(moduleCard(activity, engine, spec));
             View tools = ModuleViews.create(activity, moduleId, spec,
                     Roles.canTouch(role), Roles.canTouch(role), handler(listener));
@@ -83,7 +98,7 @@ public final class GameView {
         if (isHost) {
             body.addView(judgeCard(activity, engine, playerName, names));
         }
-        body.addView(roleCard(activity, engine, role, spec));
+        body.addView(roleCard(activity, engine, role, spec, secrets));
 
         if (notice != null && !notice.isEmpty()) {
             TextView n = Ui.muted(activity, notice);
@@ -237,7 +252,7 @@ public final class GameView {
     }
 
     private static LinearLayout roleCard(Activity activity, HostEngine engine, String role,
-                                         Module.ViewSpec spec) {
+                                         Module.ViewSpec spec, RoundSecrets secrets) {
         LinearLayout card = Ui.card(activity);
         if (role == null || role.isEmpty()) {
             card.addView(Ui.body(activity, "بنجهز دورك…"));
@@ -260,6 +275,9 @@ public final class GameView {
         if (Roles.canTouch(role) && engine.activeModule() != null) {
             card.addView(Ui.muted(activity, blindTaskFor(engine.activeModule().id())));
         }
+        if (Roles.canTouch(role) && !Roles.seesStrikes(role, engine.playerCount())) {
+            card.addView(Ui.muted(activity, "الغلطات والوقت عند الساعاتي — اسأله."));
+        }
 
         if (engine.challenge() != null && !engine.challenge().isEmpty()
                 && Challenge.roleOf(engine.challenge()).equals(role)) {
@@ -271,7 +289,12 @@ public final class GameView {
             card.addView(Ui.muted(activity, "بنجهز الموديول…"));
             return card;
         }
-        if (Roles.hasTalkButton(role) && !Roles.canTouch(role)) {
+        RoundSecrets round = secrets != null ? secrets : engine.secrets();
+        for (String line : RoleInfo.lines(role, engine.playerCount(), engine.secondsLeft(),
+                engine.strikes(), engine.maxStrikes(), round, engine.lastStrikeReason())) {
+            card.addView(Ui.rules(activity, line));
+        }
+        if (Roles.seesManual(role)) {
             if (engine.infoHidden()) {
                 card.addView(Ui.muted(activity, "المعلومات اتخفت مؤقتاً…"));
             } else {
@@ -307,8 +330,14 @@ public final class GameView {
         if (Roles.DEAF.equals(role)) {
             return Icons.ROLE_DEAF;
         }
-        if (Roles.MUTE.equals(role)) {
+        if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Icons.ROLE_MUTE;
+        }
+        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+            return Icons.ROLE_HOUR;
+        }
+        if (Roles.SABOT.equals(role)) {
+            return Icons.ROLE_SABOT;
         }
         return Icons.ROLE_BLIND;
     }

@@ -53,6 +53,10 @@ public final class Protocol {
     public static final String K_MS = "ms";
     public static final String K_MSG = "msg";
     public static final String K_TIMER = "timer";
+    /** the electrician's number */
+    public static final String K_PARITY = "parity";
+    /** the keyholder's lock code */
+    public static final String K_CODE = "code";
 
     public static final String STATUS_PLAYING = "PLAYING";
     public static final String STATUS_DEFUSED = "DEFUSED";
