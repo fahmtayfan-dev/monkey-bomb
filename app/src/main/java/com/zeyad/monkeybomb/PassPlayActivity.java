@@ -34,6 +34,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private int[] manualRoles;
     private final TurnQueue turns = new TurnQueue();
     private boolean covering = true;
+    private boolean showRoles = true;
     private String notice = "";
     private int lastActive = -1;
     private int actionsThisStage;
@@ -88,6 +89,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void buildTurns() {
         turns.build(names.size(), engine.stage(), offset, manualRoles);
         covering = true;
+        showRoles = true;
         Diag.log("turns built players=" + names.size() + " stage=" + engine.stage()
                 + " offset=" + offset + " manual=" + (manualRoles != null)
                 + " size=" + turns.size() + " index=" + turns.index());
@@ -299,6 +301,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     }
 
     private void renderInternal() {
+        if (showRoles && engine.playing()) {
+            setContentView(rolesScreen());
+            return;
+        }
         Diag.log("render cover=" + covering + " playing=" + engine.playing()
                 + " turn=" + turns.index() + "/" + turns.size() + " role=" + currentRole());
         if (!engine.playing()) {
@@ -331,6 +337,44 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             root.addView(skip);
         }
         setContentView(root);
+    }
+
+    /** Who plays which role this stage. Never any puzzle information. */
+    private View rolesScreen() {
+        LinearLayout root = Ui.screen(this);
+        root.addView(Ui.title(this, "أدوار المرحلة " + engine.stage()));
+        LinearLayout inner = Ui.scrollBody(this, root);
+        inner.addView(Ui.muted(this, "دي أدوار الجولة. اقراها بصوت عالي مرة واحدة، وبعدها كل واحد ياخد الموبايل في دوره."));
+
+        for (int i = 0; i < names.size(); i++) {
+            String role = roleOfPlayer(i);
+            LinearLayout card = Ui.card(this);
+            card.setBackground(Ui.cardBackground(this, Ui.CARD,
+                    Roles.DEAF.equals(role) ? Ui.BLUE : (Roles.MUTE.equals(role) ? Ui.YELLOW : Ui.MUTED)));
+            LinearLayout row = Ui.row(this);
+            row.addView(Icons.glyph(this, Roles.DEAF.equals(role) ? Icons.ROLE_DEAF
+                    : (Roles.MUTE.equals(role) ? Icons.ROLE_MUTE : Icons.ROLE_BLIND), 34));
+            LinearLayout text = new LinearLayout(this);
+            text.setOrientation(LinearLayout.VERTICAL);
+            text.setPadding(Ui.dp(this, 10), 0, 0, 0);
+            TextView name = Ui.body(this, names.get(i));
+            name.setTextSize(17);
+            text.addView(name);
+            text.addView(Ui.muted(this, Roles.title(role)));
+            row.addView(text);
+            card.addView(row);
+            inner.addView(card);
+        }
+
+        Button start = Ui.primary(this, "يلا نبدأ");
+        start.setOnClickListener(v -> {
+            showRoles = false;
+            covering = true;
+            render();
+        });
+        root.addView(start);
+        setContentView(root);
+        return root;
     }
 
     /** Always shows whose turn it is and where they sit in the order. */

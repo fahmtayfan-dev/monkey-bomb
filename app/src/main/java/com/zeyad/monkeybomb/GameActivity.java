@@ -32,6 +32,10 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     private final Random random = new Random();
 
     private String myRole = "";
+    private boolean showRoles = true;
+    private int rolesStageSeen = -1;
+    private final List<String> rosterNames = new ArrayList<>();
+    private final List<String> rosterRoles = new ArrayList<>();
     private String notice = "";
     private Module.ViewSpec deafSpec;
     private Module.ViewSpec muteSpec;
@@ -180,6 +184,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             roleMsg.put(Protocol.K_TIMER, timerSeconds);
             roleMsg.put(Protocol.K_SECONDS, engine.secondsLeft());
             roleMsg.put(Protocol.K_STRIKES_MAX, engine.maxStrikes());
+            roleMsg.put(Protocol.K_PLAYERS, rolesJson());
             mgr.send(endpointId, roleMsg.toString());
 
             Module module = engine.activeModule();
@@ -236,6 +241,25 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
         }
     }
 
+    /** The whole table: who plays which role this stage. No puzzle information. */
+    private org.json.JSONArray rolesJson() {
+        org.json.JSONArray array = new org.json.JSONArray();
+        try {
+            org.json.JSONObject host = new org.json.JSONObject();
+            host.put(Protocol.K_NAME, playerName);
+            host.put(Protocol.K_ROLE, engine.roleOfSeat(0));
+            array.put(host);
+            for (int i = 0; i < names.size(); i++) {
+                org.json.JSONObject row = new org.json.JSONObject();
+                row.put(Protocol.K_NAME, names.get(i));
+                row.put(Protocol.K_ROLE, engine.roleOfSeat(i + 1));
+                array.put(row);
+            }
+        } catch (JSONException ignored) {
+        }
+        return array;
+    }
+
     private void sendReady() {
         try {
             JSONObject ready = new JSONObject();
@@ -279,6 +303,24 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
                     }
                 } else if (Protocol.ROLE.equals(type)) {
                     myRole = msg.optString(Protocol.K_ROLE, myRole);
+                    int incomingStage = msg.optInt(Protocol.K_STAGE, engine.stage());
+                    if (incomingStage != rolesStageSeen) {
+                        rolesStageSeen = incomingStage;
+                        showRoles = true;
+                    }
+                    org.json.JSONArray roster = msg.optJSONArray(Protocol.K_PLAYERS);
+                    if (roster != null) {
+                        rosterNames.clear();
+                        rosterRoles.clear();
+                        for (int i = 0; i < roster.length(); i++) {
+                            org.json.JSONObject row = roster.optJSONObject(i);
+                            if (row == null) {
+                                continue;
+                            }
+                            rosterNames.add(row.optString(Protocol.K_NAME, "لاعب"));
+                            rosterRoles.add(row.optString(Protocol.K_ROLE, Roles.DEAF));
+                        }
+                    }
                     engine.applyRemoteState(msg.optInt(Protocol.K_STAGE, engine.stage()),
                             msg.optInt(Protocol.K_SECONDS, engine.secondsLeft()),
                             engine.strikes(),
@@ -446,8 +488,45 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     }
 
     private void render() {
+        if (showRoles && engine.playing()) {
+            setContentView(rolesScreen());
+            return;
+        }
         root = GameView.build(this, engine, role(), spec(), isHost, notice, playerName, names, false, isHost, this);
         setContentView(root);
+    }
+
+    private View rolesScreen() {
+        LinearLayout root = Ui.screen(this);
+        root.addView(Ui.title(this, "أدوار المرحلة " + engine.stage()));
+        LinearLayout inner = Ui.scrollBody(this, root);
+        inner.addView(Ui.muted(this, "اقروا الأدوار مرة واحدة قبل ما تبدأ الجولة."));
+        for (int i = 0; i < rosterNames.size(); i++) {
+            String role = rosterRoles.get(i);
+            LinearLayout card = Ui.card(this);
+            card.setBackground(Ui.cardBackground(this, Ui.CARD,
+                    Roles.DEAF.equals(role) ? Ui.BLUE : (Roles.MUTE.equals(role) ? Ui.YELLOW : Ui.MUTED)));
+            LinearLayout row = Ui.row(this);
+            row.addView(Icons.glyph(this, Roles.DEAF.equals(role) ? Icons.ROLE_DEAF
+                    : (Roles.MUTE.equals(role) ? Icons.ROLE_MUTE : Icons.ROLE_BLIND), 32));
+            LinearLayout text = new LinearLayout(this);
+            text.setOrientation(LinearLayout.VERTICAL);
+            text.setPadding(Ui.dp(this, 10), 0, 0, 0);
+            TextView name = Ui.body(this, rosterNames.get(i));
+            name.setTextSize(16);
+            text.addView(name);
+            text.addView(Ui.muted(this, Roles.title(role)));
+            row.addView(text);
+            card.addView(row);
+            inner.addView(card);
+        }
+        Button start = Ui.primary(this, "تمام، يلا نبدأ");
+        start.setOnClickListener(v -> {
+            showRoles = false;
+            render();
+        });
+        root.addView(start);
+        return root;
     }
 
     private void renderClock() {
