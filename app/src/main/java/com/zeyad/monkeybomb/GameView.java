@@ -50,21 +50,40 @@ public final class GameView {
         root.addView(topBar(activity, engine));
         root.addView(clockBlock(activity, engine));
 
-        LinearLayout body = Ui.scrollBody(activity, root);
+        if (!engine.playing()) {
+            root.addView(resultCard(activity, engine, listener, canControl, names));
+            fadeIn(activity, root);
+            return root;
+        }
 
+        Module module = engine.activeModule();
+        String moduleId = module == null ? Module.ID_WIRES : module.id();
+        boolean showsTools = Roles.seesColors(role) || Roles.canTouch(role);
+
+        // The bomb keeps the middle of the screen and never scrolls away.
+        if (showsTools) {
+            root.addView(moduleCard(activity, engine));
+            View tools = ModuleViews.create(activity, moduleId, spec,
+                    Roles.canTouch(role), Roles.canTouch(role), handler(listener));
+            View panel = ModuleViews.panel(activity, tools);
+            root.addView(panel);
+            if (Roles.canTouch(role)) {
+                int result = engine.lastResult();
+                if (result != Module.IGNORED) {
+                    ModuleViews.flash(tools, result == Module.CORRECT);
+                    if (result == Module.WRONG && !new Settings(activity).reduceMotion()) {
+                        tools.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT);
+                    }
+                }
+            }
+            fadeIn(activity, panel);
+        }
+
+        LinearLayout body = Ui.scrollBody(activity, root);
         if (isHost) {
             body.addView(judgeCard(activity, engine, playerName, names));
         }
-
-        if (!engine.playing()) {
-            body.addView(resultCard(activity, engine, listener, canControl, names));
-            fadeIn(activity, body);
-        } else {
-            View module = moduleCard(activity, engine, spec);
-            body.addView(module);
-            body.addView(roleCard(activity, engine, role, spec, listener));
-            fadeIn(activity, module);
-        }
+        body.addView(roleCard(activity, engine, role, spec));
 
         if (notice != null && !notice.isEmpty()) {
             TextView n = Ui.muted(activity, notice);
@@ -72,7 +91,7 @@ public final class GameView {
             root.addView(n);
         }
 
-        if (showHandOff && engine.playing()) {
+        if (showHandOff) {
             String label = Roles.DEAF.equals(role) ? "خلصت كلامي"
                     : (Roles.MUTE.equals(role) ? "فهمت" : "خلصت دوري");
             Button hand = Ui.primary(activity, label);
@@ -80,15 +99,50 @@ public final class GameView {
             root.addView(hand);
         }
 
-        if (Roles.hasTalkButton(role) && engine.playing()) {
+        LinearLayout bottom = Ui.row(activity);
+        Button help = Ui.small(activity, "؟", Ui.CARD2, Ui.YELLOW);
+        help.setOnClickListener(v -> showHelp(activity, engine, role));
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Ui.dp(activity, 64), Ui.dp(activity, 46));
+        hlp.topMargin = Ui.dp(activity, 8);
+        help.setLayoutParams(hlp);
+        bottom.addView(help);
+
+        if (Roles.hasTalkButton(role)) {
             // From stage 10 talking is forbidden, so the button stays: pressing it is how a
             // violation gets counted. It is never hidden, or nothing could be recorded.
-            Button talk = Ui.small(activity, engine.deafSilenced() ? "حد اتكلم (ممنوع من المرحلة ١٠)"
-                    : "حد اتكلم", Ui.CARD2, Ui.RED);
+            Button talk = Ui.small(activity, engine.deafSilenced() ? "حد اتكلم (ممنوع)" : "حد اتكلم",
+                    Ui.CARD2, Ui.RED);
             talk.setOnClickListener(v -> listener.onTalk());
-            root.addView(talk);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, Ui.dp(activity, 46), 1f);
+            tlp.topMargin = Ui.dp(activity, 8);
+            tlp.rightMargin = Ui.dp(activity, 8);
+            talk.setLayoutParams(tlp);
+            bottom.addView(talk);
         }
+        root.addView(bottom);
         return root;
+    }
+
+    /** The "?" button: what this role does in this module, in one short card. */
+    private static void showHelp(Activity activity, HostEngine engine, String role) {
+        Module module = engine.activeModule();
+        StringBuilder text = new StringBuilder();
+        text.append(Roles.job(role)).append("\n\n");
+        if (module != null) {
+            text.append("الموديول: ").append(module.title()).append("\n");
+            if (Roles.canTouch(role)) {
+                text.append(blindTaskFor(module.id()));
+            } else if (Roles.seesColors(role)) {
+                text.append("اوصف اللي شايفه للفريق، ومتلمسش حاجة.");
+            } else {
+                text.append("اقرا الدليل ووصّل الحل بالإشارة.");
+            }
+        }
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle("دورك إيه دلوقتي؟")
+                .setMessage(text.toString())
+                .setPositiveButton("تمام", null)
+                .show();
     }
 
     // ------------------------------------------------------------ top bar and clock
@@ -117,7 +171,7 @@ public final class GameView {
         ClockView clock = new ClockView(activity);
         clock.setId(R.id.game_clock);
         clock.set(engine.secondsLeft(), engine.totalSeconds(), engine.playing());
-        box.addView(clock, new LinearLayout.LayoutParams(Ui.dp(activity, 156), Ui.dp(activity, 156)));
+        box.addView(clock, new LinearLayout.LayoutParams(Ui.dp(activity, 124), Ui.dp(activity, 124)));
 
         TextView under = Ui.muted(activity, engine.playing()
                 ? (engine.secondsLeft() <= 30 ? "آخر فرصة — استعجلوا" : "الوقت الباقي")
@@ -183,7 +237,7 @@ public final class GameView {
     }
 
     private static LinearLayout roleCard(Activity activity, HostEngine engine, String role,
-                                         Module.ViewSpec spec, ActionListener listener) {
+                                         Module.ViewSpec spec) {
         LinearLayout card = Ui.card(activity);
         if (role == null || role.isEmpty()) {
             card.addView(Ui.body(activity, "بنجهز دورك…"));
@@ -193,18 +247,16 @@ public final class GameView {
         card.setBackground(Ui.cardBackground(activity, Ui.CARD, accent));
 
         LinearLayout head = Ui.row(activity);
-        head.addView(Icons.glyph(activity, roleGlyph(role), 36));
+        head.addView(Icons.glyph(activity, roleGlyph(role), 34));
         TextView name = Ui.body(activity, Roles.title(role));
-        name.setTextSize(19);
+        name.setTextSize(18);
         name.setTextColor(accent);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         name.setPadding(Ui.dp(activity, 10), 0, 0, 0);
         head.addView(name);
         card.addView(head);
 
-        TextView job = Ui.rules(activity, Roles.job(role));
-        job.setTextColor(Ui.TEXT);
-        card.addView(job);
+        card.addView(Ui.rules(activity, Roles.job(role)));
         if (Roles.canTouch(role) && engine.activeModule() != null) {
             card.addView(Ui.muted(activity, blindTaskFor(engine.activeModule().id())));
         }
@@ -219,90 +271,22 @@ public final class GameView {
             card.addView(Ui.muted(activity, "بنجهز الموديول…"));
             return card;
         }
-
-        Module module = engine.activeModule();
-        String moduleId = module == null ? Module.ID_WIRES : module.id();
-
-        if (Roles.seesColors(role)) {
-            // the deaf player sees the bomb itself, but never touches it
-            card.addView(ModuleViews.panel(activity,
-                    ModuleViews.create(activity, moduleId, spec, false, false, noop())));
-            if (!spec.lines.isEmpty()) {
-                for (String line : spec.lines) {
-                    card.addView(Ui.rules(activity, line));
+        if (Roles.hasTalkButton(role) && !Roles.canTouch(role)) {
+            if (engine.infoHidden()) {
+                card.addView(Ui.muted(activity, "المعلومات اتخفت مؤقتاً…"));
+            } else {
+                int limit = spec.lines.size();
+                if (Challenge.MUTE_ONE_RULE.equals(engine.challenge())) {
+                    limit = Math.min(1, limit);
                 }
-            }
-        } else if (Roles.canTouch(role)) {
-            // the blind player only gets grey controls, no colours and no words
-            View controls = ModuleViews.create(activity, moduleId, spec, true, true, handler(listener));
-            card.addView(ModuleViews.panel(activity, controls));
-            int result = engine.lastResult();
-            if (result != Module.IGNORED) {
-                ModuleViews.flash(controls, result == Module.CORRECT);
-                if (result == Module.WRONG && !new Settings(activity).reduceMotion()) {
-                    controls.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT);
+                for (int i = 0; i < limit; i++) {
+                    card.addView(Ui.rules(activity, spec.lines.get(i)));
                 }
-            }
-        } else {
-            int limit = spec.lines.size();
-            if (Challenge.MUTE_ONE_RULE.equals(engine.challenge())) {
-                limit = Math.min(1, limit);
-            }
-            for (int i = 0; i < limit; i++) {
-                card.addView(Ui.rules(activity, spec.lines.get(i)));
-            }
-            if (!spec.chips.isEmpty()) {
-                card.addView(chipsRow(activity, spec, engine.reverseView()));
             }
         }
         return card;
     }
 
-    /** A short fade so a new module or a result does not just appear. */
-    private static void fadeIn(Activity activity, View view) {
-        if (new Settings(activity).reduceMotion()) {
-            return;
-        }
-        view.setAlpha(0f);
-        view.animate().alpha(1f).setDuration(220).start();
-    }
-
-    private static ModuleViews.Handler noop() {
-        return new ModuleViews.Handler() {
-            @Override
-            public void onTap(int index) {
-            }
-
-            @Override
-            public void onHold(long durationMs) {
-            }
-
-            @Override
-            public void onToggle(int index, boolean value) {
-            }
-        };
-    }
-
-    private static ModuleViews.Handler handler(final ActionListener listener) {
-        return new ModuleViews.Handler() {
-            @Override
-            public void onTap(int index) {
-                listener.onTap(index);
-            }
-
-            @Override
-            public void onHold(long durationMs) {
-                listener.onHold(durationMs);
-            }
-
-            @Override
-            public void onToggle(int index, boolean value) {
-                listener.onToggle(index, value);
-            }
-        };
-    }
-
-    /** What the blind player is about to do, per module. */
     private static String blindTaskFor(String moduleId) {
         if (Module.ID_WIRES.equals(moduleId)) {
             return "قص السلك اللي الفريق يقولك عليه.";
@@ -489,6 +473,11 @@ public final class GameView {
         art.setGravity(Gravity.CENTER);
         art.addView(Icons.glyph(activity, won ? Icons.BOMB : Icons.EXPLODED, 130));
         card.addView(art);
+        if (!new Settings(activity).reduceMotion()) {
+            art.setScaleX(0.7f);
+            art.setScaleY(0.7f);
+            art.animate().scaleX(1f).scaleY(1f).setDuration(380).start();
+        }
 
         TextView head = new TextView(activity);
         head.setText(won ? "نجحتوا! القنبلة اتفكّت" : "انفجرت! المرة الجاية هتظبط");
@@ -510,6 +499,11 @@ public final class GameView {
         reason.setGravity(Gravity.CENTER);
         reason.setTextColor(Ui.MUTED);
         card.addView(reason);
+        if (!won && engine.lastStrikeReason() != null && !engine.lastStrikeReason().isEmpty()) {
+            TextView last = Ui.muted(activity, "آخر غلطة: " + engine.lastStrikeReason());
+            last.setGravity(Gravity.CENTER);
+            card.addView(last);
+        }
 
         LinearLayout numbers = Ui.row(activity);
         numbers.addView(stat(activity, String.valueOf(engine.stage()), "المرحلة"));

@@ -182,6 +182,9 @@ public final class ModuleViews {
         private final Handler handler;
         private int selected = -1;
         private long touchedAt;
+        private final boolean[] wasCut;
+        private int sparkIndex = -1;
+        private long sparkAt;
 
         Wires(Context c, Module.ViewSpec spec, boolean interactive, boolean blind, Handler handler) {
             super(c);
@@ -196,6 +199,7 @@ public final class ModuleViews {
                 colors[i] = i < spec.chips.size() ? spec.chips.get(i).color : 0xFF6E7781;
             }
             cut = new boolean[n];
+            wasCut = new boolean[n];
             if (spec.states != null) {
                 for (int i = 0; i < n && i < spec.states.length; i++) {
                     cut[i] = spec.states[i];
@@ -229,6 +233,12 @@ public final class ModuleViews {
                         right + 10, y + thickness * 0.8f), 4, 4, metal);
 
                 Paint wire = stroke(color, thickness);
+                if (cut[i] && !wasCut[i]) {
+                    wasCut[i] = true;
+                    sparkIndex = i;
+                    sparkAt = System.currentTimeMillis();
+                    postInvalidateOnAnimation();
+                }
                 if (cut[i]) {
                     float mid = (left + right) / 2f;
                     canvas.drawLine(left, y, mid - 16, y - 4, wire);
@@ -249,6 +259,15 @@ public final class ModuleViews {
                     canvas.drawRoundRect(new RectF(left - 14, y - thickness * 1.4f,
                             right + 14, y + thickness * 1.4f), 12, 12, ring);
                 }
+            }
+            long sinceSpark = System.currentTimeMillis() - sparkAt;
+            if (sparkIndex >= 0 && sinceSpark < 450) {
+                float y = yFor(sparkIndex);
+                float mid = getWidth() / 2f;
+                Paint spark = fill(Ui.YELLOW);
+                spark.setAlpha((int) (255 * (1 - sinceSpark / 450f)));
+                canvas.drawCircle(mid, y, thickness * 0.9f, spark);
+                postInvalidateOnAnimation();
             }
             drawFeedback(canvas, getWidth(), getHeight(), System.currentTimeMillis() - touchedAt, lastSuccess);
         }
@@ -477,6 +496,9 @@ public final class ModuleViews {
         private final Handler handler;
         private int selected = -1;
         private long touchedAt;
+        private final boolean[] wasCut;
+        private int sparkIndex = -1;
+        private long sparkAt;
         private boolean lastSuccess = true;
 
         Symbols(Context c, Module.ViewSpec spec, boolean interactive, boolean blind, Handler handler) {

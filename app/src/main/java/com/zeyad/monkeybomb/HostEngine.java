@@ -63,6 +63,7 @@ public class HostEngine {
     private String challenge = "";
     private long lastActionAt;
     private int lastResult = Module.IGNORED;
+    private String lastStrikeReason = "";
     private long lastResultAt;
 
     public void setListener(Listener listener) {
@@ -238,6 +239,8 @@ public class HostEngine {
             return;
         }
         strikes++;
+        lastStrikeReason = reason;
+        Diag.log("strike " + strikes + "/" + maxStrikes + " reason=" + reason);
         if (strikes >= maxStrikes) {
             finish(Protocol.STATUS_EXPLODED, "٣ غلطات — انفجرت");
             return;
@@ -393,6 +396,10 @@ public class HostEngine {
     }
 
     /** CORRECT or WRONG for the action judged a moment ago, so the module can flash. */
+    public String lastStrikeReason() {
+        return lastStrikeReason;
+    }
+
     public int lastResult() {
         return System.currentTimeMillis() - lastResultAt < 900 ? lastResult : Module.IGNORED;
     }
