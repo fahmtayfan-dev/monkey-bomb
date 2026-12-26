@@ -109,8 +109,32 @@ public class GameLogicTest {
         Random random = new Random(3);
         SwitchesModule module = new SwitchesModule();
         module.generate(random, 2);
-        int[] order = orderFromManual(module.muteView());
-        boolean[] states = module.blindView().states;
+        // The manual gives the rule (lit lamps first, then the dark ones), so the order
+        // is worked out from the lamps the deaf player reads out.
+        boolean[] lamps = new boolean[4];
+        for (String line : module.deafView().lines) {
+            int at = line.indexOf("المفتاح ") + 8;
+            if (at > 7 && at < line.length()) {
+                int number = Integer.parseInt(line.substring(at, at + 1)) - 1;
+                lamps[number] = line.contains("منوّر");
+            }
+        }
+        java.util.List<Integer> seq = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            if (lamps[i]) {
+                seq.add(i);
+            }
+        }
+        for (int i = 0; i < 4; i++) {
+            if (!lamps[i]) {
+                seq.add(i);
+            }
+        }
+        int[] order = new int[seq.size()];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = seq.get(i);
+        }
+        boolean[] states = lamps.clone();
         assertTrue(order.length > 0);
         for (int index : order) {
             boolean value = !states[index];
