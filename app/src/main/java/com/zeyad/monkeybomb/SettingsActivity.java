@@ -30,7 +30,8 @@ public class SettingsActivity extends Activity {
         effects.addView(toggle("المفاجآت", "نور يقطع، اهتزاز، عكس ألوان، إخفاء معلومات وتعطيل أزرار.", "surprises", settings.surprises()));
         effects.addView(toggle("تقليل الحركة", "مفيش اهتزاز للشاشة خالص.", "reduce_motion", settings.reduceMotion()));
         effects.addView(toggle("تقليل الوميض", "النور بيخف بشكل هادي بدل ما يطفي فجأة.", "reduce_flash", settings.reduceFlash()));
-        effects.addView(toggle("الصوت", "تنبيه في آخر ٣٠ ثانية.", "sound", settings.sound()));
+        effects.addView(toggle("الصوت", "أصوات الضغط والنجاح والخطأ والانفجار، وتنبيه آخر ٣٠ ثانية.", "sound", settings.sound()));
+        effects.addView(toggle("الاهتزاز", "اهتزاز خفيف عند النجاح والخطأ.", "vibration", settings.vibration()));
         inner.addView(effects);
 
         inner.addView(Ui.sectionTitle(this, "إمكانية الوصول"));
@@ -39,6 +40,18 @@ public class SettingsActivity extends Activity {
         access.addView(toggle("أشكال جانب الألوان", "بيظهر شكل مع كل لون عشان اللي عنده عمى ألوان.", "color_blind", settings.colorBlind()));
         access.addView(Ui.muted(this, "▲ أحمر · ● أزرق · ■ أصفر · ◆ أبيض · ✚ أخضر"));
         inner.addView(access);
+
+        inner.addView(Ui.sectionTitle(this, "معلومات"));
+        LinearLayout about = Ui.card(this);
+        TextView version = Ui.body(this, "الإصدار 2.4.0");
+        version.setOnLongClickListener(v -> {
+            startActivity(new android.content.Intent(this, DiagnosticsActivity.class));
+            return true;
+        });
+        about.addView(version);
+        about.addView(Ui.muted(this, "دوس مطوّل على رقم الإصدار تفتح شاشة التشخيص واللوج."));
+        about.addView(toggle("شريط الحالة في اللعب", "سطر صغير تحت شاشة اللعب يقول الدور واللاعب ورقم الموديول.", "diagnostics", settings.diagnostics()));
+        inner.addView(about);
 
         Button back = Ui.secondary(this, "رجوع");
         back.setOnClickListener(v -> finish());

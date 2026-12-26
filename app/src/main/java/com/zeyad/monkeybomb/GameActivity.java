@@ -37,12 +37,14 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     private Module.ViewSpec muteSpec;
     private Module.ViewSpec blindSpec;
     private LinearLayout root;
-    private final Beep beep = new Beep();
+    private SoundFx sound;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Ui.rtl(this);
+        Diag.install(this);
+        Diag.log("GameActivity onCreate host=" + isHost);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         isHost = "HOST".equals(getIntent().getStringExtra("mode"));
@@ -61,6 +63,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
         mgr = Net.get(this).manager();
         mgr.setListener(networkListener);
 
+        sound = new SoundFx(this);
         engine = new HostEngine();
         engine.setProgress(new Progress(this));
         engine.setSurprisesEnabled(new Settings(this).surprises());
@@ -106,8 +109,8 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             broadcastState();
         }
         renderClock();
-        if (engine.playing() && engine.secondsLeft() <= 30 && new Settings(this).sound()) {
-            beep.once();
+        if (engine.playing() && engine.secondsLeft() <= 30) {
+            sound.tick();
         }
     }
 
@@ -131,6 +134,11 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
 
     @Override
     public void onFinished(String status, String reason) {
+        if (Protocol.STATUS_DEFUSED.equals(status)) {
+            sound.win();
+        } else {
+            sound.explosion();
+        }
         notice = reason;
         if (isHost) {
             broadcastState();
@@ -347,8 +355,15 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     private void act(JSONObject a) {
         if (isHost) {
             engine.judge(a);
+            int result = engine.lastResult();
+            if (result == Module.WRONG) {
+                sound.wrong();
+            } else if (result == Module.CORRECT) {
+                sound.success();
+            }
         } else {
             mgr.broadcast(a.toString());
+            sound.press();
         }
     }
 
@@ -454,7 +469,9 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
         if (engine != null) {
             engine.stopClock();
         }
-        beep.release();
+        if (sound != null) {
+            sound.release();
+        }
         if (isHost) {
             mgr.shutdown();
         }

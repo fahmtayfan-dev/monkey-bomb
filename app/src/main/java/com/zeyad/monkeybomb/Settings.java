@@ -33,6 +33,15 @@ public final class Settings {
         return prefs.getBoolean("sound", true);
     }
 
+    /** Shows the small status strip and the diagnostics entry. */
+    public boolean diagnostics() {
+        return prefs.getBoolean("diagnostics", true);
+    }
+
+    public boolean vibration() {
+        return prefs.getBoolean("vibration", true);
+    }
+
     /** Surprises (lights out, shake) can be switched off completely. */
     public boolean surprises() {
         return prefs.getBoolean("surprises", true);

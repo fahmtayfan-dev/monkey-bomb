@@ -39,7 +39,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private int actionsThisStage;
     private int strikesThisStage;
     private boolean resultRecorded;
-    private final Beep beep = new Beep();
+    private SoundFx sound;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +49,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         // Keeps the game off the recent-apps preview and out of screenshots.
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
 
+        Diag.install(this);
+        Diag.log("PassPlay onCreate");
         roster = new Roster(this);
         names.addAll(roster.names());
         while (names.size() < Roster.MIN_PLAYERS) {
@@ -56,6 +58,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         }
 
         progress = new Progress(this);
+        sound = new SoundFx(this);
         engine = new HostEngine();
         engine.setProgress(progress);
         engine.configure(getIntent().getStringExtra("gameMode"),
@@ -85,6 +88,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private void buildTurns() {
         turns.build(names.size(), engine.stage(), offset, manualRoles);
         covering = true;
+        Diag.log("turns built players=" + names.size() + " stage=" + engine.stage()
+                + " offset=" + offset + " manual=" + (manualRoles != null)
+                + " size=" + turns.size() + " index=" + turns.index());
     }
 
     private String currentPlayer() {
@@ -104,6 +110,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onChanged() {
+        Diag.log("engine changed active=" + engine.activeIndex() + " status=" + engine.status()
+                + " strikes=" + engine.strikes() + " secs=" + engine.secondsLeft());
         if (engine.activeIndex() != lastActive) {
             // A new module: the group sees the information again before anyone presses.
             lastActive = engine.activeIndex();
@@ -115,8 +123,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onTick() {
         renderClock();
-        if (engine.playing() && engine.secondsLeft() <= 30 && new Settings(this).sound()) {
-            beep.once();
+        if (engine.playing() && engine.secondsLeft() <= 30) {
+            sound.tick();
         }
     }
 
@@ -135,6 +143,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             resultRecorded = true;
             boolean won = Protocol.STATUS_DEFUSED.equals(status);
             progress.recordSession(won);
+            if (won) {
+                sound.win();
+            } else {
+                sound.explosion();
+            }
         }
         render();
     }
@@ -142,9 +155,20 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     // ---------------------------------------------------------------- actions
 
     private void judge(JSONObject action) {
+        Diag.log("action " + action.optString(Protocol.K_KIND) + " i=" + action.optInt(Protocol.K_INDEX, -1)
+                + " by=" + currentPlayer() + " role=" + currentRole());
         int before = engine.strikes();
         engine.judge(action);
         int delta = Math.max(0, engine.strikes() - before);
+        Diag.log("result=" + engine.lastResult() + " strikes=" + engine.strikes()
+                + " module=" + engine.activeIndex() + "/" + engine.moduleCount());
+        if (delta > 0 || engine.lastResult() == Module.WRONG) {
+            sound.wrong();
+        } else if (engine.lastResult() == Module.CORRECT) {
+            sound.success();
+        } else {
+            sound.press();
+        }
         // Attribute the action to whoever is holding the phone right now.
         progress.recordPlayer(currentPlayer(), 1, delta);
         actionsThisStage++;
@@ -208,7 +232,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onHandOff() {
+        String from = currentPlayer();
         turns.advance();
+        Diag.log("handoff from=" + from + " to=" + currentPlayer()
+                + " index=" + turns.index() + "/" + turns.size());
         covering = true;
         notice = "";
         render();
@@ -238,6 +265,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     // ---------------------------------------------------------------- drawing
 
     private void render() {
+        Diag.log("render cover=" + covering + " playing=" + engine.playing()
+                + " turn=" + turns.index() + "/" + turns.size() + " role=" + currentRole());
         if (!engine.playing()) {
             setContentView(resultScreen());
             return;
@@ -261,6 +290,12 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         LinearLayout root = GameView.build(this, engine, role, spec, false, notice,
                 names.get(0), names.subList(1, Math.min(names.size(), 6)), true, true, this);
         root.addView(header(), 0);
+        if (spec == null || engine.activeModule() == null) {
+            // Nothing to show for this turn: give a way forward instead of a dead screen.
+            Button skip = Ui.small(this, "الدور التالي", Ui.CARD2, Ui.YELLOW);
+            skip.setOnClickListener(v -> onHandOff());
+            root.addView(skip);
+        }
         setContentView(root);
     }
 
@@ -274,6 +309,13 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         bar.addView(who);
         bar.addView(Ui.muted(this, "دور " + (turns.index() + 1) + " من " + turns.size()
                 + " · " + names.size() + " لاعبين · المرحلة " + engine.stage()));
+        if (new Settings(this).diagnostics()) {
+            TextView status = Ui.muted(this, "دور " + turns.index() + "/" + turns.size()
+                    + " · موديول " + (engine.activeIndex() + 1) + "/" + Math.max(1, engine.moduleCount())
+                    + " · " + engine.status());
+            status.setTextSize(11);
+            bar.addView(status);
+        }
         if (turns.index() != 0) {
             Button info = Ui.small(this, "معلومات تانية", Ui.CARD2, Ui.YELLOW);
             info.setOnClickListener(v -> backToInfoPhase());
@@ -386,11 +428,25 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // Coming back from the background must never leave the screen stale.
+        if (engine != null) {
+            if (turns.isEmpty()) {
+                buildTurns();
+            }
+            render();
+        }
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         if (engine != null) {
             engine.stopClock();
         }
-        beep.release();
+        if (sound != null) {
+            sound.release();
+        }
     }
 }
