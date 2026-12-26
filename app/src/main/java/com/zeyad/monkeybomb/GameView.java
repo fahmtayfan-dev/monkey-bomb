@@ -215,8 +215,8 @@ public final class GameView {
             String label = chip.glyph != null && !chip.glyph.isEmpty() ? chip.glyph : chip.label;
             boolean colorBlind = new Settings(activity).colorBlind();
             if (colorBlind && (chip.glyph == null || chip.glyph.isEmpty())) {
-                String shape = shapeFor(chip.color);
-                label = label == null || label.isEmpty() ? shape : label + " " + shape;
+                String glyphShape = shapeFor(chip.color);
+                label = label == null || label.isEmpty() ? glyphShape : label + " " + glyphShape;
             }
             if (label != null && !label.isEmpty()) {
                 TextView t = new TextView(activity);
