@@ -1,11 +1,13 @@
 package com.zeyad.monkeybomb;
 
 import android.app.Activity;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -13,17 +15,17 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
 /**
- * The game screen. The host is the judge: it builds the bomb, keeps the clock,
- * checks every cut and tells each phone only what its own role may know.
+ * The game screen. The host is the judge: it owns the modules, the clock and the
+ * strikes, and it sends each phone only the view its role is allowed to see.
  */
 public class GameActivity extends Activity {
 
@@ -41,7 +43,8 @@ public class GameActivity extends Activity {
     private final Random random = new Random();
 
     // host only
-    private List<Wires.Wire> wires = new ArrayList<>();
+    private List<Module> modules = new ArrayList<>();
+    private int active;
     private int roleOffset;
 
     // shared state
@@ -51,10 +54,18 @@ public class GameActivity extends Activity {
     private String status = Protocol.STATUS_PLAYING;
     private String myRole = "";
     private String notice = "";
+    private String moduleTitle = "";
+    private String moduleProgress = "";
+
+    // views held by a client phone
+    private Module.ViewSpec deafSpec;
+    private Module.ViewSpec muteSpec;
+    private Module.ViewSpec blindSpec;
 
     private LinearLayout root;
     private TextView clockView;
     private TextView infoView;
+    private long pressStartedAt;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,37 +92,70 @@ public class GameActivity extends Activity {
 
         if (isHost) {
             roleOffset = random.nextInt(Roles.ALL.length);
-            myRole = roleOfSeat(0);
-            newRound(true);
+            buildRound();
             sendStartToEveryone();
+            sendAllViews();
+            broadcastState();
+            startClock();
         }
-
         render();
 
         if (!isHost) {
-            // The host may have sent the role while this screen was still opening.
             sendReady();
         }
     }
 
-    // ---------------------------------------------------------------- host logic
+    // ---------------------------------------------------------------- rounds
+
+    /** The ladder for now: one new module per stage, then two at a time. */
+    private List<String> modulesForStage(int stageNumber) {
+        switch (stageNumber) {
+            case 1:
+                return Collections.singletonList(Module.ID_WIRES);
+            case 2:
+                return Collections.singletonList(Module.ID_BUTTON);
+            case 3:
+                return Collections.singletonList(Module.ID_SWITCHES);
+            case 4:
+                return Collections.singletonList(Module.ID_SYMBOLS);
+            case 5:
+                return Collections.singletonList(Module.ID_MEMORY);
+            default:
+                List<String> all = new ArrayList<>(ModuleFactory.ALL);
+                Collections.shuffle(all, random);
+                int count = Math.min(2 + (stageNumber - 6) / 3, 3);
+                return new ArrayList<>(all.subList(0, count));
+        }
+    }
+
+    private void buildRound() {
+        strikes = 0;
+        secondsLeft = timerSeconds;
+        status = Protocol.STATUS_PLAYING;
+        modules = ModuleFactory.createAll(modulesForStage(stage));
+        for (Module module : modules) {
+            module.generate(random);
+        }
+        active = 0;
+        myRole = roleOfSeat(0);
+        updateLabels();
+    }
+
+    private void updateLabels() {
+        if (modules.isEmpty() || active >= modules.size()) {
+            moduleTitle = "";
+            moduleProgress = "";
+            return;
+        }
+        moduleTitle = modules.get(active).title();
+        moduleProgress = modules.get(active).progress();
+    }
 
     private String roleOfSeat(int seat) {
         return Roles.forSeat(seat, stage, roleOffset);
     }
 
-    private void newRound(boolean first) {
-        strikes = 0;
-        secondsLeft = timerSeconds;
-        status = Protocol.STATUS_PLAYING;
-        wires = Wires.generate(Wires.MIN_WIRES + random.nextInt(Wires.MAX_WIRES - Wires.MIN_WIRES + 1), random);
-        myRole = roleOfSeat(0);
-        if (!first) {
-            sendRolesAndBombs();
-        }
-        broadcastState();
-        startClock();
-    }
+    // ---------------------------------------------------------------- sending
 
     private void sendStartToEveryone() {
         for (int i = 0; i < endpoints.size(); i++) {
@@ -121,53 +165,60 @@ public class GameActivity extends Activity {
                 start.put(Protocol.K_SEAT, i + 1);
                 start.put(Protocol.K_TIMER, timerSeconds);
                 start.put(Protocol.K_STAGE, stage);
-                JSONArray roster = new JSONArray();
-                roster.put(playerName);
-                for (String n : names) {
-                    roster.put(n);
+                JSONObject roster = new JSONObject();
+                roster.put("host", playerName);
+                for (int n = 0; n < names.size(); n++) {
+                    roster.put("p" + n, names.get(n));
                 }
                 start.put(Protocol.K_PLAYERS, roster);
                 mgr.send(endpoints.get(i), start.toString());
             } catch (JSONException ignored) {
             }
         }
-        sendRolesAndBombs();
     }
 
-    /** Each phone hears its own role, and only the bomb data that role is allowed to see. */
-    private void sendRolesAndBombs() {
+    private void sendAllViews() {
         for (int i = 0; i < endpoints.size(); i++) {
-            sendRoleAndBomb(endpoints.get(i), i + 1);
+            sendViewsTo(endpoints.get(i), i + 1);
         }
     }
 
-    /** Sends one phone its role plus the part of the bomb that role may know. */
-    private void sendRoleAndBomb(String endpointId, int seat) {
+    /** One phone gets its role, the module name, and exactly one view. */
+    private void sendViewsTo(String endpointId, int seat) {
         String role = roleOfSeat(seat);
         try {
-            JSONObject msg = new JSONObject();
-            msg.put(Protocol.K_TYPE, Protocol.ROLE);
-            msg.put(Protocol.K_ROLE, role);
-            msg.put(Protocol.K_STAGE, stage);
-            msg.put(Protocol.K_TIMER, timerSeconds);
-            msg.put(Protocol.K_SECONDS, secondsLeft);
-            mgr.send(endpointId, msg.toString());
+            JSONObject roleMsg = new JSONObject();
+            roleMsg.put(Protocol.K_TYPE, Protocol.ROLE);
+            roleMsg.put(Protocol.K_ROLE, role);
+            roleMsg.put(Protocol.K_STAGE, stage);
+            roleMsg.put(Protocol.K_TIMER, timerSeconds);
+            roleMsg.put(Protocol.K_SECONDS, secondsLeft);
+            mgr.send(endpointId, roleMsg.toString());
 
-            if (Roles.seesColors(role)) {
-                JSONArray colors = new JSONArray();
-                for (Wires.Wire w : wires) {
-                    colors.put(w.color.name());
-                }
-                JSONObject bomb = new JSONObject();
-                bomb.put(Protocol.K_TYPE, Protocol.BOMB);
-                bomb.put(Protocol.K_WIRES, colors);
-                mgr.send(endpointId, bomb.toString());
-            } else if (Roles.canTouch(role)) {
-                JSONObject slots = new JSONObject();
-                slots.put(Protocol.K_TYPE, Protocol.SLOTS);
-                slots.put(Protocol.K_COUNT, wires.size());
-                mgr.send(endpointId, slots.toString());
+            if (modules.isEmpty() || active >= modules.size()) {
+                return;
             }
+            Module module = modules.get(active);
+
+            JSONObject head = new JSONObject();
+            head.put(Protocol.K_TYPE, Protocol.MODULE);
+            head.put(Protocol.K_MODULE, module.id());
+            head.put(Protocol.K_TITLE, module.title());
+            head.put(Protocol.K_PROGRESS, module.progress());
+            mgr.send(endpointId, head.toString());
+
+            JSONObject view = new JSONObject();
+            if (Roles.seesColors(role)) {
+                view.put(Protocol.K_TYPE, Protocol.VIEW_DEAF);
+                view.put(Protocol.K_SPEC, Module.toJson(module.deafView()));
+            } else if (Roles.hasTalkButton(role)) {
+                view.put(Protocol.K_TYPE, Protocol.VIEW_MUTE);
+                view.put(Protocol.K_SPEC, Module.toJson(module.muteView()));
+            } else {
+                view.put(Protocol.K_TYPE, Protocol.VIEW_BLIND);
+                view.put(Protocol.K_SPEC, Module.toJson(module.blindView()));
+            }
+            mgr.send(endpointId, view.toString());
         } catch (JSONException ignored) {
         }
     }
@@ -183,11 +234,8 @@ public class GameActivity extends Activity {
             state.put(Protocol.K_SECONDS, secondsLeft);
             state.put(Protocol.K_STRIKES, strikes);
             state.put(Protocol.K_STATUS, status);
-            JSONArray cut = new JSONArray();
-            for (Wires.Wire w : wires) {
-                cut.put(w.cut);
-            }
-            state.put(Protocol.K_CUT, cut);
+            state.put(Protocol.K_MODULE, moduleTitle);
+            state.put(Protocol.K_PROGRESS, moduleProgress);
             mgr.broadcast(state.toString());
         } catch (JSONException ignored) {
         }
@@ -229,24 +277,38 @@ public class GameActivity extends Activity {
         }, 1000);
     }
 
-    private void judgeCut(int index) {
+    // ---------------------------------------------------------------- judging
+
+    private void judge(JSONObject action) {
         if (!isHost || !Protocol.STATUS_PLAYING.equals(status)) {
             return;
         }
-        if (index < 0 || index >= wires.size()) {
+        if (modules.isEmpty() || active >= modules.size()) {
             return;
         }
-        int correct = Wires.correctIndex(wires);
-        if (index == correct) {
-            wires.get(index).cut = true;
-            status = Protocol.STATUS_DEFUSED;
-            handler.removeCallbacksAndMessages(null);
-            broadcastState();
-            broadcastResult("اتفكت القنبلة");
-        } else {
-            strike("قص غلط");
+        Module module = modules.get(active);
+        int result = module.apply(action);
+        if (result == Module.IGNORED) {
             return;
         }
+        if (result == Module.WRONG) {
+            strike("إجراء غلط");
+            return;
+        }
+        if (module.isSolved()) {
+            active++;
+            if (active >= modules.size()) {
+                status = Protocol.STATUS_DEFUSED;
+                handler.removeCallbacksAndMessages(null);
+                broadcastState();
+                broadcastResult("اتفكت القنبلة");
+                render();
+                return;
+            }
+        }
+        updateLabels();
+        sendAllViews();
+        broadcastState();
         render();
     }
 
@@ -270,7 +332,10 @@ public class GameActivity extends Activity {
     private void nextStage() {
         stage++;
         handler.removeCallbacksAndMessages(null);
-        newRound(false);
+        buildRound();
+        sendAllViews();
+        broadcastState();
+        startClock();
         render();
     }
 
@@ -282,14 +347,14 @@ public class GameActivity extends Activity {
             try {
                 JSONObject msg = new JSONObject(json);
                 String type = msg.optString(Protocol.K_TYPE);
-                if (Protocol.CUT.equals(type) && isHost) {
-                    judgeCut(msg.optInt(Protocol.K_INDEX, -1));
+                if (Protocol.ACTION.equals(type) && isHost) {
+                    judge(msg);
                 } else if (Protocol.TALK.equals(type) && isHost) {
                     strike("حد اتكلم");
                 } else if (Protocol.READY.equals(type) && isHost) {
                     int seat = endpoints.indexOf(endpointId) + 1;
                     if (seat > 0) {
-                        sendRoleAndBomb(endpointId, seat);
+                        sendViewsTo(endpointId, seat);
                     }
                 } else if (Protocol.ROLE.equals(type)) {
                     myRole = msg.optString(Protocol.K_ROLE, myRole);
@@ -297,14 +362,29 @@ public class GameActivity extends Activity {
                     timerSeconds = msg.optInt(Protocol.K_TIMER, timerSeconds);
                     secondsLeft = msg.optInt(Protocol.K_SECONDS, secondsLeft);
                     render();
-                } else if (Protocol.BOMB.equals(type)) {
-                    applyBomb(msg.optJSONArray(Protocol.K_WIRES));
+                } else if (Protocol.MODULE.equals(type)) {
+                    moduleTitle = msg.optString(Protocol.K_TITLE, "");
+                    moduleProgress = msg.optString(Protocol.K_PROGRESS, "");
                     render();
-                } else if (Protocol.SLOTS.equals(type)) {
-                    applySlots(msg.optInt(Protocol.K_COUNT, 0));
+                } else if (Protocol.VIEW_DEAF.equals(type)) {
+                    deafSpec = Module.fromJson(msg.optJSONObject(Protocol.K_SPEC));
+                    render();
+                } else if (Protocol.VIEW_MUTE.equals(type)) {
+                    muteSpec = Module.fromJson(msg.optJSONObject(Protocol.K_SPEC));
+                    render();
+                } else if (Protocol.VIEW_BLIND.equals(type)) {
+                    blindSpec = Module.fromJson(msg.optJSONObject(Protocol.K_SPEC));
                     render();
                 } else if (Protocol.STATE.equals(type)) {
-                    applyState(msg);
+                    stage = msg.optInt(Protocol.K_STAGE, stage);
+                    secondsLeft = msg.optInt(Protocol.K_SECONDS, secondsLeft);
+                    strikes = msg.optInt(Protocol.K_STRIKES, strikes);
+                    status = msg.optString(Protocol.K_STATUS, status);
+                    String title = msg.optString(Protocol.K_MODULE, "");
+                    if (!title.isEmpty()) {
+                        moduleTitle = title;
+                    }
+                    moduleProgress = msg.optString(Protocol.K_PROGRESS, moduleProgress);
                     renderTopBarOnly();
                 } else if (Protocol.RESULT.equals(type)) {
                     status = msg.optString(Protocol.K_STATUS, status);
@@ -328,45 +408,25 @@ public class GameActivity extends Activity {
         }
     };
 
-    private void applyBomb(JSONArray colors) {
-        if (colors == null) {
-            return;
+    private JSONObject action(String kind, int index, long duration, boolean value) {
+        JSONObject a = new JSONObject();
+        try {
+            a.put(Protocol.K_TYPE, Protocol.ACTION);
+            a.put(Protocol.K_KIND, kind);
+            a.put(Protocol.K_INDEX, index);
+            a.put(Protocol.K_DURATION, duration);
+            a.put(Protocol.K_VALUE, value);
+        } catch (JSONException ignored) {
         }
-        List<Wires.Wire> list = new ArrayList<>();
-        for (int i = 0; i < colors.length(); i++) {
-            String name = colors.optString(i, Wires.Color.WHITE.name());
-            Wires.Color color;
-            try {
-                color = Wires.Color.valueOf(name);
-            } catch (IllegalArgumentException e) {
-                color = Wires.Color.WHITE;
-            }
-            list.add(Wires.create(color));
-        }
-        wires = list;
+        return a;
     }
 
-    private void applySlots(int count) {
-        List<Wires.Wire> list = new ArrayList<>();
-        for (int i = 0; i < count; i++) {
-            list.add(Wires.create(Wires.Color.WHITE));
-        }
-        wires = list;
-    }
-
-    private void applyState(JSONObject msg) {
-        stage = msg.optInt(Protocol.K_STAGE, stage);
-        secondsLeft = msg.optInt(Protocol.K_SECONDS, secondsLeft);
-        strikes = msg.optInt(Protocol.K_STRIKES, strikes);
-        status = msg.optString(Protocol.K_STATUS, status);
-        JSONArray cut = msg.optJSONArray(Protocol.K_CUT);
-        if (cut != null && wires != null) {
-            for (int i = 0; i < wires.size() && i < cut.length(); i++) {
-                Wires.Wire w = wires.get(i);
-                if (w != null) {
-                    w.cut = cut.optBoolean(i, false);
-                }
-            }
+    private void sendAction(String kind, int index, long duration, boolean value) {
+        JSONObject a = action(kind, index, duration, value);
+        if (isHost) {
+            judge(a);
+        } else {
+            mgr.broadcast(a.toString());
         }
     }
 
@@ -396,23 +456,8 @@ public class GameActivity extends Activity {
         }
     }
 
-    private void sendCut(int index) {
-        if (isHost) {
-            judgeCut(index);
-            return;
-        }
-        try {
-            JSONObject cut = new JSONObject();
-            cut.put(Protocol.K_TYPE, Protocol.CUT);
-            cut.put(Protocol.K_INDEX, index);
-            mgr.broadcast(cut.toString());
-        } catch (JSONException ignored) {
-        }
-    }
-
     // ---------------------------------------------------------------- drawing
 
-    /** The clock ticks every second, so only its two texts are rewritten. */
     private void renderTopBarOnly() {
         if (clockView != null) {
             clockView.setText(Ui.mmss(secondsLeft));
@@ -427,7 +472,8 @@ public class GameActivity extends Activity {
     private String infoText() {
         boolean words = !Roles.BLIND.equals(myRole) || isHost;
         if (words) {
-            return "المرحلة " + stage + "  ·  غلطات " + strikes + "/" + MAX_STRIKES;
+            return "المرحلة " + stage + " · غلطات " + strikes + "/" + MAX_STRIKES
+                    + (moduleTitle.isEmpty() ? "" : " · " + moduleTitle);
         }
         StringBuilder dots = new StringBuilder();
         for (int i = 0; i < MAX_STRIKES; i++) {
@@ -439,29 +485,23 @@ public class GameActivity extends Activity {
     private void render() {
         root = Ui.screen(this);
         root.addView(topBar());
-
         if (isHost) {
             root.addView(judgeCard());
         }
-
         root.addView(roleCard());
-
         if (notice != null && !notice.isEmpty()) {
             root.addView(Ui.muted(this, notice));
         }
-
         if (isHost && !Protocol.STATUS_PLAYING.equals(status)) {
             Button next = Ui.button(this, "المرحلة التالية", Ui.YELLOW, 0xFF101010);
             next.setOnClickListener(v -> nextStage());
             root.addView(next);
         }
-
         if (Roles.hasTalkButton(myRole) && Protocol.STATUS_PLAYING.equals(status)) {
             Button talk = Ui.button(this, "حد اتكلم", Ui.CARD, Ui.RED);
             talk.setOnClickListener(v -> sendTalk());
             root.addView(talk);
         }
-
         setContentView(root);
     }
 
@@ -476,13 +516,13 @@ public class GameActivity extends Activity {
         clock.setText(Ui.mmss(secondsLeft));
         clock.setTextSize(34);
         clock.setTextColor(secondsLeft <= 30 && Protocol.STATUS_PLAYING.equals(status) ? Ui.RED : Ui.TEXT);
-        clock.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        clock.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         bar.addView(clock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView info = new TextView(this);
         infoView = info;
         info.setText(infoText());
-        info.setTextSize(words ? 16 : 20);
+        info.setTextSize(words ? 15 : 20);
         info.setTextColor(strikes > 0 ? Ui.RED : Ui.MUTED);
         bar.addView(info);
         return bar;
@@ -491,7 +531,7 @@ public class GameActivity extends Activity {
     private LinearLayout judgeCard() {
         LinearLayout card = Ui.card(this);
         TextView head = Ui.body(this, "لوحة الحكم — إنت اللي بتحكم");
-        head.setTextSize(18);
+        head.setTextSize(17);
         card.addView(head);
         StringBuilder roles = new StringBuilder();
         roles.append("١. ").append(playerName).append(" — ").append(Roles.title(roleOfSeat(0)));
@@ -500,10 +540,26 @@ public class GameActivity extends Activity {
                     .append(" — ").append(Roles.title(roleOfSeat(i + 1)));
         }
         card.addView(Ui.muted(this, roles.toString()));
+        if (!moduleTitle.isEmpty()) {
+            card.addView(Ui.muted(this, "الموديول: " + moduleTitle + (moduleProgress.isEmpty() ? "" : " · " + moduleProgress)));
+        }
         if (Roles.deafMustStaySilent(stage)) {
             card.addView(Ui.muted(this, "من المرحلة ١٠: اللي مبيسمعش كمان ممنوع يتكلم ويشاور."));
         }
         return card;
+    }
+
+    private Module.ViewSpec currentSpec() {
+        if (myRole == null || myRole.isEmpty()) {
+            return null;
+        }
+        if (Roles.seesColors(myRole)) {
+            return isHost ? (modules.isEmpty() ? null : modules.get(Math.min(active, modules.size() - 1)).deafView()) : deafSpec;
+        }
+        if (Roles.hasTalkButton(myRole)) {
+            return isHost ? (modules.isEmpty() ? null : modules.get(Math.min(active, modules.size() - 1)).muteView()) : muteSpec;
+        }
+        return isHost ? (modules.isEmpty() ? null : modules.get(Math.min(active, modules.size() - 1)).blindView()) : blindSpec;
     }
 
     private LinearLayout roleCard() {
@@ -513,83 +569,139 @@ public class GameActivity extends Activity {
             return card;
         }
         TextView head = Ui.title(this, Roles.title(myRole));
-        head.setTextSize(22);
+        head.setTextSize(20);
         card.addView(head);
+        card.addView(Ui.muted(this, Roles.job(myRole)));
 
-        if (Roles.seesColors(myRole)) {
-            card.addView(Ui.body(this, Roles.job(myRole)));
-            if (Roles.deafMustStaySilent(stage)) {
-                card.addView(Ui.muted(this, "من المرحلة دي ممنوع تتكلم وتشاور كمان."));
-            }
-            card.addView(wireRow(true, false));
-        } else if (Roles.canTouch(myRole)) {
-            card.addView(wireRow(false, true));
-            if (!Protocol.STATUS_PLAYING.equals(status)) {
-                card.addView(Ui.body(this, Protocol.STATUS_DEFUSED.equals(status)
-                        ? "اتفكت القنبلة" : "انفجرت"));
-            }
-        } else {
-            card.addView(Ui.body(this, Roles.job(myRole)));
-            card.addView(Ui.muted(this, Manual.MUTE_HINT));
-            TextView rules = Ui.body(this, Manual.WIRE_RULES);
-            rules.setTextSize(17);
-            rules.setPadding(0, Ui.dp(this, 10), 0, 0);
-            card.addView(rules);
+        Module.ViewSpec spec = currentSpec();
+        if (spec == null) {
+            card.addView(Ui.muted(this, "بنجهز الموديول…"));
+            return card;
+        }
+        if (spec.headline != null && !spec.headline.isEmpty()) {
+            TextView h = Ui.body(this, spec.headline);
+            h.setTextSize(17);
+            card.addView(h);
+        }
+        if (!spec.chips.isEmpty()) {
+            card.addView(chipsRow(spec));
+        }
+        for (String line : spec.lines) {
+            TextView v = Ui.body(this, line);
+            v.setTextSize(16);
+            card.addView(v);
+        }
+        if (spec.controls > 0) {
+            card.addView(controlsRow(spec));
+        }
+        if (!Protocol.STATUS_PLAYING.equals(status) && Roles.canTouch(myRole)) {
+            card.addView(Ui.body(this, Protocol.STATUS_DEFUSED.equals(status) ? "اتفكت القنبلة" : "انفجرت"));
         }
         return card;
     }
 
-    /** The wire strip. Colours only for the deaf player; plain grey slots for the blind one. */
-    private LinearLayout wireRow(boolean showColors, boolean clickable) {
+    private LinearLayout chipsRow(Module.ViewSpec spec) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
-        int gap = Ui.dp(this, 8);
-        row.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
-
-        if (wires.isEmpty()) {
-            row.addView(Ui.muted(this, "…"));
-            return row;
-        }
-
-        for (int i = 0; i < wires.size(); i++) {
-            final int index = i;
-            Wires.Wire wire = wires.get(i);
-            boolean cut = wire != null && wire.cut;
-
+        row.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 6));
+        for (Module.Chip chip : spec.chips) {
             LinearLayout column = new LinearLayout(this);
             column.setOrientation(LinearLayout.VERTICAL);
             column.setGravity(Gravity.CENTER);
 
             View bar = new View(this);
             GradientDrawable shape = new GradientDrawable();
-            int color;
-            if (showColors && wire != null) {
-                color = cut ? 0xFF3A3A3A : Wires.argb(wire.color);
-            } else {
-                color = cut ? 0xFF2A2A2A : 0xFF8A8A8A;
-            }
-            shape.setColor(color);
+            shape.setColor(chip.color);
             shape.setCornerRadius(Ui.dp(this, 10));
             bar.setBackground(shape);
             LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
-                    Ui.dp(this, 46), Ui.dp(this, 190));
-            barLp.setMargins(gap / 2, 0, gap / 2, 0);
-            bar.setLayoutParams(barLp);
-            column.addView(bar);
+                    Ui.dp(this, 44), Ui.dp(this, 150));
+            barLp.setMargins(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+            column.addView(bar, barLp);
 
-            if (showColors && wire != null) {
-                TextView label = Ui.muted(this, Wires.arabicName(wire.color));
-                label.setTextSize(13);
-                label.setGravity(Gravity.CENTER);
-                column.addView(label);
-            }
-
-            if (clickable) {
-                column.setOnClickListener(v -> sendCut(index));
-                column.setClickable(true);
+            String label = chip.glyph != null && !chip.glyph.isEmpty() ? chip.glyph : chip.label;
+            if (label != null && !label.isEmpty()) {
+                TextView t = new TextView(this);
+                t.setText(label);
+                t.setTextSize(chip.glyph != null && !chip.glyph.isEmpty() ? 30 : 13);
+                t.setTextColor(Ui.TEXT);
+                t.setGravity(Gravity.CENTER);
+                column.addView(t);
             }
             row.addView(column);
+        }
+        return row;
+    }
+
+    private LinearLayout controlsRow(Module.ViewSpec spec) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 8));
+
+        if (Module.KIND_HOLD.equals(spec.controlKind)) {
+            View pad = new View(this);
+            GradientDrawable shape = Ui.rounded(this, 0xFF4A4A4A, 26);
+            pad.setBackground(shape);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    Ui.dp(this, 210), Ui.dp(this, 210));
+            pad.setLayoutParams(lp);
+            pad.setOnTouchListener((v, event) -> {
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    pressStartedAt = System.currentTimeMillis();
+                    v.setAlpha(0.75f);
+                    return true;
+                }
+                if (event.getAction() == MotionEvent.ACTION_UP
+                        || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                    v.setAlpha(1f);
+                    long held = System.currentTimeMillis() - pressStartedAt;
+                    if (held >= 500) {
+                        sendAction(Module.KIND_HOLD, 0, held, true);
+                    } else {
+                        sendAction(Module.KIND_TAP, 0, held, false);
+                    }
+                    return true;
+                }
+                return false;
+            });
+            row.addView(pad);
+            return row;
+        }
+
+        for (int i = 0; i < spec.controls; i++) {
+            final int index = i;
+            boolean on = spec.states != null && i < spec.states.length && spec.states[i];
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(on ? 0xFF6E6E6E : 0xFF2C2C2C);
+            shape.setCornerRadius(Ui.dp(this, 14));
+            cell.setBackground(shape);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    Ui.dp(this, 58), Ui.dp(this, 120));
+            lp.setMargins(Ui.dp(this, 6), 0, Ui.dp(this, 6), 0);
+            cell.setLayoutParams(lp);
+
+            if (Module.KIND_TOGGLE.equals(spec.controlKind)) {
+                View lamp = new View(this);
+                GradientDrawable dot = new GradientDrawable();
+                dot.setShape(GradientDrawable.OVAL);
+                dot.setColor(on ? 0xFFF5F5F5 : 0xFF151515);
+                lamp.setBackground(dot);
+                cell.addView(lamp, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
+            }
+
+            cell.setOnClickListener(v -> {
+                if (Module.KIND_TOGGLE.equals(spec.controlKind)) {
+                    sendAction(Module.KIND_TOGGLE, index, 0, !on);
+                } else {
+                    sendAction(Module.KIND_TAP, index, 0, false);
+                }
+            });
+            row.addView(cell);
         }
         return row;
     }

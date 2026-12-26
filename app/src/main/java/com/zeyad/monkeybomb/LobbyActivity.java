@@ -273,8 +273,6 @@ public class LobbyActivity extends Activity {
         intent.putExtra("name", playerName);
         intent.putExtra("seat", msg.optInt(Protocol.K_SEAT, 1));
         intent.putExtra("timer", msg.optInt(Protocol.K_TIMER, 300));
-        intent.putExtra("roster", msg.optJSONArray(Protocol.K_PLAYERS) == null
-                ? "" : msg.optJSONArray(Protocol.K_PLAYERS).toString());
         startActivity(intent);
         finish();
     }

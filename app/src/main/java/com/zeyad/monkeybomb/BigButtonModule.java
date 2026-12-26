@@ -1,0 +1,124 @@
+package com.zeyad.monkeybomb;
+
+import org.json.JSONObject;
+
+import java.util.Random;
+
+/**
+ * The big button: a colour plus a word on it. The deaf player reads them out,
+ * the mute player applies the table, and the blind player either taps or holds.
+ */
+public class BigButtonModule extends Module {
+
+    private static final String[] WORDS = {"اضغط", "امسك", "سيب", "استنى", "بسرعة"};
+    private static final int[] COLORS = {0xFFE03131, 0xFF2F6FED, 0xFFFFC400, 0xFF4ADE80, 0xFFF1F1F1};
+    private static final String[] COLOR_NAMES = {"أحمر", "أزرق", "أصفر", "أخضر", "أبيض"};
+
+    /** Hold windows, in milliseconds. */
+    private static final long HOLD_MIN_MS = 3000;
+    private static final long HOLD_MAX_MS = 6000;
+
+    private int colorIndex;
+    private int wordIndex;
+    private boolean solved;
+
+    @Override
+    public String id() {
+        return ID_BUTTON;
+    }
+
+    @Override
+    public String title() {
+        return "الزرار الكبير";
+    }
+
+    @Override
+    public void generate(Random random) {
+        colorIndex = random.nextInt(COLORS.length);
+        wordIndex = random.nextInt(WORDS.length);
+        solved = false;
+    }
+
+    /** True when the answer is to hold the button instead of tapping it. */
+    private boolean mustHold() {
+        String word = WORDS[wordIndex];
+        String color = COLOR_NAMES[colorIndex];
+        if ("امسك".equals(word)) {
+            return true;
+        }
+        if ("أزرق".equals(color) && "سيب".equals(word)) {
+            return false;
+        }
+        if ("أصفر".equals(color) && "استنى".equals(word)) {
+            return true;
+        }
+        if ("أحمر".equals(color)) {
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public ViewSpec deafView() {
+        ViewSpec s = spec("القنبلة — الزرار الكبير");
+        chip(s, COLOR_NAMES[colorIndex], COLORS[colorIndex], "");
+        s.lines.add("الكلمة على الزرار: " + WORDS[wordIndex]);
+        return s;
+    }
+
+    @Override
+    public ViewSpec muteView() {
+        ViewSpec s = spec("الدليل — الزرار الكبير");
+        s.lines.add("اسأل: لون الزرار إيه، والكلمة المكتوبة إيه؟");
+        s.lines.add("١) الكلمة «امسك» ← امسك الزرار (٣–٦ ثواني).");
+        s.lines.add("٢) لون أزرق والكلمة «سيب» ← اضغط ضغطة عادية.");
+        s.lines.add("٣) لون أصفر والكلمة «استنى» ← امسك الزرار (٣–٦ ثواني).");
+        s.lines.add("٤) لون أحمر ← امسك الزرار (٣–٦ ثواني).");
+        s.lines.add("٥) غير كده ← اضغط ضغطة عادية.");
+        return s;
+    }
+
+    @Override
+    public ViewSpec blindView() {
+        ViewSpec s = spec("");
+        s.controls = 1;
+        s.controlKind = KIND_HOLD;
+        s.states = new boolean[]{solved};
+        return s;
+    }
+
+    @Override
+    public int apply(JSONObject action) {
+        if (solved) {
+            return IGNORED;
+        }
+        String kind = action.optString("k", "");
+        long duration = action.optLong("d", 0);
+        boolean hold = mustHold();
+        if (KIND_HOLD.equals(kind)) {
+            if (hold && duration >= HOLD_MIN_MS && duration <= HOLD_MAX_MS) {
+                solved = true;
+                return CORRECT;
+            }
+            return WRONG;
+        }
+        if (KIND_TAP.equals(kind)) {
+            if (!hold) {
+                solved = true;
+                return CORRECT;
+            }
+            return WRONG;
+        }
+        return IGNORED;
+    }
+
+    @Override
+    public boolean isSolved() {
+        return solved;
+    }
+
+    @Override
+    public String progress() {
+        return solved ? "خلص" : (mustHold() ? "محتاج مسكة" : "محتاج ضغطة");
+    }
+}

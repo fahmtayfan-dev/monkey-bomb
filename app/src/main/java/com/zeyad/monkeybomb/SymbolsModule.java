@@ -1,0 +1,119 @@
+package com.zeyad.monkeybomb;
+
+import org.json.JSONObject;
+
+import java.util.Random;
+
+/**
+ * Four buttons with symbols and a five column guide. The deaf player reads the
+ * symbols, the mute player finds the matching column, the blind player presses
+ * positions in that order.
+ */
+public class SymbolsModule extends Module {
+
+    private static final String[] POOL = {"▲", "●", "■", "◆", "✚"};
+
+    /** One fixed press order per possible first symbol: the five columns. */
+    private static final int[][] COLUMNS = {
+            {0, 3, 1, 2},
+            {2, 0, 3, 1},
+            {1, 2, 3, 0},
+            {3, 1, 0, 2},
+            {2, 3, 0, 1}
+    };
+
+    private final String[] symbols = new String[4];
+    private final int[] order = new int[4];
+    private int step;
+
+    @Override
+    public String id() {
+        return ID_SYMBOLS;
+    }
+
+    @Override
+    public String title() {
+        return "الرموز";
+    }
+
+    @Override
+    public void generate(Random random) {
+        step = 0;
+        // Pick four of the five symbols without repeating one.
+        int[] picks = new int[POOL.length];
+        for (int i = 0; i < picks.length; i++) {
+            picks[i] = i;
+        }
+        for (int i = picks.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            int tmp = picks[i];
+            picks[i] = picks[j];
+            picks[j] = tmp;
+        }
+        for (int i = 0; i < 4; i++) {
+            symbols[i] = POOL[picks[i]];
+        }
+        int column = picks[0];
+        System.arraycopy(COLUMNS[column], 0, order, 0, 4);
+    }
+
+    @Override
+    public ViewSpec deafView() {
+        ViewSpec s = spec("القنبلة — الرموز");
+        for (int i = 0; i < 4; i++) {
+            chip(s, "", 0xFF8A8A8A, symbols[i]);
+        }
+        s.lines.add("اقرا الرموز بالترتيب من الشمال لليمين.");
+        return s;
+    }
+
+    @Override
+    public ViewSpec muteView() {
+        ViewSpec s = spec("الدليل — الرموز");
+        s.lines.add("اسأل: الرمز اللي في أول زرار إيه؟ وبعدين دوّر على عموده.");
+        for (int i = 0; i < POOL.length; i++) {
+            int[] col = COLUMNS[i];
+            s.lines.add("لو أول رمز " + POOL[i] + " ← الترتيب: "
+                    + (col[0] + 1) + "، " + (col[1] + 1) + "، " + (col[2] + 1) + "، " + (col[3] + 1));
+        }
+        return s;
+    }
+
+    @Override
+    public ViewSpec blindView() {
+        ViewSpec s = spec("");
+        s.controls = 4;
+        s.controlKind = KIND_TAP;
+        s.states = new boolean[4];
+        for (int i = 0; i < 4; i++) {
+            s.states[i] = i < step;
+        }
+        return s;
+    }
+
+    @Override
+    public int apply(JSONObject action) {
+        if (isSolved()) {
+            return IGNORED;
+        }
+        int index = action.optInt("i", -1);
+        if (index < 0 || index > 3) {
+            return IGNORED;
+        }
+        if (index != order[step]) {
+            return WRONG;
+        }
+        step++;
+        return CORRECT;
+    }
+
+    @Override
+    public boolean isSolved() {
+        return step >= 4;
+    }
+
+    @Override
+    public String progress() {
+        return isSolved() ? "خلص" : "ضغط " + step + " من 4";
+    }
+}

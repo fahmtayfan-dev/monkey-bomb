@@ -1,0 +1,91 @@
+package com.zeyad.monkeybomb;
+
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** The original wire module: 3 to 6 coloured wires, one of them is the answer. */
+public class WiresModule extends Module {
+
+    private final List<Wires.Wire> wires = new ArrayList<>();
+
+    @Override
+    public String id() {
+        return ID_WIRES;
+    }
+
+    @Override
+    public String title() {
+        return "الأسلاك";
+    }
+
+    @Override
+    public void generate(Random random) {
+        wires.clear();
+        int count = Wires.MIN_WIRES + random.nextInt(Wires.MAX_WIRES - Wires.MIN_WIRES + 1);
+        wires.addAll(Wires.generate(count, random));
+    }
+
+    @Override
+    public ViewSpec deafView() {
+        ViewSpec s = spec("القنبلة — أسلاك");
+        for (Wires.Wire w : wires) {
+            chip(s, Wires.arabicName(w.color), Wires.argb(w.color), "");
+        }
+        return s;
+    }
+
+    @Override
+    public ViewSpec muteView() {
+        ViewSpec s = spec("الدليل — الأسلاك");
+        for (String line : Manual.WIRE_RULES.split("\n")) {
+            s.lines.add(line);
+        }
+        return s;
+    }
+
+    @Override
+    public ViewSpec blindView() {
+        ViewSpec s = spec("");
+        s.controls = wires.size();
+        s.controlKind = KIND_TAP;
+        s.states = new boolean[wires.size()];
+        for (int i = 0; i < wires.size(); i++) {
+            s.states[i] = wires.get(i).cut;
+        }
+        return s;
+    }
+
+    @Override
+    public int apply(JSONObject action) {
+        if (isSolved()) {
+            return IGNORED;
+        }
+        int index = action.optInt("i", -1);
+        if (index < 0 || index >= wires.size()) {
+            return IGNORED;
+        }
+        if (index == Wires.correctIndex(wires)) {
+            wires.get(index).cut = true;
+            return CORRECT;
+        }
+        return WRONG;
+    }
+
+    @Override
+    public boolean isSolved() {
+        for (Wires.Wire w : wires) {
+            if (w.cut) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public String progress() {
+        return isSolved() ? "خلص" : wires.size() + " أسلاك";
+    }
+}
