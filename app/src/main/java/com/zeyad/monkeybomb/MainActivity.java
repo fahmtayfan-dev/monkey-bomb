@@ -108,7 +108,8 @@ public class MainActivity extends Activity {
             return new String[]{
                     Manifest.permission.BLUETOOTH_ADVERTISE,
                     Manifest.permission.BLUETOOTH_CONNECT,
-                    Manifest.permission.BLUETOOTH_SCAN
+                    Manifest.permission.BLUETOOTH_SCAN,
+                    Manifest.permission.ACCESS_FINE_LOCATION
             };
         }
         return new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
