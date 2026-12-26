@@ -36,6 +36,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
     private Module.ViewSpec muteSpec;
     private Module.ViewSpec blindSpec;
     private LinearLayout root;
+    private final Beep beep = new Beep();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -104,6 +105,9 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             broadcastState();
         }
         renderClock();
+        if (engine.playing() && engine.secondsLeft() <= 30 && new Settings(this).sound()) {
+            beep.once();
+        }
     }
 
     @Override
@@ -447,6 +451,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
         if (engine != null) {
             engine.stopClock();
         }
+        beep.release();
         if (isHost) {
             mgr.shutdown();
         }

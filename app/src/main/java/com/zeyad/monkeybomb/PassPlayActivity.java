@@ -28,6 +28,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private int turnSeat;
     private boolean covering = true;
     private String notice = "";
+    private final Beep beep = new Beep();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +67,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onTick() {
         renderClock();
+        if (engine.playing() && engine.secondsLeft() <= 30 && new Settings(this).sound()) {
+            beep.once();
+        }
     }
 
     @Override
@@ -225,5 +229,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         if (engine != null) {
             engine.stopClock();
         }
+        beep.release();
     }
 }

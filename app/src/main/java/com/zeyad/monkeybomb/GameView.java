@@ -119,7 +119,8 @@ public final class GameView {
         info.setId(R.id.game_info);
         if (words) {
             info.setText("المرحلة " + engine.stage() + " · غلطات " + engine.strikes() + "/" + engine.maxStrikes()
-                    + (engine.moduleTitle().isEmpty() ? "" : " · " + engine.moduleTitle()));
+                    + (engine.moduleTitle().isEmpty() ? "" : " · " + engine.moduleTitle())
+                    + (engine.playing() && engine.secondsLeft() <= 30 ? " · آخر فرصة" : ""));
             info.setTextSize(15);
         } else {
             StringBuilder dots = new StringBuilder();
