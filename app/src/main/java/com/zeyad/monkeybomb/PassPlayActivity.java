@@ -265,6 +265,34 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     // ---------------------------------------------------------------- drawing
 
     private void render() {
+        try {
+            renderInternal();
+        } catch (RuntimeException e) {
+            Diag.log("RENDER FAILED: " + e);
+            Diag.save(this);
+            setContentView(recoveryScreen(e));
+        }
+    }
+
+    /** Shown if a screen could not be built: the round can still move on. */
+    private View recoveryScreen(RuntimeException e) {
+        LinearLayout root = Ui.screen(this);
+        root.addView(Ui.title(this, "حصلت مشكلة في الشاشة"));
+        root.addView(Ui.muted(this, String.valueOf(e)));
+        Button next = Ui.primary(this, "الدور التالي");
+        next.setOnClickListener(v -> {
+            covering = true;
+            turns.advance();
+            render();
+        });
+        root.addView(next);
+        Button log = Ui.secondary(this, "افتح اللوج");
+        log.setOnClickListener(v -> startActivity(new android.content.Intent(this, DiagnosticsActivity.class)));
+        root.addView(log);
+        return root;
+    }
+
+    private void renderInternal() {
         Diag.log("render cover=" + covering + " playing=" + engine.playing()
                 + " turn=" + turns.index() + "/" + turns.size() + " role=" + currentRole());
         if (!engine.playing()) {
@@ -316,11 +344,16 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             status.setTextSize(11);
             bar.addView(status);
         }
+        LinearLayout buttons = Ui.row(this);
         if (turns.index() != 0) {
             Button info = Ui.small(this, "معلومات تانية", Ui.CARD2, Ui.YELLOW);
             info.setOnClickListener(v -> backToInfoPhase());
-            bar.addView(info);
+            buttons.addView(info);
         }
+        Button nextTurn = Ui.small(this, "الدور التالي", Ui.CARD2, Ui.TEXT);
+        nextTurn.setOnClickListener(v -> onHandOff());
+        buttons.addView(nextTurn);
+        bar.addView(buttons);
         return bar;
     }
 
