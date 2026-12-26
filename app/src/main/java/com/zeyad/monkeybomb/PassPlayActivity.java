@@ -74,12 +74,27 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         engine.setRoleOffset(offset);
         engine.setListener(this);
         engine.start();
+        ensureEnoughModules();
         lastActive = engine.activeIndex();
         buildTurns();
         render();
     }
 
     // ---------------------------------------------------------------- roles and turns
+
+    /** One module per blind player at least, so nobody sits out the whole stage. */
+    private void ensureEnoughModules() {
+        int blindCount = 0;
+        for (int i = 0; i < names.size(); i++) {
+            if (Roles.BLIND.equals(TurnQueue.roleOf(i, engine.stage(), offset, manualRoles))) {
+                blindCount++;
+            }
+        }
+        if (blindCount > engine.moduleCount()) {
+            Diag.log("adding modules: blind=" + blindCount + " modules=" + engine.moduleCount());
+            engine.ensureModules(blindCount);
+        }
+    }
 
     private String roleOfPlayer(int playerIndex) {
         return TurnQueue.roleOf(playerIndex, engine.stage(), offset, manualRoles);
@@ -211,6 +226,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         offset = RoleTeams.nextOffset(offset);
         engine.setRoleOffset(offset);
         engine.nextStage();
+        ensureEnoughModules();
         buildTurns();
         notice = "";
         render();
@@ -222,6 +238,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         strikesThisStage = 0;
         resultRecorded = false;
         engine.replay(true);
+        ensureEnoughModules();
         buildTurns();
         notice = "";
         render();
@@ -233,6 +250,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         strikesThisStage = 0;
         resultRecorded = false;
         engine.replay(false);
+        ensureEnoughModules();
         buildTurns();
         notice = "";
         render();
@@ -385,8 +403,17 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         who.setTextSize(18);
         who.setTypeface(Typeface.DEFAULT_BOLD);
         bar.addView(who);
-        bar.addView(Ui.muted(this, "دور " + (turns.index() + 1) + " من " + turns.size()
-                + " · " + names.size() + " لاعبين · المرحلة " + engine.stage()));
+        bar.addView(Ui.muted(this, "دور " + currentPlayer() + " · " + (turns.index() + 1) + " من " + turns.size()
+                + " · فاضل " + Math.max(0, turns.size() - turns.index() - 1) + " دور"));
+        android.widget.ProgressBar progress = new android.widget.ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(Math.max(1, turns.size()));
+        progress.setProgress(Math.min(turns.size(), turns.index() + 1));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 6));
+        plp.topMargin = Ui.dp(this, 4);
+        progress.setLayoutParams(plp);
+        bar.addView(progress);
         if (new Settings(this).diagnostics()) {
             TextView status = Ui.muted(this, "دور " + turns.index() + "/" + turns.size()
                     + " · موديول " + (engine.activeIndex() + 1) + "/" + Math.max(1, engine.moduleCount())

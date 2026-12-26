@@ -156,6 +156,26 @@ public class HostEngine {
         return new StagePlan(base.stage, base.modules, timerOverride, base.maxStrikes, base.difficulty, base.label);
     }
 
+    /**
+     * Adds modules until the stage has at least {@code count} of them, so every
+     * member of the blind team gets a turn to execute. Rules are unchanged.
+     */
+    public void ensureModules(int count) {
+        if (count <= modules.size()) {
+            return;
+        }
+        List<String> pool = new ArrayList<>(ModuleFactory.ALL);
+        java.util.Collections.shuffle(pool, random);
+        int added = 0;
+        while (modules.size() < count) {
+            Module extra = ModuleFactory.create(pool.get(added % pool.size()));
+            extra.generate(random, difficulty);
+            modules.add(extra);
+            added++;
+        }
+        notifyChanged();
+    }
+
     /** The next stage of the same mode. */
     public void nextStage() {
         stage++;
