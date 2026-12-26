@@ -53,9 +53,9 @@ public class TrainingActivity extends Activity {
         }
         inner.addView(Ui.grid(this, 2, cells));
 
-        Button roles = Ui.primary(this, "شرح الأدوار خطوة بخطوة");
-        roles.setOnClickListener(v -> showRoleStep(0));
-        root.addView(roles);
+        Button demo = Ui.primary(this, "جولة تجريبية (أقل من دقيقة)");
+        demo.setOnClickListener(v -> showDemo());
+        root.addView(demo);
 
         Button back = Ui.secondary(this, "رجوع");
         back.setOnClickListener(v -> finish());
@@ -63,57 +63,46 @@ public class TrainingActivity extends Activity {
         setContentView(root);
     }
 
-    /** The eight role cards one after the other, so a new group can read them in order. */
-    private void showRoleStep(int index) {
-        String[] roles = {Roles.DEAF, Roles.MUTE, Roles.BLIND, Roles.HOUR, Roles.ELEC, Roles.KEY,
-                Roles.SABOT, Roles.WITNESS};
-        int step = Math.max(0, Math.min(roles.length - 1, index));
-        String role = roles[step];
 
+    /** Two wires, one rule, and a skip button: the whole game in under a minute. */
+    private void showDemo() {
         LinearLayout root = Ui.screen(this);
-        root.addView(Ui.title(this, "الأدوار — " + (step + 1) + " من " + roles.length));
+        root.addView(Ui.title(this, DemoRound.TITLE));
         LinearLayout inner = Ui.scrollBody(this, root);
 
+        inner.addView(Ui.body(this, Roles.ONE_LINE));
+
         LinearLayout card = Ui.card(this);
-        card.setBackground(Ui.cardBackground(this, Ui.CARD, accentFor(role)));
-        LinearLayout head = Ui.row(this);
-        head.addView(Icons.glyph(this, glyphFor(role), 44));
-        TextView name = Ui.body(this, Roles.title(role));
-        name.setTextSize(22);
-        name.setTextColor(accentFor(role));
-        name.setPadding(Ui.dp(this, 10), 0, 0, 0);
-        head.addView(name);
-        card.addView(head);
-        card.addView(Ui.rules(this, Roles.job(role)));
-        card.addView(Ui.rules(this, Roles.quick(role)));
-        if (Roles.HOUR.equals(role) || Roles.ELEC.equals(role) || Roles.KEY.equals(role)) {
-            card.addView(Ui.muted(this, "الدور ده بيبدأ من ٤ لاعبين وطالع."));
-        }
-        if (Roles.SABOT.equals(role) || Roles.WITNESS.equals(role)) {
-            card.addView(Ui.muted(this, "اللاعب السابع: مخرب لو السويتش شغّال، وشاهد لو مقفول."));
-        }
+        card.setBackground(Ui.cardBackground(this, Ui.CARD, Ui.BLUE));
+        card.addView(Ui.body(this, "القاعدة"));
+        TextView rule = Ui.rules(this, DemoRound.RULE);
+        rule.setTextSize(19);
+        card.addView(rule);
         inner.addView(card);
 
-        LinearLayout nav = Ui.row(this);
-        if (step > 0) {
-            Button prev = Ui.button(this, "قبل", Ui.CARD, Ui.TEXT);
-            prev.setOnClickListener(v -> showRoleStep(step - 1));
-            nav.addView(prev);
+        final TextView feedback = Ui.muted(this, DemoRound.HINT);
+        String[] labels = DemoRound.labels();
+        for (int i = 0; i < labels.length; i++) {
+            final int pick = i;
+            Button wire = Ui.button(this, labels[i],
+                    pick == DemoRound.RED ? 0xFFE03131 : 0xFF2F6FED, 0xFF101010);
+            wire.setOnClickListener(v -> {
+                boolean ok = DemoRound.correct(pick);
+                feedback.setText(DemoRound.feedback(pick));
+                feedback.setTextColor(ok ? Ui.GREEN : Ui.RED);
+                if (ok) {
+                    Button done = Ui.button(this, "خلصنا — يلا نلعب", Ui.GREEN, 0xFF101010);
+                    done.setOnClickListener(w -> finish());
+                    root.addView(done);
+                }
+            });
+            inner.addView(wire);
         }
-        if (step < roles.length - 1) {
-            Button next = Ui.button(this, "التالي", Ui.YELLOW, 0xFF101010);
-            next.setOnClickListener(v -> showRoleStep(step + 1));
-            nav.addView(next);
-        } else {
-            Button done = Ui.button(this, "خلصت", Ui.GREEN, 0xFF101010);
-            done.setOnClickListener(v -> showPicker());
-            nav.addView(done);
-        }
-        root.addView(nav);
+        inner.addView(feedback);
 
-        Button back = Ui.secondary(this, "رجوع للتدريب");
-        back.setOnClickListener(v -> showPicker());
-        root.addView(back);
+        Button skip = Ui.secondary(this, "تخطي");
+        skip.setOnClickListener(v -> finish());
+        root.addView(skip);
         setContentView(root);
     }
 

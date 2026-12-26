@@ -196,8 +196,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             progress.recordSession(won);
             if (won) {
                 sound.win();
+                sound.buzz(60);
             } else {
                 sound.explosion();
+                sound.buzz(400);
             }
         }
         render();
@@ -226,8 +228,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         }
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
             sound.wrong();
+            sound.buzz(120);
         } else if (engine.lastResult() == Module.CORRECT) {
             sound.success();
+            sound.buzz(25);
         } else {
             sound.press();
         }
@@ -429,7 +433,8 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         LinearLayout root = Ui.screen(this);
         root.addView(Ui.title(this, "أدوار المرحلة " + engine.stage()));
         LinearLayout inner = Ui.scrollBody(this, root);
-        inner.addView(Ui.muted(this, "دي أدوار الجولة. اقراها بصوت عالي مرة واحدة، وبعدها كل واحد ياخد الموبايل في دوره."));
+        inner.addView(Ui.body(this, Roles.ONE_LINE));
+        inner.addView(Ui.muted(this, "دي أدوار الجولة. اقراها مرة واحدة بصوت عالي."));
 
         for (int i = 0; i < names.size(); i++) {
             String role = roleOfPlayer(i);
@@ -443,7 +448,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             TextView name = Ui.body(this, names.get(i));
             name.setTextSize(17);
             text.addView(name);
-            text.addView(Ui.muted(this, Roles.title(role)));
+            text.addView(Ui.muted(this, Roles.title(role) + " — " + Roles.shortJob(role)));
             row.addView(text);
             card.addView(row);
             inner.addView(card);

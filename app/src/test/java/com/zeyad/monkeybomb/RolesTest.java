@@ -155,6 +155,30 @@ public class RolesTest {
         }
     }
 
+    @Test
+    public void everyRoleHasATwoLineExplanation() {
+        String[] all = {Roles.DEAF, Roles.MUTE, Roles.BLIND, Roles.HOUR, Roles.ELEC, Roles.KEY,
+                Roles.SABOT, Roles.WITNESS};
+        Set<String> seen = new HashSet<>();
+        for (String role : all) {
+            String line = Roles.shortJob(role);
+            assertNotNull(line);
+            assertFalse("empty explanation for " + role, line.trim().isEmpty());
+            assertTrue("too long for " + role, line.length() <= 70);
+            assertTrue("duplicate explanation for " + role, seen.add(line));
+        }
+        assertTrue(Roles.ONE_LINE.contains("٣ غلطات"));
+    }
+
+    @Test
+    public void theDemoRoundHasOneRuleAndTwoWires() {
+        assertEquals(2, DemoRound.labels().length);
+        assertTrue(DemoRound.correct(DemoRound.BLUE));
+        assertFalse(DemoRound.correct(DemoRound.RED));
+        assertTrue(DemoRound.feedback(DemoRound.BLUE).contains("تمام"));
+        assertTrue(DemoRound.feedback(DemoRound.RED).contains("تخطي"));
+    }
+
     private static String joined(List<String> lines) {
         StringBuilder b = new StringBuilder();
         for (String line : lines) {

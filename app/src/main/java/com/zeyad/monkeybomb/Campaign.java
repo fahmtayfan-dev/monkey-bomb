@@ -26,10 +26,10 @@ public final class Campaign {
         int timer;
 
         if (s <= 5) {
-            // Training ladder: one new module per stage.
+            // Training ladder: one new module per stage, and the first two are quick.
             modules.add(all.get(s - 1));
             difficulty = 1;
-            timer = 300;
+            timer = s <= 2 ? 180 : 300;
         } else if (s <= 9) {
             int i = (s - 6) % all.size();
             modules.add(all.get(i));

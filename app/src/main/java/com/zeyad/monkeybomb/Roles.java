@@ -113,6 +113,35 @@ public final class Roles {
         return "إنت اللي بتنفّذ على القنبلة. ممنوع تتكلم، وشاشتك رمادي فيها أدوات التنفيذ بس.";
     }
 
+    /** Two lines per role: the whole job, in Egyptian Arabic, no jargon. */
+    public static String shortJob(String role) {
+        if (DEAF.equals(role)) {
+            return "إنت بس اللي تتكلم. وصّف القنبلة، ومتلمسش.";
+        }
+        if (MUTE.equals(role)) {
+            return "معاك الدليل. اسمع، وشاور بالحل.";
+        }
+        if (HOUR.equals(role)) {
+            return "إنت بس اللي شايف الوقت والغلطات. شاور بيهم.";
+        }
+        if (ELEC.equals(role)) {
+            return "معاك زوجي ولا فردي. شاور بيه، وإلا القاعدة هتطلع غلط.";
+        }
+        if (KEY.equals(role)) {
+            return "معاك كود القفل. شاور بيه للأعمى يكتبه.";
+        }
+        if (SABOT.equals(role)) {
+            return "إنت المخرب. إشاراتك ممكن تبقى غلط، وحدش يعرف.";
+        }
+        if (WITNESS.equals(role)) {
+            return "إنت شايف آخر غلطة. ساعدهم يفهموها من غير كلام.";
+        }
+        return "إنت اللي تنفذ. بص على الإشارة ودوس.";
+    }
+
+    /** The one line that explains the whole game. */
+    public static final String ONE_LINE = "القنبلة هتنفجر! كل واحد معاه حتة من الحل. ٣ غلطات = بوم";
+
     /** One short line per role for the walkthrough: what he sees and what he may do. */
     public static String quick(String role) {
         if (DEAF.equals(role)) {
