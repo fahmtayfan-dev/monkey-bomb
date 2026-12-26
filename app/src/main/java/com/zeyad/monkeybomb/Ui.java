@@ -2,9 +2,11 @@ package com.zeyad.monkeybomb;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -13,16 +15,43 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Small helpers so every screen shares the same dark, RTL, big-button look. */
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The design system: colours, spacing, type, cards and buttons.
+ * Tactical, industrial, dark, high contrast. Everything is built in code.
+ */
 public final class Ui {
 
-    public static final int BG = 0xFF0B0B0B;
-    public static final int CARD = 0xFF1C1C1F;
+    // palette
+    public static final int BG = 0xFF090B0E;
+    public static final int CARD = 0xFF151A20;
+    public static final int CARD2 = 0xFF202730;
     public static final int YELLOW = 0xFFFFC400;
+    public static final int YELLOW_LIGHT = 0xFFFFE082;
     public static final int GREEN = 0xFF4ADE80;
-    public static final int RED = 0xFFFF6B6B;
+    public static final int RED = 0xFFFF5252;
+    public static final int BLUE = 0xFF45B6FF;
     public static final int TEXT = 0xFFF5F5F5;
-    public static final int MUTED = 0xFF9A9A9A;
+    public static final int MUTED = 0xFFA7B0BA;
+    public static final int BORDER = 0xFF303944;
+
+    // spacing
+    public static final int SCREEN_PAD = 20;
+    public static final int SECTION_GAP = 24;
+    public static final int ITEM_GAP = 12;
+    public static final int CARD_PAD = 16;
+    public static final int TIGHT = 8;
+
+    // type
+    public static final float TITLE = 28f;
+    public static final float SECTION = 22f;
+    public static final float BODY = 17f;
+    public static final float RULES = 16f;
+    public static final float CAPTION = 15f;
+    public static final float CLOCK = 44f;
+    public static final float BIG_NUMBER = 26f;
 
     private Ui() {
     }
@@ -38,24 +67,83 @@ public final class Ui {
         activity.getWindow().setNavigationBarColor(BG);
     }
 
+    // ------------------------------------------------------------ containers
+
     public static LinearLayout screen(Context c) {
         LinearLayout root = new LinearLayout(c);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        int p = dp(c, 20);
+        int p = dp(c, SCREEN_PAD);
         root.setPadding(p, p, p, p);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         return root;
     }
 
+    /** Adds a scroll area under the title and returns the layout to fill. */
+    public static LinearLayout scrollBody(Activity activity, LinearLayout root) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(activity);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        scroll.setFillViewport(true);
+        LinearLayout inner = new LinearLayout(activity);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(inner);
+        root.addView(scroll);
+        return inner;
+    }
+
+    public static LinearLayout row(Context c) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        return row;
+    }
+
+    /** Two or three columns of equal cells, wrapped in rows. */
+    public static LinearLayout grid(Context c, int columns, List<View> cells) {
+        LinearLayout grid = new LinearLayout(c);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout current = null;
+        for (int i = 0; i < cells.size(); i++) {
+            if (i % columns == 0) {
+                current = row(c);
+                current.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                grid.addView(current);
+            }
+            View cell = cells.get(i);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(c, TIGHT / 2), dp(c, TIGHT / 2), dp(c, TIGHT / 2), dp(c, TIGHT / 2));
+            cell.setLayoutParams(lp);
+            if (current != null) {
+                current.addView(cell);
+            }
+        }
+        return grid;
+    }
+
+    // ------------------------------------------------------------ type
+
     public static TextView title(Context c, String text) {
         TextView v = new TextView(c);
         v.setText(text);
         v.setTextColor(TEXT);
-        v.setTextSize(26);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTextSize(TITLE);
+        v.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         v.setGravity(Gravity.CENTER);
-        v.setPadding(0, dp(c, 8), 0, dp(c, 12));
+        v.setPadding(0, dp(c, TIGHT), 0, dp(c, ITEM_GAP));
+        return v;
+    }
+
+    public static TextView sectionTitle(Context c, String text) {
+        TextView v = new TextView(c);
+        v.setText(text);
+        v.setTextColor(YELLOW);
+        v.setTextSize(SECTION);
+        v.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        v.setPadding(0, dp(c, TIGHT), 0, dp(c, TIGHT));
         return v;
     }
 
@@ -63,47 +151,73 @@ public final class Ui {
         TextView v = new TextView(c);
         v.setText(text);
         v.setTextColor(TEXT);
-        v.setTextSize(18);
-        v.setLineSpacing(dp(c, 4), 1f);
+        v.setTextSize(BODY);
+        v.setLineSpacing(dp(c, 5), 1f);
+        return v;
+    }
+
+    public static TextView rules(Context c, String text) {
+        TextView v = body(c, text);
+        v.setTextSize(RULES);
         return v;
     }
 
     public static TextView muted(Context c, String text) {
-        TextView v = body(c, text);
+        TextView v = new TextView(c);
+        v.setText(text);
         v.setTextColor(MUTED);
-        v.setTextSize(15);
+        v.setTextSize(CAPTION);
+        v.setLineSpacing(dp(c, 4), 1f);
         return v;
     }
+
+    public static TextView bigNumber(Context c, String text, int color) {
+        TextView v = new TextView(c);
+        v.setText(text);
+        v.setTextColor(color);
+        v.setTextSize(BIG_NUMBER);
+        v.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        v.setGravity(Gravity.CENTER);
+        return v;
+    }
+
+    public static TextView label(Context c, String text, int color) {
+        TextView v = new TextView(c);
+        v.setText(text);
+        v.setTextColor(color);
+        v.setTextSize(CAPTION);
+        v.setGravity(Gravity.CENTER);
+        return v;
+    }
+
+    // ------------------------------------------------------------ cards
 
     public static LinearLayout card(Context c) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD);
-        bg.setCornerRadius(dp(c, 16));
-        box.setBackground(bg);
-        int p = dp(c, 16);
+        box.setBackground(cardBackground(c, CARD, BORDER));
+        int p = dp(c, CARD_PAD);
         box.setPadding(p, p, p, p);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(c, 12);
+        lp.topMargin = dp(c, ITEM_GAP);
         box.setLayoutParams(lp);
+        box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         return box;
     }
 
-    public static Button button(Context c, String text, int background, int textColor) {
-        Button b = new Button(c);
-        b.setText(text);
-        b.setTextSize(20);
-        b.setTextColor(textColor);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setAllCaps(false);
-        b.setBackground(rounded(c, background, 18));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 64));
-        lp.topMargin = dp(c, 12);
-        b.setLayoutParams(lp);
-        return b;
+    public static LinearLayout highlightCard(Context c) {
+        LinearLayout box = card(c);
+        box.setBackground(cardBackground(c, CARD, YELLOW));
+        return box;
+    }
+
+    public static GradientDrawable cardBackground(Context c, int fill, int stroke) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(c, 18));
+        d.setStroke(dp(c, 1), stroke);
+        return d;
     }
 
     public static GradientDrawable rounded(Context c, int color, float radiusDp) {
@@ -113,6 +227,106 @@ public final class Ui {
         return d;
     }
 
+    // ------------------------------------------------------------ buttons
+
+    /** Filled yellow action: the one thing the screen wants you to do. */
+    public static Button primary(Context c, String text) {
+        return styled(c, text, YELLOW, 0xFF0B0B0B, 60, 18f, 16, null);
+    }
+
+    /** Dark card button for everything else. */
+    public static Button secondary(Context c, String text) {
+        return styled(c, text, CARD2, TEXT, 54, 17f, 16, BORDER);
+    }
+
+    /** Red, only for leaving or destroying something. */
+    public static Button danger(Context c, String text) {
+        return styled(c, text, RED, 0xFFFFFFFF, 54, 17f, 16, null);
+    }
+
+    public static Button small(Context c, String text, int fill, int textColor) {
+        return styled(c, text, fill, textColor, 46, 15f, 12, BORDER);
+    }
+
+    public static Button tile(Context c, String text, int fill, int textColor, int stroke) {
+        return styled(c, text, fill, textColor, 72, 17f, 16, stroke);
+    }
+
+    private static Button styled(Context c, String text, int fill, int textColor,
+                                 int heightDp, float textSize, int radiusDp, Integer stroke) {
+        Button b = new Button(c);
+        b.setText(text);
+        b.setTextSize(textSize);
+        b.setTextColor(textColor);
+        b.setAllCaps(false);
+        b.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(buttonBackground(c, fill, stroke, radiusDp));
+        b.setMinimumHeight(0);
+        b.setMinHeight(0);
+        b.setPadding(dp(c, 12), 0, dp(c, 12), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(c, heightDp));
+        lp.topMargin = dp(c, ITEM_GAP);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    /** Normal, pressed and disabled states in one drawable. */
+    public static StateListDrawable buttonBackground(Context c, int fill, Integer stroke, int radiusDp) {
+        StateListDrawable states = new StateListDrawable();
+
+        GradientDrawable disabled = new GradientDrawable();
+        disabled.setColor(mix(fill, BG, 0.65f));
+        disabled.setCornerRadius(dp(c, radiusDp));
+        if (stroke != null) {
+            disabled.setStroke(dp(c, 1), mix(stroke, BG, 0.5f));
+        }
+        states.addState(new int[]{-android.R.attr.state_enabled}, disabled);
+
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setColor(mix(fill, 0xFF000000, 0.25f));
+        pressed.setCornerRadius(dp(c, radiusDp));
+        if (stroke != null) {
+            pressed.setStroke(dp(c, 2), stroke);
+        }
+        states.addState(new int[]{android.R.attr.state_pressed}, pressed);
+
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(fill);
+        normal.setCornerRadius(dp(c, radiusDp));
+        if (stroke != null) {
+            normal.setStroke(dp(c, 1), stroke);
+        }
+        states.addState(new int[]{}, normal);
+        return states;
+    }
+
+    /** Selected style: border plus a light wash, so it is not colour alone. */
+    public static GradientDrawable selectedBackground(Context c, int accent, int radiusDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(mix(accent, BG, 0.75f));
+        d.setCornerRadius(dp(c, radiusDp));
+        d.setStroke(dp(c, 2), accent);
+        return d;
+    }
+
+    public static int mix(int color, int other, float ratio) {
+        float r = ratio;
+        return Color.rgb(
+                (int) (Color.red(color) * (1 - r) + Color.red(other) * r),
+                (int) (Color.green(color) * (1 - r) + Color.green(other) * r),
+                (int) (Color.blue(color) * (1 - r) + Color.blue(other) * r));
+    }
+
+    public static ColorStateList tint(int normal, int pressed) {
+        return new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_pressed}, new int[]{}},
+                new int[]{pressed, normal});
+    }
+
+    // ------------------------------------------------------------ misc
+
     public static View spacer(Context c, int heightDp) {
         View v = new View(c);
         v.setLayoutParams(new LinearLayout.LayoutParams(
@@ -120,12 +334,29 @@ public final class Ui {
         return v;
     }
 
-    public static String mmss(int totalSeconds) {
-        int s = Math.max(0, totalSeconds);
-        return String.format(java.util.Locale.US, "%d:%02d", s / 60, s % 60);
+    public static View divider(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(BORDER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(c, 1));
+        lp.topMargin = dp(c, ITEM_GAP);
+        lp.bottomMargin = dp(c, ITEM_GAP);
+        v.setLayoutParams(lp);
+        return v;
     }
 
-    public static int colorInt(int argb) {
-        return Color.argb(255, Color.red(argb), Color.green(argb), Color.blue(argb));
+    public static String mmss(int totalSeconds) {
+        int s = Math.max(0, totalSeconds);
+        return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
+    }
+
+    /** Kept for older call sites that just want a plain filled button. */
+    public static Button button(Context c, String text, int background, int textColor) {
+        boolean light = background == YELLOW || background == GREEN || background == YELLOW_LIGHT;
+        int fill = background == 0xFF000000 ? CARD2 : background;
+        int stroke = fill == CARD2 || fill == CARD ? BORDER : 0;
+        Button b = styled(c, text, fill, light ? 0xFF0B0B0E : textColor, 56, 17f, 16,
+                stroke == 0 ? null : stroke);
+        return b;
     }
 }

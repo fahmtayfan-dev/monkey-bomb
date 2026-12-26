@@ -5,10 +5,12 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -20,7 +22,7 @@ import com.google.android.gms.common.GoogleApiAvailability;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Entry screen: player name, create room, join room, how to play. */
+/** Home: the logo, your name, then the modes in a grid instead of ten identical buttons. */
 public class MainActivity extends Activity {
 
     private static final int REQ_PERMS = 41;
@@ -36,73 +38,127 @@ public class MainActivity extends Activity {
         Ui.rtl(this);
 
         LinearLayout root = Ui.screen(this);
+        LinearLayout inner = Ui.scrollBody(this, root);
 
-        root.addView(Ui.title(this, "قنبلة القرود"));
-        TextView sub = Ui.muted(this, "٣ موبايلات · من غير إنترنت · واحد بيوصف، واحد بيشاور، واحد بيقص");
-        sub.setGravity(Gravity.CENTER);
-        root.addView(sub);
+        inner.addView(logo());
 
         LinearLayout nameCard = Ui.card(this);
-        nameCard.addView(Ui.body(this, "اسمك"));
+        nameCard.addView(Ui.label(this, "اسمك", Ui.MUTED));
         nameField = new EditText(this);
         nameField.setHint("اكتب اسمك");
         nameField.setTextColor(Ui.TEXT);
         nameField.setHintTextColor(Ui.MUTED);
-        nameField.setTextSize(20);
+        nameField.setTextSize(19);
         nameField.setSingleLine(true);
         nameField.setInputType(InputType.TYPE_CLASS_TEXT);
         nameField.setText(prefs().getString("name", ""));
         nameCard.addView(nameField);
-        root.addView(nameCard);
+        inner.addView(nameCard);
 
-        Button campaign = Ui.button(this, "الحملة", Ui.YELLOW, 0xFF101010);
-        campaign.setOnClickListener(v -> startCampaign());
-        root.addView(campaign);
+        Button play = Ui.primary(this, "ابدأ اللعب");
+        play.setOnClickListener(v -> startCampaign());
+        inner.addView(play);
 
-        Button custom = Ui.button(this, "لعبة مخصصة", Ui.CARD, Ui.TEXT);
-        custom.setOnClickListener(v -> startCustom());
-        root.addView(custom);
+        inner.addView(Ui.sectionTitle(this, "الأوضاع"));
+        List<View> modes = new ArrayList<>();
+        modes.add(modeTile("لعبة مخصصة", "وقت وموديولات وصعوبة على مزاجك",
+                () -> startCustom()));
+        modes.add(modeTile("روم حر", "٣ موبايلات من غير إنترنت",
+                () -> startLobby("HOST", "CUSTOM")));
+        modes.add(modeTile("بلا نهاية", "مراحل عشوائية بلا آخر",
+                () -> startLobby("HOST", "ENDLESS")));
+        modes.add(modeTile("ادخل روم", "انضم لروم صاحبك",
+                () -> startLobby("JOIN", null)));
+        modes.add(modeTile("جهاز واحد", "٣–٦ لاعبين على موبايل واحد",
+                () -> startActivity(new Intent(this, PassPlaySetupActivity.class))));
+        modes.add(modeTile("تدريب", "اتعلم كل موديول لوحده",
+                () -> startActivity(new Intent(this, TrainingActivity.class))));
+        inner.addView(Ui.grid(this, 2, modes));
 
-        Button host = Ui.button(this, "روم حر", Ui.CARD, Ui.TEXT);
-        host.setOnClickListener(v -> startLobby("HOST", "CUSTOM"));
-        root.addView(host);
-
-        Button endless = Ui.button(this, "بلا نهاية", Ui.CARD, Ui.TEXT);
-        endless.setOnClickListener(v -> startLobby("HOST", "ENDLESS"));
-        root.addView(endless);
-
-        Button join = Ui.button(this, "ادخل روم", Ui.CARD, Ui.TEXT);
-        join.setOnClickListener(v -> startLobby("JOIN", null));
-        root.addView(join);
-
-        Button pass = Ui.button(this, "بلاي على جهاز واحد", 0xFF000000, Ui.GREEN);
-        pass.setOnClickListener(v -> choosePassPlayMode());
-        root.addView(pass);
-
-        Button training = Ui.button(this, "تدريب", 0xFF000000, Ui.GREEN);
-        training.setOnClickListener(v -> startActivity(new Intent(this, TrainingActivity.class)));
-        root.addView(training);
-
-        Button stats = Ui.button(this, "إحصائيات الفريق", 0xFF000000, Ui.GREEN);
+        inner.addView(Ui.sectionTitle(this, "باقي الحاجات"));
+        List<View> extras = new ArrayList<>();
+        Button stats = Ui.small(this, "الإحصائيات", Ui.CARD2, Ui.TEXT);
         stats.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
-        root.addView(stats);
-
-        Button settingsButton = Ui.button(this, "الإعدادات", 0xFF000000, Ui.GREEN);
-        settingsButton.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
-        root.addView(settingsButton);
-
-        Button how = Ui.button(this, "إزاي تلعب", 0xFF000000, Ui.GREEN);
+        extras.add(stats);
+        Button settings = Ui.small(this, "الإعدادات", Ui.CARD2, Ui.TEXT);
+        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        extras.add(settings);
+        Button how = Ui.small(this, "إزاي تلعب", Ui.CARD2, Ui.TEXT);
         how.setOnClickListener(v -> startActivity(new Intent(this, HowToPlayActivity.class)));
-        root.addView(how);
+        extras.add(how);
+        inner.addView(Ui.grid(this, 3, extras));
 
-        root.addView(Ui.spacer(this, 8));
         Progress progress = new Progress(this);
-        root.addView(Ui.muted(this, "اتفكّت: " + progress.defused() + " · انفجرت: " + progress.exploded()
-                + " · أطول سلسلة: " + progress.bestStreak()));
-        root.addView(Ui.muted(this, "اللعب محتاج Google Play services على التلات أجهزة."));
+        LinearLayout strip = Ui.card(this);
+        strip.addView(Ui.muted(this, "اتفكّت " + progress.defused()
+                + " · انفجرت " + progress.exploded()
+                + " · أطول سلسلة " + progress.bestStreak()
+                + " · أبعد مرحلة " + progress.deepestStage()));
+        inner.addView(strip);
+        inner.addView(Ui.muted(this, "اللعب الجماعي محتاج Google Play services على التلات أجهزة."));
 
         setContentView(root);
         checkPlayServices();
+    }
+
+    private View logo() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 4));
+
+        LinearLayout mark = new LinearLayout(this);
+        mark.setGravity(Gravity.CENTER);
+        mark.addView(Icons.glyph(this, Icons.BOMB, 76));
+        box.addView(mark);
+
+        TextView name = new TextView(this);
+        name.setText("MONKEY BOMB");
+        name.setTextColor(Ui.TEXT);
+        name.setTextSize(30);
+        name.setLetterSpacing(0.12f);
+        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        name.setGravity(Gravity.CENTER);
+        box.addView(name);
+
+        TextView arabic = new TextView(this);
+        arabic.setText("قنبلة القرود");
+        arabic.setTextColor(Ui.YELLOW);
+        arabic.setTextSize(16);
+        arabic.setLetterSpacing(0.2f);
+        arabic.setGravity(Gravity.CENTER);
+        box.addView(arabic);
+
+        TextView desc = Ui.muted(this, "فكّوا القنبلة قبل ما الوقت يخلص!");
+        desc.setGravity(Gravity.CENTER);
+        desc.setPadding(0, Ui.dp(this, 8), 0, 0);
+        box.addView(desc);
+        return box;
+    }
+
+    private View modeTile(String title, String subtitle, Runnable action) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setBackground(Ui.cardBackground(this, Ui.CARD, Ui.BORDER));
+        int p = Ui.dp(this, 12);
+        tile.setPadding(p, p, p, p);
+        tile.setMinimumHeight(Ui.dp(this, 84));
+
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(Ui.TEXT);
+        t.setTextSize(17);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setGravity(Gravity.CENTER);
+        tile.addView(t);
+
+        TextView s = Ui.muted(this, subtitle);
+        s.setGravity(Gravity.CENTER);
+        tile.addView(s);
+
+        tile.setOnClickListener(v -> action.run());
+        return tile;
     }
 
     private SharedPreferences prefs() {
@@ -119,16 +175,6 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, StageSelectActivity.class);
         intent.putExtra("name", name);
         startActivity(intent);
-    }
-
-    private void choosePassPlayMode() {
-        String name = nameField.getText().toString().trim();
-        if (name.isEmpty()) {
-            nameField.setError("اكتب اسمك الأول");
-            return;
-        }
-        prefs().edit().putString("name", name).apply();
-        startActivity(new Intent(this, PassPlaySetupActivity.class));
     }
 
     private void startCustom() {
@@ -188,10 +234,9 @@ public class MainActivity extends Activity {
         }
         for (int result : grantResults) {
             if (result != PackageManager.PERMISSION_GRANTED) {
-                Ui.rtl(this);
                 new android.app.AlertDialog.Builder(this)
                         .setTitle("محتاجين الصلاحيات")
-                        .setMessage("من غير صلاحيات البلوتوث القريبة مش هتشتغل. افتح إعدادات التطبيق ووافق على الصلاحيات.")
+                        .setMessage("من غير صلاحيات البلوتوث والموقع، الروم مش هيتفتح. تقدر توافق من إعدادات التطبيق.")
                         .setPositiveButton("تمام", null)
                         .show();
                 return;
