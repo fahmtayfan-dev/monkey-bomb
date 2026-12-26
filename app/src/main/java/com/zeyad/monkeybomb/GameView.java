@@ -62,6 +62,11 @@ public final class GameView {
             hand.setOnClickListener(v -> listener.onHandOff());
             root.addView(hand);
         }
+        if (engine.challenge() != null && !engine.challenge().isEmpty()
+                && Challenge.roleOf(engine.challenge()).equals(role)) {
+            root.addView(Ui.muted(activity, Challenge.title(engine.challenge())
+                    + " — " + Challenge.detail(engine.challenge())));
+        }
         if (engine.deafSilenced()) {
             root.addView(Ui.muted(activity, "من المرحلة ١٠: ممنوع أي كلام أو إشارة من أي حد. زرار «حد اتكلم» اتقفل."));
         }
@@ -190,8 +195,12 @@ public final class GameView {
         if (engine.infoHidden()) {
             card.addView(Ui.muted(activity, "المعلومات اتخفت مؤقتاً…"));
         } else {
-            for (String line : spec.lines) {
-                TextView v = Ui.body(activity, line);
+            int limit = spec.lines.size();
+            if (Challenge.MUTE_ONE_RULE.equals(engine.challenge()) && Roles.hasTalkButton(role)) {
+                limit = Math.min(1, limit);
+            }
+            for (int i = 0; i < limit; i++) {
+                TextView v = Ui.body(activity, spec.lines.get(i));
                 v.setTextSize(16);
                 card.addView(v);
             }

@@ -59,6 +59,8 @@ public class HostEngine {
     private int difficulty = 1;
     private int secondsLeft;
     private String status = Protocol.STATUS_PLAYING;
+    private String challenge = "";
+    private long lastActionAt;
 
     public void setListener(Listener listener) {
         this.listener = listener;
@@ -134,6 +136,8 @@ public class HostEngine {
             module.generate(random, difficulty);
         }
         active = 0;
+        challenge = Challenge.pick(random, stage);
+        lastActionAt = 0;
         nextSurpriseAt = System.currentTimeMillis() + 45000 + random.nextInt(25000);
     }
 
@@ -175,6 +179,12 @@ public class HostEngine {
         if (!Protocol.STATUS_PLAYING.equals(status)) {
             return Module.IGNORED;
         }
+        long now = System.currentTimeMillis();
+        if (Challenge.BLIND_SLOW.equals(challenge) && lastActionAt > 0 && now - lastActionAt < 1500) {
+            strike("تحدي الدور: ضغط بسرعة");
+            return Module.WRONG;
+        }
+        lastActionAt = now;
         Module module = activeModule();
         if (module == null) {
             return Module.IGNORED;
@@ -332,6 +342,10 @@ public class HostEngine {
 
     public int difficulty() {
         return difficulty;
+    }
+
+    public String challenge() {
+        return challenge;
     }
 
     public boolean deafSilenced() {
