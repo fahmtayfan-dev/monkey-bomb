@@ -61,6 +61,7 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
 
         engine = new HostEngine();
         engine.setProgress(new Progress(this));
+        engine.setSurprisesEnabled(new Settings(this).surprises());
         engine.configure(getIntent().getStringExtra("gameMode"),
                 getIntent().getIntExtra("stage", 1),
                 getIntent().getStringArrayListExtra("customModules"),
@@ -103,6 +104,23 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
             broadcastState();
         }
         renderClock();
+    }
+
+    @Override
+    public void onSurprise(String event, int durationMs) {
+        broadcastEvent(event, durationMs);
+        SurpriseFx.apply(root, event, durationMs, new Settings(this));
+    }
+
+    private void broadcastEvent(String event, int durationMs) {
+        try {
+            JSONObject msg = new JSONObject();
+            msg.put(Protocol.K_TYPE, Protocol.EVENT);
+            msg.put(Protocol.K_EVENT, event);
+            msg.put(Protocol.K_MS, durationMs);
+            mgr.broadcast(msg.toString());
+        } catch (JSONException ignored) {
+        }
     }
 
     @Override
@@ -274,6 +292,9 @@ public class GameActivity extends Activity implements HostEngine.Listener, GameV
                             msg.optInt(Protocol.K_STRIKES_MAX, engine.maxStrikes()),
                             msg.optString(Protocol.K_STATUS, engine.status()));
                     renderClock();
+                } else if (Protocol.EVENT.equals(type)) {
+                    SurpriseFx.apply(root, msg.optString(Protocol.K_EVENT, ""),
+                            msg.optInt(Protocol.K_MS, 1000), new Settings(GameActivity.this));
                 } else if (Protocol.RESULT.equals(type)) {
                     engine.applyRemoteState(engine.stage(), engine.secondsLeft(), engine.strikes(),
                             engine.maxStrikes(), msg.optString(Protocol.K_STATUS, engine.status()));

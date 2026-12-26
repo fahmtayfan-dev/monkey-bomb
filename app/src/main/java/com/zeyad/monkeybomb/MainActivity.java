@@ -79,6 +79,10 @@ public class MainActivity extends Activity {
         pass.setOnClickListener(v -> choosePassPlayMode());
         root.addView(pass);
 
+        Button settingsButton = Ui.button(this, "الإعدادات", 0xFF000000, Ui.GREEN);
+        settingsButton.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        root.addView(settingsButton);
+
         Button how = Ui.button(this, "إزاي تلعب", 0xFF000000, Ui.GREEN);
         how.setOnClickListener(v -> startActivity(new Intent(this, HowToPlayActivity.class)));
         root.addView(how);

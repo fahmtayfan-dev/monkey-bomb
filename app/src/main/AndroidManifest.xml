@@ -32,6 +32,7 @@
         </activity>
 
         <activity android:name=".HowToPlayActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".SettingsActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".PassPlayActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".CustomSetupActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".StageSelectActivity" android:exported="false" android:screenOrientation="portrait" />

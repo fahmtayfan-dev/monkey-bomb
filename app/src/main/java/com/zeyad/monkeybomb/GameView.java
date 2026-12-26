@@ -64,7 +64,10 @@ public final class GameView {
             hand.setOnClickListener(v -> listener.onHandOff());
             root.addView(hand);
         }
-        if (Roles.hasTalkButton(role) && engine.playing()) {
+        if (engine.deafSilenced()) {
+            root.addView(Ui.muted(activity, "من المرحلة ١٠: ممنوع أي كلام أو إشارة من أي حد. زرار «حد اتكلم» اتقفل."));
+        }
+        if (Roles.hasTalkButton(role) && engine.playing() && !engine.deafSilenced()) {
             Button talk = Ui.button(activity, "حد اتكلم", Ui.CARD, Ui.RED);
             talk.setOnClickListener(v -> listener.onTalk());
             root.addView(talk);
@@ -184,6 +187,11 @@ public final class GameView {
             column.addView(bar, barLp);
 
             String label = chip.glyph != null && !chip.glyph.isEmpty() ? chip.glyph : chip.label;
+            boolean colorBlind = new Settings(activity).colorBlind();
+            if (colorBlind && (chip.glyph == null || chip.glyph.isEmpty())) {
+                String shape = shapeFor(chip.color);
+                label = label == null || label.isEmpty() ? shape : label + " " + shape;
+            }
             if (label != null && !label.isEmpty()) {
                 TextView t = new TextView(activity);
                 t.setText(label);
@@ -195,6 +203,22 @@ public final class GameView {
             row.addView(column);
         }
         return row;
+    }
+
+    /** A shape per colour, so colour-blind players can read the chips. */
+    private static String shapeFor(int color) {
+        switch (color) {
+            case 0xFFE03131:
+                return "▲";
+            case 0xFF2F6FED:
+                return "●";
+            case 0xFFFFC400:
+                return "■";
+            case 0xFF4ADE80:
+                return "✚";
+            default:
+                return "◆";
+        }
     }
 
     private static LinearLayout controlsRow(Activity activity, Module.ViewSpec spec, ActionListener listener) {

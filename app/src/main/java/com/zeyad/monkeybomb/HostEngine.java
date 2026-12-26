@@ -25,9 +25,16 @@ public class HostEngine {
 
         /** The bomb was defused or exploded. */
         void onFinished(String status, String reason);
+
+        /** A surprise fired: LIGHTS_OUT or SHAKE. */
+        default void onSurprise(String event, int durationMs) {
+        }
     }
 
-    private final Random random = new Random();
+    private Random random = new Random();
+    private long seed;
+    private long nextSurpriseAt;
+    private boolean surprisesEnabled = true;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private Listener listener;
@@ -72,6 +79,20 @@ public class HostEngine {
         roleOffset = offset;
     }
 
+    public void setSurprisesEnabled(boolean enabled) {
+        surprisesEnabled = enabled;
+    }
+
+    /** Replaying the exact same puzzle uses the same seed; a new puzzle gets a new one. */
+    public void setSeed(long seed) {
+        this.seed = seed;
+        this.random = new Random(seed);
+    }
+
+    public long seed() {
+        return seed;
+    }
+
     public int roleOffset() {
         return roleOffset;
     }
@@ -94,6 +115,7 @@ public class HostEngine {
             module.generate(random, difficulty);
         }
         active = 0;
+        nextSurpriseAt = System.currentTimeMillis() + 45000 + random.nextInt(25000);
     }
 
     private StagePlan buildPlan() {
@@ -198,12 +220,29 @@ public class HostEngine {
                     finish(Protocol.STATUS_EXPLODED, "خلص الوقت");
                     return;
                 }
+                maybeSurprise();
                 if (listener != null) {
                     listener.onTick();
                 }
                 handler.postDelayed(this, 1000);
             }
         }, 1000);
+    }
+
+    /** Surprises only start once the stage is hard enough, and never right before the end. */
+    private void maybeSurprise() {
+        if (!surprisesEnabled || difficulty < 3 || secondsLeft < 20) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < nextSurpriseAt) {
+            return;
+        }
+        nextSurpriseAt = now + 45000 + random.nextInt(25000);
+        boolean lightsOut = random.nextBoolean();
+        if (listener != null) {
+            listener.onSurprise(lightsOut ? "LIGHTS_OUT" : "SHAKE", lightsOut ? 4000 : 900);
+        }
     }
 
     public void stopClock() {
@@ -244,6 +283,10 @@ public class HostEngine {
 
     public int difficulty() {
         return difficulty;
+    }
+
+    public boolean deafSilenced() {
+        return Roles.deafMustStaySilent(stage);
     }
 
     public int activeIndex() {

@@ -25,6 +25,7 @@ public final class Protocol {
     public static final String ACTION = "ACTION";
     public static final String STATE = "STATE";
     public static final String RESULT = "RESULT";
+    public static final String EVENT = "EVENT";
     public static final String ERROR = "ERROR";
 
     // keys
@@ -48,6 +49,8 @@ public final class Protocol {
     public static final String K_DURATION = "duration";
     public static final String K_VALUE = "value";
     public static final String K_REASON = "reason";
+    public static final String K_EVENT = "event";
+    public static final String K_MS = "ms";
     public static final String K_MSG = "msg";
     public static final String K_TIMER = "timer";
 

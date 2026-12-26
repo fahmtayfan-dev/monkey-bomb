@@ -1,0 +1,48 @@
+package com.zeyad.monkeybomb;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** Player options: effects, accessibility and sound. */
+public final class Settings {
+
+    private static final String FILE = "monkeybomb_settings";
+
+    private final SharedPreferences prefs;
+
+    public Settings(Context context) {
+        prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    /** Turn off screen shake and other movement. */
+    public boolean reduceMotion() {
+        return prefs.getBoolean("reduce_motion", false);
+    }
+
+    /** Turn off flashing; surprises become a steady dim instead. */
+    public boolean reduceFlash() {
+        return prefs.getBoolean("reduce_flash", false);
+    }
+
+    /** Draw a shape next to every colour so colour-blind players can read it. */
+    public boolean colorBlind() {
+        return prefs.getBoolean("color_blind", false);
+    }
+
+    public boolean sound() {
+        return prefs.getBoolean("sound", true);
+    }
+
+    /** Surprises (lights out, shake) can be switched off completely. */
+    public boolean surprises() {
+        return prefs.getBoolean("surprises", true);
+    }
+
+    public void set(String key, boolean value) {
+        prefs.edit().putBoolean(key, value).apply();
+    }
+
+    public boolean get(String key, boolean fallback) {
+        return prefs.getBoolean(key, fallback);
+    }
+}

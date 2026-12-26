@@ -44,6 +44,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getIntExtra("customDifficulty", 2),
                 getIntent().getIntExtra("timer", 300));
         engine.setRoleOffset(random.nextInt(Roles.ALL.length));
+        engine.setSurprisesEnabled(new Settings(this).surprises());
         engine.setListener(this);
         engine.start();
         turnSeat = 0;
@@ -65,6 +66,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onTick() {
         renderClock();
+    }
+
+    @Override
+    public void onSurprise(String event, int durationMs) {
+        SurpriseFx.apply(getWindow().getDecorView(), event, durationMs, new Settings(this));
     }
 
     @Override
