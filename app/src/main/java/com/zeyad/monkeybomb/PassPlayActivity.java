@@ -71,6 +71,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         engine.setRoleOffset(offset);
         engine.setListener(this);
         engine.start();
+        lastActive = engine.activeIndex();
         buildTurns();
         render();
     }

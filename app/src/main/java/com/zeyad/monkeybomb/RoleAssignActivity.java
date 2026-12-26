@@ -15,7 +15,6 @@ import java.util.List;
 public class RoleAssignActivity extends Activity {
 
     private final List<String> names = new ArrayList<>();
-    private final int[] roles = new int[0];
     private int[] chosen;
     private LinearLayout listBox;
     private TextView hint;
