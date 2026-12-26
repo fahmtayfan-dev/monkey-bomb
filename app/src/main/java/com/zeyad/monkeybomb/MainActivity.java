@@ -99,6 +99,17 @@ public class MainActivity extends Activity {
 
         setContentView(root);
         checkPlayServices();
+        showFirstRunDemo();
+    }
+
+    /** The demo round opens by itself the very first time the game is opened, once. */
+    private void showFirstRunDemo() {
+        Settings settings = new Settings(this);
+        if (settings.demoSeen()) {
+            return;
+        }
+        settings.setDemoSeen(true);
+        startActivity(new Intent(this, TrainingActivity.class).putExtra("demo", true));
     }
 
     private View logo() {

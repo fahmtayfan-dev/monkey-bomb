@@ -43,6 +43,15 @@ public final class Settings {
     }
 
     /** Surprises (lights out, shake) can be switched off completely. */
+    /** True once the one minute demo has been shown automatically. */
+    public boolean demoSeen() {
+        return prefs.getBoolean("demo_seen", false);
+    }
+
+    public void setDemoSeen(boolean seen) {
+        prefs.edit().putBoolean("demo_seen", seen).apply();
+    }
+
     /** Seventh player is the saboteur when on, the witness when off. */
     public boolean saboteur() {
         return prefs.getBoolean("saboteur", true);

@@ -23,6 +23,10 @@ public class TrainingActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Ui.rtl(this);
+        if (getIntent().getBooleanExtra("demo", false)) {
+            showDemo();
+            return;
+        }
         String moduleId = getIntent().getStringExtra("module");
         if (moduleId == null) {
             showPicker();
@@ -90,19 +94,19 @@ public class TrainingActivity extends Activity {
                 boolean ok = DemoRound.correct(pick);
                 feedback.setText(DemoRound.feedback(pick));
                 feedback.setTextColor(ok ? Ui.GREEN : Ui.RED);
-                if (ok) {
-                    Button done = Ui.button(this, "خلصنا — يلا نلعب", Ui.GREEN, 0xFF101010);
-                    done.setOnClickListener(w -> finish());
-                    root.addView(done);
-                }
             });
             inner.addView(wire);
         }
         inner.addView(feedback);
 
-        Button skip = Ui.secondary(this, "تخطي");
+        LinearLayout bottom = Ui.row(this);
+        Button skip = Ui.button(this, "تخطي", Ui.CARD, Ui.TEXT);
         skip.setOnClickListener(v -> finish());
-        root.addView(skip);
+        bottom.addView(skip);
+        Button done = Ui.button(this, "خلصنا — يلا نلعب", Ui.GREEN, 0xFF101010);
+        done.setOnClickListener(v -> finish());
+        bottom.addView(done);
+        root.addView(bottom);
         setContentView(root);
     }
 
