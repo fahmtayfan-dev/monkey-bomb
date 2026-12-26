@@ -68,6 +68,7 @@ public class HostEngine {
     private int lastResult = Module.IGNORED;
     private String lastStrikeReason = "";
     private long lastResultAt;
+    private long silentUntil;
 
     public void setListener(Listener listener) {
         this.listener = listener;
@@ -285,7 +286,15 @@ public class HostEngine {
         }
         strikes++;
         lastStrikeReason = reason;
-        Diag.log("strike " + strikes + "/" + maxStrikes + " reason=" + reason);
+        // A mistake costs five seconds and five seconds of silence.
+        secondsLeft = Mistake.afterPenalty(secondsLeft);
+        silentUntil = Mistake.silenceUntil(System.currentTimeMillis());
+        Diag.log("strike " + strikes + "/" + maxStrikes + " reason=" + reason
+                + " clock=" + secondsLeft + " silence=" + Mistake.SILENCE_SECONDS);
+        if (secondsLeft <= 0) {
+            finish(Protocol.STATUS_EXPLODED, "الوقت خلص بعد الغلطة");
+            return;
+        }
         if (strikes >= maxStrikes) {
             finish(Protocol.STATUS_EXPLODED, "٣ غلطات — انفجرت");
             return;
@@ -441,6 +450,11 @@ public class HostEngine {
     }
 
     /** CORRECT or WRONG for the action judged a moment ago, so the module can flash. */
+    /** Seconds of the silence penalty still to serve, 0 when talking is allowed. */
+    public int silenceLeft() {
+        return Mistake.silenceLeft(System.currentTimeMillis(), silentUntil);
+    }
+
     public String lastStrikeReason() {
         return lastStrikeReason;
     }

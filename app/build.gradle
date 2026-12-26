@@ -10,8 +10,8 @@ android {
         applicationId "com.zeyad.monkeybomb"
         minSdk 26
         targetSdk 36
-        versionCode 26
-        versionName "2.10.0"
+        versionCode 27
+        versionName "2.10.1"
     }
 
     // Release signing is configured only when the CI job provides a keystore.

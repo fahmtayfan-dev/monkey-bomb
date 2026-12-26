@@ -81,6 +81,7 @@ public final class GameView {
             View tools = ModuleViews.create(activity, moduleId, spec,
                     Roles.canTouch(role), Roles.canTouch(role), handler(listener));
             View panel = ModuleViews.panel(activity, tools);
+            panel.setId(R.id.game_bomb);
             root.addView(panel);
             if (Roles.canTouch(role)) {
                 int result = engine.lastResult();
@@ -295,8 +296,13 @@ public final class GameView {
                 engine.strikes(), engine.maxStrikes(), round, engine.lastStrikeReason())) {
             card.addView(Ui.rules(activity, line));
         }
+        if (engine.silenceLeft() > 0) {
+            card.addView(Ui.rules(activity, "عقوبة الصمت: " + engine.silenceLeft() + " ثانية — ممنوع أي حد يتكلم."));
+        }
         if (Roles.seesManual(role)) {
-            if (engine.infoHidden()) {
+            if (engine.silenceLeft() > 0) {
+                // the manual waits until the silence is over
+            } else if (engine.infoHidden()) {
                 card.addView(Ui.muted(activity, "المعلومات اتخفت مؤقتاً…"));
             } else {
                 int limit = spec.lines.size();

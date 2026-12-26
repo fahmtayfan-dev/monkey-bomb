@@ -51,6 +51,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private TextView infoClock;
     private String codeEntry = "";
     private long resultShownAt;
+    private View currentRoot;
     private boolean peeking;
     private int peekPlayer = -1;
     private Vote vote;
@@ -175,6 +176,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     @Override
     public void onTick() {
         renderClock();
+        applyDanger();
         if (engine.playing() && ClockTicks.shouldTick(engine.secondsLeft())) {
             sound.tick(ClockTicks.fast(engine.secondsLeft()));
         }
@@ -199,6 +201,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 sound.win();
             } else {
                 sound.explosion();
+                shakeScreen();
             }
         }
         render();
@@ -464,6 +467,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             render();
         });
         root.addView(start);
+        currentRoot = root;
         setContentView(root);
         return root;
     }
@@ -1023,5 +1027,41 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         root.addView(back);
         setContentView(root);
         return root;
+    }
+
+    /**
+     * The bomb feels alive: it pulses faster as the clock runs down, and the whole
+     * screen goes red in the last ten seconds.
+     */
+    private void applyDanger() {
+        if (currentRoot == null || !engine.playing()) {
+            return;
+        }
+        int left = engine.secondsLeft();
+        float red = left <= 10 ? 0.32f : (left <= 30 ? 0.12f : 0f);
+        currentRoot.setBackgroundColor(red <= 0f ? Ui.BG : Ui.mix(Ui.BG, Ui.RED, red));
+        if (new Settings(this).reduceMotion() || left > 30) {
+            return;
+        }
+        View bomb = currentRoot.findViewById(R.id.game_bomb);
+        if (bomb == null) {
+            return;
+        }
+        long duration = left <= 10 ? 90 : 180;
+        bomb.animate().scaleX(1.02f).scaleY(1.02f).setDuration(duration)
+                .withEndAction(() -> bomb.animate().scaleX(1f).scaleY(1f).setDuration(duration).start())
+                .start();
+    }
+
+    /** The explosion shakes the screen itself, unless motion is reduced. */
+    private void shakeScreen() {
+        if (new Settings(this).reduceMotion()) {
+            return;
+        }
+        View decor = getWindow().getDecorView();
+        android.animation.ObjectAnimator shake = android.animation.ObjectAnimator.ofFloat(
+                decor, "translationX", 0f, 26f, -22f, 18f, -12f, 8f, 0f);
+        shake.setDuration(520);
+        shake.start();
     }
 }
