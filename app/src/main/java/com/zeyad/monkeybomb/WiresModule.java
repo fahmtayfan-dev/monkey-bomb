@@ -62,6 +62,33 @@ public class WiresModule extends Module {
         return s;
     }
 
+    /** The page, with the rule that decided this puzzle first. */
+    private static final String[] SHORT_RULES = {
+            "لو فيه أكتر من أحمر غامق؟ قص آخر أزرق فاتح.",
+            "لو آخر سلك أصفر؟ قص أول أحمر.",
+            "لو الأزرق أكتر من اتنين؟ قص آخر أزرق غامق.",
+            "لو مفيش أبيض؟ قص السلك التاني.",
+            "لو أحمر واحد وأصفر واحد؟ قص الأصفر.",
+            "لو مفيش حاجة من دي؟ قص آخر سلك."
+    };
+
+    @Override
+    public java.util.List<String> manualLines() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        int start = Wires.startRule(electrician, twistEven);
+        if (electrician && twistEven) {
+            out.add("لو رقم الكهربجي زوجي؟ ابدأ من «مفيش أبيض».");
+        }
+        int used = Wires.ruleUsed(wires, start);
+        out.add(SHORT_RULES[used - 1]);
+        for (int i = 0; i < SHORT_RULES.length; i++) {
+            if (i != used - 1 && !out.contains(SHORT_RULES[i])) {
+                out.add(SHORT_RULES[i]);
+            }
+        }
+        return out;
+    }
+
     @Override
     public ViewSpec blindView() {
         ViewSpec s = spec("");

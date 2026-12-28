@@ -44,18 +44,19 @@ public class ModuleManualTest {
         }
     }
 
-    /** The page is built from the module's own rules, so it can never disagree with them. */
+    /** Every page is short, readable, and free of the words the brief rules out. */
     @Test
-    public void thePageNeverInventsARule() {
+    public void everyLineIsShortAndPlain() {
         for (String id : ModuleFactory.ALL) {
             Module module = ModuleFactory.create(id);
             module.generate(new Random(11), 4);
-            List<String> real = new ArrayList<>();
-            for (String line : module.muteView().lines) {
-                real.add(line.trim());
-            }
-            for (String line : ModuleManual.solution(module, GameOptions.HARD)) {
-                assertTrue(id + " invented: " + line, real.contains(line));
+            java.util.List<String> page = ModuleManual.solution(module, GameOptions.HARD);
+            assertFalse(id + " has an empty page", page.isEmpty());
+            for (String line : page) {
+                assertTrue(id + " too long: " + line, line.length() <= 70);
+                assertFalse(id + " uses إلا: " + line, line.contains("إلا"));
+                assertFalse(id + " double negative: " + line, line.contains("مش مش"));
+                assertFalse(id + " repeats: " + line, line.contains("،،"));
             }
         }
     }

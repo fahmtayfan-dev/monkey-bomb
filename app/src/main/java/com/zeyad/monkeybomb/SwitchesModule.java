@@ -76,6 +76,22 @@ public class SwitchesModule extends Module {
         return s;
     }
 
+    private static final String[] SHORT_RULES = {
+            "لو المفتاح اتقلب؟ أكّد بعده على طول.",
+            "لو لمبة منوّرة؟ ابدأ بيها، من ١ لـ٤.",
+            "لو خلصوا المنوّرين؟ كمّل بالمطفية.",
+            "لو اتطلب مفتاح تاني؟ اقلبه تاني."
+    };
+
+    @Override
+    public java.util.List<String> manualLines() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String line : SHORT_RULES) {
+            out.add(line);
+        }
+        return out;
+    }
+
     @Override
     public ViewSpec blindView() {
         ViewSpec s = spec("");

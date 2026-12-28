@@ -81,6 +81,21 @@ public abstract class Module {
     public abstract boolean isSolved();
 
     /**
+     * The short lines of this module's manual page, in the order they are tried.
+     * Modules that can say it shorter override this.
+     */
+    public List<String> manualLines() {
+        List<String> out = new ArrayList<>();
+        for (String line : muteView().lines) {
+            String clean = line == null ? "" : line.trim();
+            if (!clean.isEmpty() && !out.contains(clean)) {
+                out.add(clean);
+            }
+        }
+        return out;
+    }
+
+    /**
      * How many different choices the blind player has in front of him here. The
      * mistake limit of this module comes from this number: one less, never below one
      * and never above five.

@@ -94,6 +94,36 @@ public final class Wires {
         return size - 1;
     }
 
+    /**
+     * Which rule of the list decided the answer, as 1..6, so the manual can put that
+     * rule first on the page. Never disagrees with {@link #correctIndex}.
+     */
+    public static int ruleUsed(List<Wire> wires, int startRule) {
+        int size = wires.size();
+        if (size == 0) {
+            return 6;
+        }
+        if (startRule <= 0 && count(wires, Color.DARK_RED) > 1
+                && lastIndexOf(wires, Color.LIGHT_BLUE) >= 0) {
+            return 1;
+        }
+        if (startRule <= 1 && wires.get(size - 1).color == Color.YELLOW
+                && firstIndexOf(wires, Color.RED) >= 0) {
+            return 2;
+        }
+        if (startRule <= 2 && count(wires, Color.BLUE) + count(wires, Color.LIGHT_BLUE) > 2
+                && lastIndexOf(wires, Color.BLUE) >= 0) {
+            return 3;
+        }
+        if (count(wires, Color.WHITE) == 0) {
+            return 4;
+        }
+        if (count(wires, Color.RED) == 1 && count(wires, Color.YELLOW) == 1) {
+            return 5;
+        }
+        return 6;
+    }
+
     /** How many rules of the list match this layout: more than one means real thinking. */
     public static int applicableRules(List<Wire> wires) {
         if (wires.isEmpty()) {

@@ -64,6 +64,21 @@ public class CounterModule extends Module {
         return s;
     }
 
+    private static final String[] SHORT_RULES = {
+            "لو عايز الرقم؟ (لمبات × ٢) − الأسلاك الحمرا.",
+            "لو الرقم ظهر؟ دوس «دوس» بالعدد ده بالظبط.",
+            "لو خلصت؟ دوس «خلصت»."
+    };
+
+    @Override
+    public java.util.List<String> manualLines() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String line : SHORT_RULES) {
+            out.add(line);
+        }
+        return out;
+    }
+
     @Override
     public ViewSpec blindView() {
         ViewSpec s = spec("");

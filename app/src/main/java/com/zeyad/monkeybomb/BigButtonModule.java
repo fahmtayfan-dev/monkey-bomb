@@ -76,6 +76,46 @@ public class BigButtonModule extends Module {
         return false;
     }
 
+    /** Which rule of the list decided this button. */
+    public int ruleUsed() {
+        String word = WORDS[wordIndex];
+        String color = COLOR_NAMES[colorIndex];
+        if ("امسك".equals(word)) {
+            return 1;
+        }
+        if ("أزرق".equals(color) && "سيب".equals(word)) {
+            return 2;
+        }
+        if ("أصفر".equals(color)) {
+            return 3;
+        }
+        if ("أحمر".equals(color)) {
+            return 4;
+        }
+        return 5;
+    }
+
+    private static final String[] SHORT_RULES = {
+            "لو مكتوب «امسك»؟ امسك ٣–٦ ثواني.",
+            "لو أزرق ومكتوب «سيب»؟ دوس ضغطة.",
+            "لو أصفر؟ امسك لو الوقت زوجي، ودوس لو فردي.",
+            "لو أحمر؟ امسك ٣–٦ ثواني.",
+            "لو مفيش حاجة من دي؟ دوس ضغطة."
+    };
+
+    @Override
+    public java.util.List<String> manualLines() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        int used = ruleUsed();
+        out.add(SHORT_RULES[used - 1]);
+        for (int i = 0; i < SHORT_RULES.length; i++) {
+            if (i != used - 1 && !out.contains(SHORT_RULES[i])) {
+                out.add(SHORT_RULES[i]);
+            }
+        }
+        return out;
+    }
+
     @Override
     public ViewSpec deafView() {
         ViewSpec s = spec("القنبلة — الزرار الكبير");

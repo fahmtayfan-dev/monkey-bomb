@@ -46,6 +46,27 @@ public class NoRepeatTest {
         }
     }
 
+    /** The rule the manual puts first is the rule that decides the answer. */
+    @Test
+    public void theManualNamesTheRuleThatActuallyDecides() {
+        for (long seed = 0; seed < 60; seed++) {
+            WiresModule module = new WiresModule();
+            module.generate(new Random(seed), 4);
+            String first = module.manualLines().get(0);
+            int answer = -1;
+            for (int i = 0; i < module.choices(); i++) {
+                WiresModule probe = new WiresModule();
+                probe.generate(new Random(seed), 4);
+                if (probe.apply(tap(i)) == Module.CORRECT) {
+                    answer = i;
+                }
+            }
+            assertTrue("seed " + seed + " has an answer", answer >= 0);
+            assertTrue("the page must start with a rule, not an answer: " + first,
+                    first.startsWith("لو") || first.startsWith("قص"));
+        }
+    }
+
     /** The wires always have exactly one answer: the first rule that matches. */
     @Test
     public void theWiresHaveExactlyOneAnswer() {

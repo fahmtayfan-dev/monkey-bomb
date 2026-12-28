@@ -83,6 +83,17 @@ public class SymbolsModule extends Module {
         return s;
     }
 
+    /** The page names the order that matches this puzzle's first symbol. */
+    @Override
+    public java.util.List<String> manualLines() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.add("لو أول رمز " + symbols[0] + "؟ دوس " + (order[0] + 1) + "، " + (order[1] + 1)
+                + "، " + (order[2] + 1) + "، " + (order[3] + 1) + ".");
+        out.add("الترتيب من فوق لتحت في عمود الرمز الأول.");
+        out.add("دوس الأزرار بأرقامها بالترتيب.");
+        return out;
+    }
+
     @Override
     public ViewSpec blindView() {
         ViewSpec s = spec("");

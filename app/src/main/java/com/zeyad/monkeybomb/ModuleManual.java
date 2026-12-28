@@ -72,7 +72,7 @@ public final class ModuleManual {
             return out;
         }
         int max = maxLines(level);
-        for (String line : module.muteView().lines) {
+        for (String line : module.manualLines()) {
             String clean = line == null ? "" : line.trim();
             if (clean.isEmpty() || out.contains(clean)) {
                 continue;
