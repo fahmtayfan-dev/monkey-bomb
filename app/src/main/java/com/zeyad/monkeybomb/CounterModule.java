@@ -71,7 +71,7 @@ public class CounterModule extends Module {
     };
 
     @Override
-    public java.util.List<String> manualLines() {
+    public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String line : SHORT_RULES) {
             out.add(line);

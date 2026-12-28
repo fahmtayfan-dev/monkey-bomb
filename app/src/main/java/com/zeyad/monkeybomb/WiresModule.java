@@ -62,7 +62,6 @@ public class WiresModule extends Module {
         return s;
     }
 
-    /** The page, with the rule that decided this puzzle first. */
     private static final String[] SHORT_RULES = {
             "لو فيه أكتر من أحمر غامق؟ قص آخر أزرق فاتح.",
             "لو آخر سلك أصفر؟ قص أول أحمر.",
@@ -72,19 +71,28 @@ public class WiresModule extends Module {
             "لو مفيش حاجة من دي؟ قص آخر سلك."
     };
 
+    /**
+     * The page keeps the rules in their real order. It shows enough of them to reach
+     * the one that applies, so the reader cannot know the answer before the reader of
+     * the bomb describes it, and every line above the answer really does not match.
+     */
+    /** Which rule of the page decides this layout, 1 based. */
+    public int ruleUsed() {
+        return Wires.ruleUsed(wires, Wires.startRule(electrician, twistEven));
+    }
+
     @Override
-    public java.util.List<String> manualLines() {
+    public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
+        out.add("أول سطر ينطبق هو الحل.");
         int start = Wires.startRule(electrician, twistEven);
         if (electrician && twistEven) {
             out.add("لو رقم الكهربجي زوجي؟ ابدأ من «مفيش أبيض».");
         }
         int used = Wires.ruleUsed(wires, start);
-        out.add(SHORT_RULES[used - 1]);
-        for (int i = 0; i < SHORT_RULES.length; i++) {
-            if (i != used - 1 && !out.contains(SHORT_RULES[i])) {
-                out.add(SHORT_RULES[i]);
-            }
+        int need = Math.max(used, ModuleManual.maxLines(level));
+        for (int i = 0; i < SHORT_RULES.length && i < need; i++) {
+            out.add(SHORT_RULES[i]);
         }
         return out;
     }

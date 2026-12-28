@@ -58,7 +58,7 @@ public class MemoryModule extends Module {
 
     /** The page shows the table of the round the team is in right now. */
     @Override
-    public java.util.List<String> manualLines() {
+    public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
         int r = Math.min(Math.max(round, 0), Math.max(0, rounds - 1));
         out.add("لو الجولة " + (r + 1) + "؟ " + row(r));

@@ -30,17 +30,18 @@ public class ModuleManualTest {
     }
 
     @Test
-    public void theLevelDecidesHowManyRulesShow() {
+    public void everyPageIsShortEnoughForOneScreen() {
         assertEquals(2, ModuleManual.maxLines(GameOptions.EASY));
         assertEquals(3, ModuleManual.maxLines(GameOptions.NORMAL));
         assertEquals(4, ModuleManual.maxLines(GameOptions.HARD));
         for (String id : ModuleFactory.ALL) {
-            Module module = ModuleFactory.create(id);
-            module.generate(new Random(7), 3);
-            assertTrue(id, ModuleManual.solution(module, GameOptions.EASY).size() <= 2);
-            assertTrue(id, ModuleManual.solution(module, GameOptions.NORMAL).size() <= 3);
-            assertTrue(id, ModuleManual.solution(module, GameOptions.HARD).size() <= 4);
-            assertFalse(id + " shows nothing", ModuleManual.solution(module, GameOptions.EASY).isEmpty());
+            for (String level : new String[]{GameOptions.EASY, GameOptions.NORMAL, GameOptions.HARD}) {
+                Module module = ModuleFactory.create(id);
+                module.generate(new Random(7), 4);
+                java.util.List<String> page = ModuleManual.solution(module, level);
+                assertFalse(id + "/" + level + " shows nothing", page.isEmpty());
+                assertTrue(id + "/" + level + " is too long: " + page.size(), page.size() <= 8);
+            }
         }
     }
 

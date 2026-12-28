@@ -104,14 +104,12 @@ public class BigButtonModule extends Module {
     };
 
     @Override
-    public java.util.List<String> manualLines() {
+    public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
-        int used = ruleUsed();
-        out.add(SHORT_RULES[used - 1]);
-        for (int i = 0; i < SHORT_RULES.length; i++) {
-            if (i != used - 1 && !out.contains(SHORT_RULES[i])) {
-                out.add(SHORT_RULES[i]);
-            }
+        out.add("أول سطر ينطبق هو الحل.");
+        int need = Math.max(ruleUsed(), ModuleManual.maxLines(level));
+        for (int i = 0; i < SHORT_RULES.length && i < need; i++) {
+            out.add(SHORT_RULES[i]);
         }
         return out;
     }

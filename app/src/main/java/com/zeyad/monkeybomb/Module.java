@@ -84,7 +84,7 @@ public abstract class Module {
      * The short lines of this module's manual page, in the order they are tried.
      * Modules that can say it shorter override this.
      */
-    public List<String> manualLines() {
+    public List<String> manualLines(int level) {
         List<String> out = new ArrayList<>();
         for (String line : muteView().lines) {
             String clean = line == null ? "" : line.trim();

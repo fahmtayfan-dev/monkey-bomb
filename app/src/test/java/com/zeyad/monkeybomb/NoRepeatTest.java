@@ -46,13 +46,13 @@ public class NoRepeatTest {
         }
     }
 
-    /** The rule the manual puts first is the rule that decides the answer. */
+    /** The answer is on the page, and where it sits changes from one bomb to the next. */
     @Test
-    public void theManualNamesTheRuleThatActuallyDecides() {
+    public void theAnswerMovesBetweenBombs() {
+        Set<Integer> positions = new HashSet<>();
         for (long seed = 0; seed < 60; seed++) {
             WiresModule module = new WiresModule();
             module.generate(new Random(seed), 4);
-            String first = module.manualLines().get(0);
             int answer = -1;
             for (int i = 0; i < module.choices(); i++) {
                 WiresModule probe = new WiresModule();
@@ -62,12 +62,17 @@ public class NoRepeatTest {
                 }
             }
             assertTrue("seed " + seed + " has an answer", answer >= 0);
-            assertTrue("the page must start with a rule, not an answer: " + first,
-                    first.startsWith("لو") || first.startsWith("قص"));
+            java.util.List<String> page = module.manualLines(GameOptions.HARD);
+            assertTrue("the page must open with the rule of the page", page.get(0).contains("أول سطر"));
+            int used = module.ruleUsed();
+            assertTrue("the page must reach the rule that applies", page.size() > used);
+            positions.add(used);
         }
+        assertTrue("the answer must not always sit in the same place: " + positions,
+                positions.size() >= 3);
     }
 
-    /** The wires always have exactly one answer: the first rule that matches. */
+    /** The wires always have exactly one answer: the first rule that matches. */    /** The wires always have exactly one answer: the first rule that matches. */
     @Test
     public void theWiresHaveExactlyOneAnswer() {
         for (long seed = 0; seed < 40; seed++) {

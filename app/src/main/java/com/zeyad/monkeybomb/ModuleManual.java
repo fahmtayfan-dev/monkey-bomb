@@ -63,23 +63,19 @@ public final class ModuleManual {
     }
 
     /**
-     * The numbered rules of one module, cut to what the level shows. Never repeated:
-     * a line that was already said is skipped.
+     * The page of one module at one level. The module decides the order and how much
+     * of it is needed to reach the answer; nothing is re-sorted here, so the line that
+     * solves the puzzle lands wherever the puzzle puts it.
      */
     public static List<String> solution(Module module, String level) {
         List<String> out = new ArrayList<>();
         if (module == null) {
             return out;
         }
-        int max = maxLines(level);
-        for (String line : module.manualLines()) {
+        for (String line : module.manualLines(maxLines(level))) {
             String clean = line == null ? "" : line.trim();
-            if (clean.isEmpty() || out.contains(clean)) {
-                continue;
-            }
-            out.add(clean);
-            if (out.size() >= max) {
-                break;
+            if (!clean.isEmpty() && !out.contains(clean)) {
+                out.add(clean);
             }
         }
         return out;
