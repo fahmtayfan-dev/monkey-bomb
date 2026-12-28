@@ -246,7 +246,15 @@ public class HostEngine {
         if (count <= modules.size()) {
             return;
         }
+        // A module that is already in this bomb never comes back: the pool only holds
+        // the ones this round has not used yet.
         List<String> pool = new ArrayList<>(ModuleFactory.ALL);
+        for (Module used : modules) {
+            pool.remove(used.id());
+        }
+        if (pool.isEmpty()) {
+            pool.addAll(ModuleFactory.ALL);
+        }
         java.util.Collections.shuffle(pool, random);
         int added = 0;
         while (modules.size() < count) {

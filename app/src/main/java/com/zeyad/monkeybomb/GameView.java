@@ -382,9 +382,24 @@ public final class GameView {
                     limit = Math.min(1, limit);
                 }
                 for (int i = 0; i < limit; i++) {
-                    TextView rule = Ui.rules(activity, spec.lines.get(i));
-                    rule.setTextSize(19);
-                    card.addView(rule);
+                    String line = spec.lines.get(i);
+                    int colour = ModuleManual.colorOf(line);
+                    if (colour == 0) {
+                        TextView rule = Ui.rules(activity, line);
+                        rule.setTextSize(19);
+                        card.addView(rule);
+                    } else {
+                        // The colour the rule talks about sits right next to the word.
+                        LinearLayout row = Ui.row(activity);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.addView(Ui.dot(activity, colour, 16));
+                        TextView rule = Ui.rules(activity, line);
+                        rule.setTextSize(19);
+                        rule.setPadding(Ui.dp(activity, 8), 0, 0, 0);
+                        row.addView(rule, new LinearLayout.LayoutParams(
+                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                        card.addView(row);
+                    }
                 }
             }
         }

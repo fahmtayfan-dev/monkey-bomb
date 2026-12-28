@@ -80,7 +80,10 @@ public final class Handbook {
         Module module = ModuleFactory.create(moduleId);
         module.generate(new Random(1), 3);
         Page page = new Page(ModuleFactory.arabicName(moduleId), lead);
-        for (String line : module.muteView().lines) {
+        for (String line : ModuleManual.play(moduleId)) {
+            page.line(line);
+        }
+        for (String line : ModuleManual.solution(module, GameOptions.HARD)) {
             page.line(line);
         }
         return page;

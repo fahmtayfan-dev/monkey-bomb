@@ -1029,7 +1029,9 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         out.lines.add(slot == 0
                 ? "الدليل معاك: إنت مسؤول عن الموديولات الزوجية (٢، ٤، ٦)."
                 : "الدليل معاك: إنت مسؤول عن الموديولات الفردية (١، ٣، ٥).");
-        out.lines.addAll(spec.lines);
+        // The page follows the round's manual level: two rules on easy, three on
+        // normal, four on hard. The lines are the module's own, never a rewrite.
+        out.lines.addAll(ModuleManual.solution(module, new GameOptions(this).manualLevel()));
         return out;
     }
 
