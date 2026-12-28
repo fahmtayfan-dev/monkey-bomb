@@ -62,7 +62,7 @@ public class NoRepeatTest {
                 }
             }
             assertTrue("seed " + seed + " has an answer", answer >= 0);
-            java.util.List<String> page = module.manualLines(GameOptions.HARD);
+            java.util.List<String> page = module.manualLines(ModuleManual.maxLines(GameOptions.HARD));
             assertTrue("the page must open with the rule of the page", page.get(0).contains("أول سطر"));
             int used = module.ruleUsed();
             assertTrue("the page must reach the rule that applies", page.size() > used);
