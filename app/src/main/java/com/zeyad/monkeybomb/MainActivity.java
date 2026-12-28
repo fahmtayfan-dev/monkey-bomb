@@ -98,26 +98,38 @@ public class MainActivity extends Activity {
         playerCard.addView(playerRow);
         inner.addView(playerCard);
 
+        // The two ways to play, side by side at the top of the home screen.
+        LinearLayout modes = Ui.row(this);
+        Button singlePhone = Ui.button(this, "تلفون واحد", Ui.YELLOW, 0xFF101010);
+        singlePhone.setOnClickListener(v -> startActivity(new Intent(this, PassPlaySetupActivity.class)));
+        Button room = Ui.button(this, "روم", Ui.CARD2, Ui.TEXT);
+        room.setOnClickListener(v -> chooseRoom());
+        LinearLayout.LayoutParams modeLp = new LinearLayout.LayoutParams(0, Ui.dp(this, 56), 1f);
+        modeLp.setMargins(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
+        singlePhone.setLayoutParams(modeLp);
+        room.setLayoutParams(modeLp);
+        modes.addView(singlePhone);
+        modes.addView(room);
+        inner.addView(modes);
+
         Button play = Ui.primary(this, "كمّل الحملة");
         play.setOnClickListener(v -> startCampaign());
         inner.addView(play);
 
-        List<View> modes = new ArrayList<>();
-        modes.add(modeTile("اعمل روم", "٣ موبايلات على نفس الشبكة", Icons.SECTION_ROOM,
+        List<View> tiles = new ArrayList<>();
+        tiles.add(modeTile("اعمل روم", "٣ موبايلات على نفس الشبكة", Icons.SECTION_ROOM,
                 () -> startLobby("HOST", "CUSTOM")));
-        modes.add(modeTile("ادخل روم", "انضم لصاحبك", Icons.SECTION_JOIN,
+        tiles.add(modeTile("ادخل روم", "انضم لصاحبك", Icons.SECTION_JOIN,
                 () -> startLobby("JOIN", null)));
-        modes.add(modeTile("جهاز واحد", "٣–٧ لاعبين على موبايل واحد", Icons.SECTION_PHONE,
-                () -> startActivity(new Intent(this, PassPlaySetupActivity.class))));
-        modes.add(modeTile("مخصص", "الوقت والموديولات والصعوبة", Icons.SECTION_CUSTOM,
+        tiles.add(modeTile("مخصص", "الوقت والموديولات والصعوبة", Icons.SECTION_CUSTOM,
                 () -> startCustom()));
-        modes.add(modeTile("بلا نهاية", "مراحل عشوائية بلا آخر", Icons.SECTION_ENDLESS,
+        tiles.add(modeTile("بلا نهاية", "مراحل عشوائية بلا آخر", Icons.SECTION_ENDLESS,
                 () -> startLobby("HOST", "ENDLESS")));
-        modes.add(modeTile("تدريب", "اتعلم الموديولات والأدوار", Icons.SECTION_TRAIN,
+        tiles.add(modeTile("تدريب", "اتعلم الموديولات والأدوار", Icons.SECTION_TRAIN,
                 () -> startActivity(new Intent(this, TrainingActivity.class))));
-        modes.add(modeTile("الدليل", "الكتاب كامل بفهرس", Icons.SECTION_BOOK,
+        tiles.add(modeTile("الدليل", "الكتاب كامل بفهرس", Icons.SECTION_BOOK,
                 () -> startActivity(new Intent(this, ManualActivity.class))));
-        inner.addView(Ui.grid(this, 2, modes));
+        inner.addView(Ui.grid(this, 2, tiles));
 
         LinearLayout strip = Ui.card(this);
         strip.addView(Ui.muted(this, "اتفكّت " + progress.defused()
@@ -265,6 +277,21 @@ public class MainActivity extends Activity {
         }
         prefs().edit().putString("name", name).apply();
         startActivity(new Intent(this, CustomSetupActivity.class));
+    }
+
+    /** "روم": either open one or join your friend's. */
+    private void chooseRoom() {
+        String name = nameField.getText().toString().trim();
+        if (name.isEmpty()) {
+            nameField.setError("اكتب اسمك الأول");
+            return;
+        }
+        prefs().edit().putString("name", name).apply();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("روم — ٣ موبايلات على نفس الشبكة")
+                .setItems(new String[]{"اعمل روم", "ادخل روم"}, (dialog, which) ->
+                        startLobby(which == 0 ? "HOST" : "JOIN", which == 0 ? "CUSTOM" : null))
+                .show();
     }
 
     private void startLobby(String mode, String gameMode) {
