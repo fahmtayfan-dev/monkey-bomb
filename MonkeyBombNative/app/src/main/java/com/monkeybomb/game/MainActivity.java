@@ -154,6 +154,7 @@ public class MainActivity extends Activity {
         String handoverNext = "reveal"; // reveal / phase / peek
         String peekRole, returnPhase = "deaf";
         boolean started, finished, won, hintUsed, deafSilent, surprisesOn = true, warned30;
+        boolean paused; // إيقاف مؤقت: الوقت يقف والشاشة تتقفل
         int hintsLeft = GameLogic.WITNESS_HINTS;
         boolean freezeUsed, sabotageUsed;
         long freezeUntil;
@@ -5124,7 +5125,7 @@ public class MainActivity extends Activity {
             if (g == null || !g.started || g.finished) return;
             boolean authority = room == null || room.isHost;
             // الوقت بيقف بس في لفة توزيع الأدوار، وبيشتغل في التسليم واللعب
-            boolean frozen = now < g.freezeUntil || "reveal".equals(g.phase);
+            boolean frozen = now < g.freezeUntil || "reveal".equals(g.phase) || g.paused;
             // عميل روم مش أبو ساعة: الوقت مقنّع (-١) وما يتحسبش محليًا
             if (!frozen && g.remainingMs >= 0)
                 g.remainingMs = Math.max(0, g.remainingMs - dt);
@@ -5405,12 +5406,14 @@ public class MainActivity extends Activity {
             } else if ("peek".equals(g.handoverNext)) {
                 g.phase = "peek";
             } else {
+                g.paused = false;
                 g.phase = "play";
                 if (!g.started) beginTimer(g);
             }
             show("play");
         }));
-        TextView note = text(g.started ? "الساعة شغالة، سلّم بسرعة"
+        TextView note = text(g.paused ? "الساعة واقفة — دوس لما تكونوا جاهزين"
+                : g.started ? "الساعة شغالة، سلّم بسرعة"
                 : "الساعة واقفة لحد ما تبدأ الجولة", 14.5f, MUTED, tReg);
         note.setGravity(Gravity.CENTER);
         col.addView(note, matchWrap(14, 0));
@@ -5799,6 +5802,14 @@ public class MainActivity extends Activity {
                     roleGuideTab = false;
                     g.phase = "peekSelf";
                     show("play");
+                }),
+                button("إيقاف", R.drawable.ic_lock, BTN_GHOST, 60, () -> {
+                    g.paused = true;
+                    Player holder = playerByRole(g, g.currentPhase);
+                    g.handoverTo = holder == null ? 0 : Math.max(0, g.players.indexOf(holder));
+                    g.handoverNext = "phase";
+                    g.phase = "handover";
+                    show("play");
                 })), matchWrap(0, 12));
         col.addView(button("سلّم ل" + nextPlayer.name, R.drawable.ic_hand,
                 BTN_PRIMARY, 64, () -> {
@@ -6012,6 +6023,16 @@ public class MainActivity extends Activity {
             col.addView(button("اخرج من الروم", 0, BTN_GHOST, 52, this::leaveRoom));
             return;
         }
+        // نفس اللاعبين فورًا، والأدوار بتلف
+        col.addView(button("العبوا تاني — نفس اللاعبين", R.drawable.ic_play,
+                BTN_PRIMARY, 64, () -> {
+                    Setup s = setup != null ? setup : new Setup();
+                    s.count = g.players.size();
+                    s.names = new ArrayList<>();
+                    for (Player p : g.players) s.names.add(p.name);
+                    setup = s;
+                    startPassGame(true);
+                }), matchWrap(0, 12));
         if (g.won && "campaign".equals(g.mode) && g.stage < GameLogic.CAMPAIGN_STAGES) {
             col.addView(button("المرحلة اللي بعدها (" + GameLogic.ar(g.stage + 1) + ")",
                     R.drawable.ic_play, BTN_GREEN, 64, () -> {
