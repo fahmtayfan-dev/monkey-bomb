@@ -301,7 +301,10 @@ public class MainActivity extends Activity {
                     Manifest.permission.BLUETOOTH_CONNECT,
                     Manifest.permission.BLUETOOTH_SCAN,
                     Manifest.permission.NEARBY_WIFI_DEVICES,
-                    Manifest.permission.ACCESS_FINE_LOCATION
+                    // FINE and COARSE together: Android 12+ shows the precise/approximate
+                    // dialog, and Nearby only works when the precise one is granted.
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
             };
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -309,10 +312,14 @@ public class MainActivity extends Activity {
                     Manifest.permission.BLUETOOTH_ADVERTISE,
                     Manifest.permission.BLUETOOTH_CONNECT,
                     Manifest.permission.BLUETOOTH_SCAN,
-                    Manifest.permission.ACCESS_FINE_LOCATION
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
             };
         }
-        return new String[]{Manifest.permission.ACCESS_FINE_LOCATION};
+        return new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        };
     }
 
     @Override
