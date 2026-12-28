@@ -1330,8 +1330,8 @@ public class MainActivity extends Activity {
         LinearLayout col = vcol();
         col.setPadding(dp(18), dp(14), dp(18), dp(40));
         col.addView(screenHead("تلفون واحد", () -> show("home")));
-        col.addView(text("التلفون بيتلف بينكم: الأطرش بيتكلم، الأخرس "
-                + "بيشاور، والأعمى بينفّذ. بين كل دور شاشة قفل، ومحدش يشوف دور غيره.",
+        col.addView(text("التلفون بيتلف بينكم: الوصّاف بيتكلم، صاحب الدليل "
+                + "بيشاور، والمنفّذ بينفّذ. بين كل دور شاشة قفل، ومحدش يشوف دور غيره.",
                 16.5f, MUTED, tReg), matchWrap(8, 18));
         LinearLayout camp = card();
         camp.addView(text("الحملة", 24, TEXT, tBold));
@@ -1480,9 +1480,9 @@ public class MainActivity extends Activity {
         rules.addView(text("قواعد مهمة", 20, YELLOW, tBold));
         String[] lines = {
                 "الغلطات المسموحة على حسب اختيارات كل موديول (٣ أسلاك = غلطتين) وبتتحسب للقنبلة كلها كمان، والرقم باين في اللعب قبل ما تغلط. كل غلطة −١٥ ثانية و٥ ثواني صمت، ومن المرحلة ١٥ قص السلك الغلط يفجّر فورًا.",
-                "كلام الأعمى أو الأخرس = غلطة، دوسوا «حد اتكلم».",
+                "كلام المنفّذ أو صاحب الدليل = غلطة، دوسوا «حد اتكلم».",
                 "من مرحلة ١٠: الكل يشاور، محدش يتكلم.",
-                "كل لاعب يشوف دوره بزرار «شوف دوري»، والساعة تبدأ مع دور الأعمى بس.",
+                "كل لاعب يشوف دوره بزرار «شوف دوري»، والساعة تبدأ مع دور المنفّذ بس.",
                 "٢١ موديول: من الكابل والآلة الحاسبة لحد موديولات الفوضى اللي بتفضل تطالب بالانتباه.",
                 "كل دور له كتابه الخاص: غلاف وفهرس وجداول بحث بتتولد كل جلسة وبتتقلّب زي الكتاب الحقيقي."
         };
@@ -1493,7 +1493,7 @@ public class MainActivity extends Activity {
         }
         col.addView(rules, matchWrap(0, 16));
 
-        TextView extra = text("الأساسيين خمسة: الأطرش والأخرس والأعمى وأبو ساعة والكهربجي. "
+        TextView extra = text("الأساسيين خمسة: الوصّاف وصاحب الدليل والمنفّذ وأبو ساعة والكهربجي. "
                 + "المخرب اختياري بمفتاح ومقفول افتراضيًا. ولو ٦ والمخرب مقفول، السادس أخرس تاني والدليل متقسم بين الاتنين. "
                 + "وكل جولة ليها جو مختلف: مترو، مستشفى، سفينة… "
                 + "نفس الألغاز والقواعد، والشكل والكلام بيتغيروا. وآخر الجولة كل لاعب بياخد نجوم على سرعته ودقته وهو ماسك التلفون.",
@@ -2326,7 +2326,7 @@ public class MainActivity extends Activity {
 
     /**
      * كارت الموديول (نسخة ١): الاسم يمين ولمبة حمرا شمال، مسامير في الأركان.
-     * gray: الأعمى. act: الأعمى بينفّذ.
+     * gray: المنفّذ. act: المنفّذ بينفّذ.
      */
     private View renderModule(GameLogic.Module m, boolean gray, boolean act,
                               boolean playback, boolean hasKey, boolean trainMode) {
@@ -2478,7 +2478,7 @@ public class MainActivity extends Activity {
             if (m.selected < 0) cutBtn.setAlpha(0.45f);
             col.addView(cutBtn, matchWrap(16, 0));
         } else if (!gray) {
-            TextView note = text("لمسة تحدد السلك، والتأكيد قبل القص عند الأعمى.",
+            TextView note = text("لمسة تحدد السلك، والتأكيد قبل القص عند المنفّذ.",
                     14.5f, MUTED, tReg);
             note.setLineSpacing(0, 1.5f);
             col.addView(note, matchWrap(14, 0));
@@ -3163,8 +3163,8 @@ public class MainActivity extends Activity {
                     kg.setStroke(Math.max(1, dp(1)), 0xFF0D1116);
                     key.setBackground(rippleBg(kg, 10, 0x33FFFFFF));
                     key.setElevation(dp(6));
-                    // الأرقام للأعمى/التدريب بس — الأطرش يشوف الألوان
-                    // من غير أرقام عشان التحويل يفضل شغل الأخرس
+                    // الأرقام للأعمى/التدريب بس — الوصّاف يشوف الألوان
+                    // من غير أرقام عشان التحويل يفضل شغل صاحب الدليل
                     TextView n = text(gray || train ? GameLogic.ar(i + 1) : "", 18,
                             gray && !train ? TEXT : 0xFF090B0E, tBold);
                     n.setGravity(Gravity.CENTER);
@@ -3320,8 +3320,8 @@ public class MainActivity extends Activity {
                 }
                 col.addView(grid);
                 TextView note = text(showInfo
-                        ? "النقطة الصفرا مكانكم، والهدف الأخضر آخر المتاهة. الحيطة في خريطة الأخرس."
-                        : "اتحرك بالإشارة، والخريطة مع الأخرس.",
+                        ? "النقطة الصفرا مكانكم، والهدف الأخضر آخر المتاهة. الحيطة في خريطة صاحب الدليل."
+                        : "اتحرك بالإشارة، والخريطة مع صاحب الدليل.",
                         15, MUTED, tReg);
                 note.setGravity(Gravity.CENTER);
                 note.setLineSpacing(0, 1.5f);
@@ -3441,7 +3441,7 @@ public class MainActivity extends Activity {
             }
             case "pressure": case "sliderkeep": case "balance": {
                 GaugeView gauge = new GaugeView(this);
-                gauge.hideZone = !train; // المدى الآمن في جدول الأخرس بس
+                gauge.hideZone = !train; // المدى الآمن في جدول صاحب الدليل بس
                 gauge.balanceMode = "balance".equals(m.type);
                 gauge.value = m.vals[0];
                 gauge.lo = m.nums[0];
@@ -3486,7 +3486,7 @@ public class MainActivity extends Activity {
                 col.addView(big);
                 TextView note = text(gray && !train
                         ? "دوس إسكات لما الفريق يشاور لك، لا بدري ولا متأخر."
-                        : "ثانية ويرن. الإسكات في عتبة جدول الأخرس، بدري غلطة.",
+                        : "ثانية ويرن. الإسكات في عتبة جدول صاحب الدليل، بدري غلطة.",
                         16, MUTED, tReg);
                 note.setGravity(Gravity.CENTER);
                 col.addView(note, matchWrap(4, 16));
@@ -4135,114 +4135,114 @@ public class MainActivity extends Activity {
         String blindLine, deafLine, muteLine;
         switch (type) {
             case "wires":
-                blindLine = "الأعمى بيحس بالأسلاك وبيقص اللي يتقاله رقمه.";
-                deafLine = "الأطرش بيشوف ألوان الأسلاك وبيقول أول لون والعدد.";
-                muteLine = "الأخرس بيدور على أول سلك والعدد وبيشاور على الرقم.";
+                blindLine = "المنفّذ بيحس بالأسلاك وبيقص اللي يتقاله رقمه.";
+                deafLine = "الوصّاف بيشوف ألوان الأسلاك وبيقول أول لون والعدد.";
+                muteLine = "صاحب الدليل بيدور على أول سلك والعدد وبيشاور على الرقم.";
                 break;
             case "calc":
-                blindLine = "الأعمى بيحس بالكيباد وبيكتب الناتج اللي يسمعه.";
-                deafLine = "الأطرش بيشوف الرقمين والعلامة وبيقولهم.";
-                muteLine = "الأخرس بيدور على العلامة وبيشاور على الناتج.";
+                blindLine = "المنفّذ بيحس بالكيباد وبيكتب الناتج اللي يسمعه.";
+                deafLine = "الوصّاف بيشوف الرقمين والعلامة وبيقولهم.";
+                muteLine = "صاحب الدليل بيدور على العلامة وبيشاور على الناتج.";
                 break;
             case "direction":
-                blindLine = "الأعمى بيحس بأزرار الاتجاهات وبيدوس اللي يتقاله.";
-                deafLine = "الأطرش بيشوف لون السهم واتجاهه وبيقولهم.";
-                muteLine = "الأخرس بيدور على لون السهم وبيشاور على الاتجاه.";
+                blindLine = "المنفّذ بيحس بأزرار الاتجاهات وبيدوس اللي يتقاله.";
+                deafLine = "الوصّاف بيشوف لون السهم واتجاهه وبيقولهم.";
+                muteLine = "صاحب الدليل بيدور على لون السهم وبيشاور على الاتجاه.";
                 break;
             case "colorslider":
-                blindLine = "الأعمى بيحس بالسلايدرات وبيظبط كل واحد على رقمه.";
-                deafLine = "الأطرش بيشوف الكود وبيقوله زي ما هو.";
-                muteLine = "الأخرس بيدور على الكود وبيشاور على المواضع.";
+                blindLine = "المنفّذ بيحس بالسلايدرات وبيظبط كل واحد على رقمه.";
+                deafLine = "الوصّاف بيشوف الكود وبيقوله زي ما هو.";
+                muteLine = "صاحب الدليل بيدور على الكود وبيشاور على المواضع.";
                 break;
             case "sounds":
-                blindLine = "الأعمى بيسمع الأصوات وبيختار اللي يتوصف له.";
-                deafLine = "الأطرش بيشوف العلامة وبيقولها.";
-                muteLine = "الأخرس بيدور على العلامة وبيشاور على الصوت الصح.";
+                blindLine = "المنفّذ بيسمع الأصوات وبيختار اللي يتوصف له.";
+                deafLine = "الوصّاف بيشوف العلامة وبيقولها.";
+                muteLine = "صاحب الدليل بيدور على العلامة وبيشاور على الصوت الصح.";
                 break;
             case "symbols":
-                blindLine = "الأعمى بيحس بأزرار الرموز وبيدوس بالترتيب اللي يسمعه.";
-                deafLine = "الأطرش بيشوف الرموز وبيوصف شكل كل واحد.";
-                muteLine = "الأخرس بيدور على عمود الرموز وبيشاور من فوق لتحت.";
+                blindLine = "المنفّذ بيحس بأزرار الرموز وبيدوس بالترتيب اللي يسمعه.";
+                deafLine = "الوصّاف بيشوف الرموز وبيوصف شكل كل واحد.";
+                muteLine = "صاحب الدليل بيدور على عمود الرموز وبيشاور من فوق لتحت.";
                 break;
             case "piano":
-                blindLine = "الأعمى بيحس بالمفاتيح المرقمة وبيدوس الأرقام بالترتيب.";
-                deafLine = "الأطرش بيشوف تتابع الألوان وبيقوله بالترتيب.";
-                muteLine = "الأخرس بيدور على كل لون وبيشاور على رقم مفتاحه.";
+                blindLine = "المنفّذ بيحس بالمفاتيح المرقمة وبيدوس الأرقام بالترتيب.";
+                deafLine = "الوصّاف بيشوف تتابع الألوان وبيقوله بالترتيب.";
+                muteLine = "صاحب الدليل بيدور على كل لون وبيشاور على رقم مفتاحه.";
                 break;
             case "memory":
-                blindLine = "الأعمى بيحس بأزرار الألوان وبيدوس اللي يتقاله.";
-                deafLine = "الأطرش بيشوف اللون اللي ومض وبيقوله.";
-                muteLine = "الأخرس بيدور على اللون اللي ومض وبيشاور على الضغطة.";
+                blindLine = "المنفّذ بيحس بأزرار الألوان وبيدوس اللي يتقاله.";
+                deafLine = "الوصّاف بيشوف اللون اللي ومض وبيقوله.";
+                muteLine = "صاحب الدليل بيدور على اللون اللي ومض وبيشاور على الضغطة.";
                 break;
             case "simon":
-                blindLine = "الأعمى بيحس بأزرار الألوان وبيكرر التتابع اللي يسمعه.";
-                deafLine = "الأطرش بيشوف الومضات وقال ولا ما قالش وبيقولهم.";
-                muteLine = "الأخرس بيبدّل الألوان من الجدول وبيشاور على الترتيب.";
+                blindLine = "المنفّذ بيحس بأزرار الألوان وبيكرر التتابع اللي يسمعه.";
+                deafLine = "الوصّاف بيشوف الومضات وقال ولا ما قالش وبيقولهم.";
+                muteLine = "صاحب الدليل بيبدّل الألوان من الجدول وبيشاور على الترتيب.";
                 break;
             case "morse":
-                blindLine = "الأعمى بيحس بعجلة التردد وبيظبطها ويدوس إرسال.";
-                deafLine = "الأطرش بيشوف الومضات نقطة وشرطة وبيقولها بالترتيب.";
-                muteLine = "الأخرس بيعرف الكلمة وبيدور عليها وبيشاور على التردد.";
+                blindLine = "المنفّذ بيحس بعجلة التردد وبيظبطها ويدوس إرسال.";
+                deafLine = "الوصّاف بيشوف الومضات نقطة وشرطة وبيقولها بالترتيب.";
+                muteLine = "صاحب الدليل بيعرف الكلمة وبيدور عليها وبيشاور على التردد.";
                 break;
             case "maze":
-                blindLine = "الأعمى بيحس بأزرار الاتجاهات وبيتحرك خطوة خطوة.";
-                deafLine = "الأطرش بيشوف النقطة والهدف وبيقول مكانهم.";
-                muteLine = "الأخرس بيشوف الخريطة وبيوجّه بعيد عن الحوائط.";
+                blindLine = "المنفّذ بيحس بأزرار الاتجاهات وبيتحرك خطوة خطوة.";
+                deafLine = "الوصّاف بيشوف النقطة والهدف وبيقول مكانهم.";
+                muteLine = "صاحب الدليل بيشوف الخريطة وبيوجّه بعيد عن الحوائط.";
                 break;
             case "switches":
-                blindLine = "الأعمى بيحس بالمفاتيح وبيظبطها فوق وتحت ويأكد.";
-                deafLine = "الأطرش بيشوف ألوان اللمبات وبيقولها بالترتيب.";
-                muteLine = "الأخرس بيدور على لون كل لمبة وبيشاور فوق ولا تحت.";
+                blindLine = "المنفّذ بيحس بالمفاتيح وبيظبطها فوق وتحت ويأكد.";
+                deafLine = "الوصّاف بيشوف ألوان اللمبات وبيقولها بالترتيب.";
+                muteLine = "صاحب الدليل بيدور على لون كل لمبة وبيشاور فوق ولا تحت.";
                 break;
             case "counter":
-                blindLine = "الأعمى بيحس بالكيباد وبيكتب الرقم اللي يسمعه.";
-                deafLine = "الأطرش بيشوف عدد اللمبات والأسلاك الحمرا وبيقولهم.";
-                muteLine = "الأخرس بيدور على الصف والعمود وبيشاور على الرقم.";
+                blindLine = "المنفّذ بيحس بالكيباد وبيكتب الرقم اللي يسمعه.";
+                deafLine = "الوصّاف بيشوف عدد اللمبات والأسلاك الحمرا وبيقولهم.";
+                muteLine = "صاحب الدليل بيدور على الصف والعمود وبيشاور على الرقم.";
                 break;
             case "button":
-                blindLine = "الأعمى بيحس بالزرار الكبير وبيدوس أو يمسك زي ما يتقاله.";
-                deafLine = "الأطرش بيشوف لون الزرار وكلمته وبيقولهم.";
-                muteLine = "الأخرس بيدور على اللون والكلمة وبيشاور تدوس إزاي.";
+                blindLine = "المنفّذ بيحس بالزرار الكبير وبيدوس أو يمسك زي ما يتقاله.";
+                deafLine = "الوصّاف بيشوف لون الزرار وكلمته وبيقولهم.";
+                muteLine = "صاحب الدليل بيدور على اللون والكلمة وبيشاور تدوس إزاي.";
                 break;
             case "hotbuttons":
-                blindLine = "الأعمى بيحس بالزرارين وبيدوس اللي يتقاله بس.";
-                deafLine = "الأطرش بيشوف لون الزرار الأول وبيقوله.";
-                muteLine = "الأخرس بيدور على اللون وبيشاور الصح الأول ولا التاني.";
+                blindLine = "المنفّذ بيحس بالزرارين وبيدوس اللي يتقاله بس.";
+                deafLine = "الوصّاف بيشوف لون الزرار الأول وبيقوله.";
+                muteLine = "صاحب الدليل بيدور على اللون وبيشاور الصح الأول ولا التاني.";
                 break;
             case "dial":
-                blindLine = "الأعمى بيحس بالقرص وبيدوس وقف لما يتقاله.";
-                deafLine = "الأطرش بيشوف رقم القرص والإبرة وبيقولهم.";
-                muteLine = "الأخرس بيدور على الرقم وبيشاور على زاوية الوقف.";
+                blindLine = "المنفّذ بيحس بالقرص وبيدوس وقف لما يتقاله.";
+                deafLine = "الوصّاف بيشوف رقم القرص والإبرة وبيقولهم.";
+                muteLine = "صاحب الدليل بيدور على الرقم وبيشاور على زاوية الوقف.";
                 break;
             case "lock":
-                blindLine = "الأعمى بيحس بعجلات القفل وبيظبط الكود اللي يسمعه.";
-                deafLine = "الأطرش بيشوف العلامة وبيقولها.";
-                muteLine = "الأخرس بيدور على العلامة وبيشاور على الكود.";
+                blindLine = "المنفّذ بيحس بعجلات القفل وبيظبط الكود اللي يسمعه.";
+                deafLine = "الوصّاف بيشوف العلامة وبيقولها.";
+                muteLine = "صاحب الدليل بيدور على العلامة وبيشاور على الكود.";
                 break;
             case "pressure":
-                blindLine = "الأعمى بيحس بالصمام وبيضخ ويفرّغ عشان يثبّت المؤشر.";
-                deafLine = "الأطرش بيشوف المؤشر وبيقول يضخ ولا يفرّغ.";
-                muteLine = "الأخرس معاه المدى الآمن وبيشاور يضخ ولا يفرّغ.";
+                blindLine = "المنفّذ بيحس بالصمام وبيضخ ويفرّغ عشان يثبّت المؤشر.";
+                deafLine = "الوصّاف بيشوف المؤشر وبيقول يضخ ولا يفرّغ.";
+                muteLine = "صاحب الدليل معاه المدى الآمن وبيشاور يضخ ولا يفرّغ.";
                 break;
             case "sliderkeep":
-                blindLine = "الأعمى بيحس بالسلايدر وبيفضل يرجّعه جوه المدى.";
-                deafLine = "الأطرش بيشوف القيمة وبيقول يزود ولا ينقص.";
-                muteLine = "الأخرس معاه المدى المطلوب وبيشاور يزوّد ولا يقلل.";
+                blindLine = "المنفّذ بيحس بالسلايدر وبيفضل يرجّعه جوه المدى.";
+                deafLine = "الوصّاف بيشوف القيمة وبيقول يزود ولا ينقص.";
+                muteLine = "صاحب الدليل معاه المدى المطلوب وبيشاور يزوّد ولا يقلل.";
                 break;
             case "alarm":
-                blindLine = "الأعمى بيحس بزرار الإسكات وبيدوسه على إشارة الفريق بس.";
-                deafLine = "الأطرش بيشوف العدّاد وبيعدّ بصوت عالي.";
-                muteLine = "الأخرس معاه عتبة الإسكات وبيشاور في لحظتها.";
+                blindLine = "المنفّذ بيحس بزرار الإسكات وبيدوسه على إشارة الفريق بس.";
+                deafLine = "الوصّاف بيشوف العدّاد وبيعدّ بصوت عالي.";
+                muteLine = "صاحب الدليل معاه عتبة الإسكات وبيشاور في لحظتها.";
                 break;
             case "balance":
-                blindLine = "الأعمى بيحس بالميزان وبيحط الوزن عكس الميل.";
-                deafLine = "الأطرش بيشوف الميل وبيقول الوزن يتحط فين.";
-                muteLine = "الأخرس معاه حد الميل الآمن وبيشاور على ناحية الوزن.";
+                blindLine = "المنفّذ بيحس بالميزان وبيحط الوزن عكس الميل.";
+                deafLine = "الوصّاف بيشوف الميل وبيقول الوزن يتحط فين.";
+                muteLine = "صاحب الدليل معاه حد الميل الآمن وبيشاور على ناحية الوزن.";
                 break;
             default:
-                blindLine = "الأعمى بينفّذ بإيده.";
-                deafLine = "الأطرش بيوصف اللي شايفه.";
-                muteLine = "الأخرس بيقرأ الجدول ويشاور.";
+                blindLine = "المنفّذ بينفّذ بإيده.";
+                deafLine = "الوصّاف بيوصف اللي شايفه.";
+                muteLine = "صاحب الدليل بيقرأ الجدول ويشاور.";
         }
         String roleLine;
         switch (role) {
@@ -4390,7 +4390,7 @@ public class MainActivity extends Activity {
     private String[] blindLines(String type) {
         switch (type) {
             case "wires": return new String[]{"حدد السلك باللمس، هيهتز تأكيدًا.",
-                    "استنى إشارة الأخرس، وبعدين دوس تأكيد القص."};
+                    "استنى إشارة صاحب الدليل، وبعدين دوس تأكيد القص."};
             case "calc": return new String[]{"اكتب الناتج اللي الفريق يقوله على الكيباد.",
                     "راجع الرقم قبل علامة الصح."};
             case "direction": return new String[]{"دوس الاتجاه اللي يتشاور لك عليه."};
@@ -4428,13 +4428,13 @@ public class MainActivity extends Activity {
             case "calc": return new String[]{"اوصف الرقمين والعلامة اللي بينهم بالظبط."};
             case "direction": return new String[]{"اوصف اتجاه السهم ولونه."};
             case "colorslider": return new String[]{"اوصف الكود وموضع كل سلايدر ملون دلوقتي."};
-            case "sounds": return new String[]{"اوصف العلامة اللي على اللوحة، والأعمى هيسمع الأصوات."};
+            case "sounds": return new String[]{"اوصف العلامة اللي على اللوحة، والمنفّذ هيسمع الأصوات."};
             case "symbols": return new String[]{"اوصف الرموز الأربعة وأماكنها بدقة."};
             case "piano": return new String[]{"اوصف تتابع الألوان بالترتيب."};
             case "memory": return new String[]{"شغّل الومضات واوصف الألوان بالترتيب."};
             case "simon": return new String[]{"قول القرد قال ولا ما قالش، واوصف الومضات بالترتيب."};
             case "morse": return new String[]{"شغّل الومضات واوصف القصير والطويل بالترتيب."};
-            case "maze": return new String[]{"اوصف مكان النقطة والهدف، والخريطة مع الأخرس."};
+            case "maze": return new String[]{"اوصف مكان النقطة والهدف، والخريطة مع صاحب الدليل."};
             case "switches": return new String[]{"اوصف لون لمبة كل مفتاح واتجاهه دلوقتي."};
             case "counter": return new String[]{"اوصف عدد اللمبات وعدد الأسلاك الحمرا."};
             case "button": return new String[]{"اوصف لون الزرار وكلمته بالظبط."};
@@ -4442,8 +4442,8 @@ public class MainActivity extends Activity {
             case "dial": return new String[]{"اوصف الرقم اللي على القرص، وراقب الإبرة واصرخ عند الزاوية."};
             case "lock": return new String[]{"اوصف العلامة اللي على القفل."};
             case "pressure": case "sliderkeep": case "balance":
-                return new String[]{"قول الرقم واتجاه حركته، والمدى الآمن عند الأخرس."};
-            case "alarm": return new String[]{"عدّ العدّاد بصوت عالي، والعتبة عند الأخرس."};
+                return new String[]{"قول الرقم واتجاه حركته، والمدى الآمن عند صاحب الدليل."};
+            case "alarm": return new String[]{"عدّ العدّاد بصوت عالي، والعتبة عند صاحب الدليل."};
             default: return new String[]{"اوصف اللي شايفه بالتفصيل."};
         }
     }
@@ -4476,16 +4476,16 @@ public class MainActivity extends Activity {
             case "simon": return new String[]{"القرد قال: نفس الترتيب. ما قالش: اعكسه.",
                     "وبعدين بدّل كل لون من الجدول."};
             case "morse": return new String[]{"فك الشفرة من الومضات، ودور على الكلمة وترددها."};
-            case "maze": return new String[]{"الخريطة معاك، وجّه الأعمى خطوة خطوة للهدف."};
+            case "maze": return new String[]{"الخريطة معاك، وجّه المنفّذ خطوة خطوة للهدف."};
             case "switches": return new String[]{"كل مفتاح فوق أو تحت حسب لون لمبته."};
             case "counter": return new String[]{"الرقم = (اللمبات × ٢) − الأسلاك الحمرا.",
                     "لو رقم الكهربجي فردي زود ١."};
             case "button": return new String[]{"قابل لون الزرار بكلمته، الخانة هي الحركة."};
             case "hotbuttons": return new String[]{"لون الزرار الأول بيقول الصح الأول ولا التاني."};
-            case "dial": return new String[]{"الرقم بيقول زاوية الوقف، والأطرش يصرخ."};
+            case "dial": return new String[]{"الرقم بيقول زاوية الوقف، والوصّاف يصرخ."};
             case "lock": return new String[]{"العلامة هي الصف، والكود ٤ أرقام تشاور بيهم."};
             case "pressure": case "sliderkeep": case "balance":
-                return new String[]{"المدى الآمن في جدولك إنت بس، والرقم عند الأطرش.",
+                return new String[]{"المدى الآمن في جدولك إنت بس، والرقم عند الوصّاف.",
                         "شاور بالاتجاه لحد ما يفضل جوه المدى لآخر لحظة."};
             case "alarm": return new String[]{"عتبة الإسكات في جدولك إنت بس.",
                     "شاور في لحظة العتبة، بدري غلطة ومتأخر غلطة."};
@@ -4540,7 +4540,7 @@ public class MainActivity extends Activity {
         }
         col.addView(renderModule(t.m, false, true, "memory".equals(t.type), false, true));
 
-        // كتاب التدريب: كتاب الأخرس بجداول الموديول الحالي
+        // كتاب التدريب: كتاب صاحب الدليل بجداول الموديول الحالي
         if (bookRole == null || !"mute".equals(bookRole) || bookModules == null
                 || bookModules.isEmpty() || bookModules.get(0) != t.m) {
             bookRole = "mute";
@@ -4769,7 +4769,7 @@ public class MainActivity extends Activity {
         Player actor = playerByRole(g, "blind");
         String who = holder != null
                 ? holder.name + " (" + GameLogic.ROLE_NAMES.get(holder.role) + ")"
-                : actor != null ? actor.name + " (الأعمى، اللي بينفّذ)" : "الفريق";
+                : actor != null ? actor.name + " (المنفّذ، اللي بينفّذ)" : "الفريق";
         g.strikeLog.add(who + ": " + (g.lastWrong.isEmpty() ? "غلطة" : g.lastWrong));
         if (g.started) g.remainingMs = Math.max(0,
                 g.remainingMs - GameLogic.STRIKE_PENALTY_SEC * 1000L);
@@ -5056,7 +5056,7 @@ public class MainActivity extends Activity {
             // 6.4: في المتقدم قص السلك الغلط يفجّر فورًا، قبلها غلطة عادية
             if ("wires".equals(m.type) && advancedStage(g)) {
                 if (room == null && holderPlayer(g) != null) holderPlayer(g).holdStrikes++;
-                g.strikeLog.add("الأعمى قص سلك غلط في الكابل، فانفجرت فورًا "
+                g.strikeLog.add("المنفّذ قص سلك غلط في الكابل، فانفجرت فورًا "
                         + "(مرحلة متقدمة). كان يتفادى بمراجعة أول سلك والعدد في الجدول قبل القص.");
                 stStrikes++;
                 saveStats();
@@ -5123,7 +5123,8 @@ public class MainActivity extends Activity {
             Game g = currentGame();
             if (g == null || !g.started || g.finished) return;
             boolean authority = room == null || room.isHost;
-            boolean frozen = now < g.freezeUntil;
+            // الوقت بيقف بس في لفة توزيع الأدوار، وبيشتغل في التسليم واللعب
+            boolean frozen = now < g.freezeUntil || "reveal".equals(g.phase);
             // عميل روم مش أبو ساعة: الوقت مقنّع (-١) وما يتحسبش محليًا
             if (!frozen && g.remainingMs >= 0)
                 g.remainingMs = Math.max(0, g.remainingMs - dt);
@@ -5383,8 +5384,6 @@ public class MainActivity extends Activity {
         turn.setGravity(Gravity.CENTER);
         col.addView(turn, matchWrap(20, 30));
 
-        boolean blindStart = "phase".equals(g.handoverNext)
-                && "blind".equals(g.currentPhase) && !g.started;
         String btnLabel;
         int btnKind;
         int btnIcon;
@@ -5392,10 +5391,6 @@ public class MainActivity extends Activity {
             btnLabel = "أنا " + to.name + " — شوف دوري";
             btnKind = BTN_GREEN;
             btnIcon = R.drawable.ic_eye;
-        } else if (blindStart) {
-            btnLabel = "أنا " + to.name + "، جاهز — شغّل الساعة";
-            btnKind = BTN_PRIMARY;
-            btnIcon = R.drawable.ic_clock;
         } else {
             btnLabel = "أنا " + to.name + "، جاهز";
             btnKind = BTN_PRIMARY;
@@ -5411,12 +5406,12 @@ public class MainActivity extends Activity {
                 g.phase = "peek";
             } else {
                 g.phase = "play";
-                if ("blind".equals(g.currentPhase) && !g.started) beginTimer(g);
+                if (!g.started) beginTimer(g);
             }
             show("play");
         }));
         TextView note = text(g.started ? "الساعة شغالة، سلّم بسرعة"
-                : "الساعة واقفة، وهتبدأ مع أول دور للأعمى", 14.5f, MUTED, tReg);
+                : "الساعة واقفة لحد ما تبدأ الجولة", 14.5f, MUTED, tReg);
         note.setGravity(Gravity.CENTER);
         col.addView(note, matchWrap(14, 0));
         // المؤقت شغال في القفل، بس الرقم لأبو ساعة بس لو موجود
@@ -5492,7 +5487,7 @@ public class MainActivity extends Activity {
                     show("play");
                 }), matchWrap(0, 12));
         TextView confirm = text("أكّد " + GameLogic.ar(g.revealIdx + 1) + " من "
-                + GameLogic.ar(g.players.size()) + " — والساعة هتبدأ مع دور الأعمى",
+                + GameLogic.ar(g.players.size()) + " — والساعة هتبدأ مع دور المنفّذ",
                 14.5f, MUTED, tReg);
         confirm.setGravity(Gravity.CENTER);
         col.addView(confirm);
@@ -5590,7 +5585,7 @@ public class MainActivity extends Activity {
             labels.addView(warn, matchWrap(2, 0));
         }
         if (!g.started) {
-            TextView wait = text("الساعة هتبدأ مع دور الأعمى", 14.5f, YELLOW, tBold);
+            TextView wait = text("الساعة هتبدأ مع دور المنفّذ", 14.5f, YELLOW, tBold);
             wait.setGravity(Gravity.END);
             labels.addView(wait, matchWrap(2, 0));
         }
@@ -5738,7 +5733,7 @@ public class MainActivity extends Activity {
                     || ("mute".equals(role) && idx2 % 2 == 0)
                     || ("mute2".equals(role) && idx2 % 2 == 1);
             if (mine && m2.tableHead != null) wrap.addView(paperTable(m2));
-            else wrap.addView(banner("جدول الموديول ده مع الأخرس التاني.", 0));
+            else wrap.addView(banner("جدول الموديول ده مع صاحب الدليل التاني.", 0));
         } else if ("blind".equals(role)) {
             wrap.addView(renderModule(m2, true, true, false,
                     hasCodeHolder(g), false));
@@ -5786,15 +5781,20 @@ public class MainActivity extends Activity {
         String nextRole = "deaf".equals(phaseRole) ? "mute"
                 : "mute".equals(phaseRole) ? "blind" : "deaf";
         Player nextPlayer = playerByRole(g, nextRole);
-        col.addView(buttonRow(
-                button("حد اتكلم", R.drawable.ic_mouthoff, BTN_DANGER, 60, () -> {
+        // الكلام مسموح للوصّاف بس، وأول مرحلتين تدريب الكلام فيهم للكل
+        boolean talkCounted = g.stage > 2 && !"deaf".equals(phaseRole);
+        View talkButton = talkCounted
+                ? button("حد اتكلم", R.drawable.ic_mouthoff, BTN_DANGER, 60, () -> {
                     if (System.currentTimeMillis() < g.silenceUntil) {
                         toast("لسه في صمت، استنوا شوية");
                         return;
                     }
                     g.lastWrong = "حد اتكلم وهو ممنوع";
                     applyStrike(g);
-                }),
+                })
+                : new View(this);
+        col.addView(buttonRow(
+                talkButton,
                 button("شوف دوري", R.drawable.ic_eye, BTN_GREEN, 60, () -> {
                     roleGuideTab = false;
                     g.phase = "peekSelf";
@@ -6242,7 +6242,7 @@ public class MainActivity extends Activity {
                 log.addView(e, matchWrap(0, 8));
             }
             log.addView(text("تتفادى إزاي؟ راجعوا الجدول قبل التنفيذ، "
-                    + "وكرروا الرقم/اللون بصوت عالي قبل ما الأعمى يتحرك.",
+                    + "وكرروا الرقم/اللون بصوت عالي قبل ما المنفّذ يتحرك.",
                     15.5f, YELLOW, tMed), matchWrap(4, 0));
             col.addView(log, matchWrap(0, 16));
         }
@@ -6270,7 +6270,7 @@ public class MainActivity extends Activity {
         col.setPadding(dp(18), dp(14), dp(18), dp(40));
         col.addView(screenHead("روم موبايلات", () -> show("home")));
         col.addView(banner("كل لاعب على موبايله، من ٣ لـ٦ لاعبين، على نفس الواي فاي. "
-                + "اقعدوا مع بعض: الأطرش بيتكلم، والأخرس بيشاور، والأعمى بينفذ. مفيش شات.", 0),
+                + "اقعدوا مع بعض: الوصّاف بيتكلم، وصاحب الدليل بيشاور، والمنفّذ بينفذ. مفيش شات.", 0),
                 matchWrap(16, 16));
         col.addView(label("اسمك"));
         EditText nameEt = field("الاسم", playerName(), false);
@@ -6549,7 +6549,7 @@ public class MainActivity extends Activity {
                 room.roleStage = 1;
                 show("play");
             }), matchWrap(0, 12));
-            TextView note = text("الساعة هتبدأ لما الأعمى يبقى جاهز ويبدأ دوره",
+            TextView note = text("الساعة هتبدأ لما المنفّذ يبقى جاهز ويبدأ دوره",
                     14.5f, MUTED, tReg);
             note.setGravity(Gravity.CENTER);
             col.addView(note);
@@ -6576,7 +6576,7 @@ public class MainActivity extends Activity {
                         }
                         show("play");
                     }), matchWrap(0, 12));
-            TextView note = text("الساعة هتبدأ مع دور الأعمى", 14.5f, MUTED, tReg);
+            TextView note = text("الساعة هتبدأ مع دور المنفّذ", 14.5f, MUTED, tReg);
             note.setGravity(Gravity.CENTER);
             col.addView(note);
             return pageNoTabs(col);
@@ -7513,7 +7513,7 @@ public class MainActivity extends Activity {
                 g.stage = Integer.parseInt(f.getOrDefault("stage", "0"));
                 g.phase = "play";
                 String mods = f.getOrDefault("modules", "");
-                // نحافظ على تحديد السلك وإدخال العدّاد المحليين عند الأعمى
+                // نحافظ على تحديد السلك وإدخال العدّاد المحليين عند المنفّذ
                 Map<String, Integer> localSelected = new HashMap<>();
                 Map<String, String> localEntry = new HashMap<>();
                 if (room.game != null) {
@@ -8020,7 +8020,7 @@ public class MainActivity extends Activity {
         double value;      // ٠..١٠٠ أو ميل
         double lo, hi;     // المنطقة الآمنة
         boolean balanceMode;
-        boolean hideZone;  // 6.5: المدى مع الأخرس بس
+        boolean hideZone;  // 6.5: المدى مع صاحب الدليل بس
 
         GaugeView(Context context) { super(context); }
 
@@ -8096,7 +8096,7 @@ public class MainActivity extends Activity {
     static class DialView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         double angle;
-        boolean hideNeedle; // الأعمى ما يشوفش الإبرة، يستنى الصرخة
+        boolean hideNeedle; // المنفّذ ما يشوفش الإبرة، يستنى الصرخة
 
         DialView(Context context) { super(context); }
 

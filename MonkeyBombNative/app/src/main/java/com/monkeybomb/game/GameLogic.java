@@ -60,19 +60,19 @@ public final class GameLogic {
     public static final String[] BUTTON_WORDS = {"اضغط", "امسك", "استنى", "فجّر"};
 
     static {
-        ROLE_NAMES.put("deaf", "الأطرش");
-        ROLE_NAMES.put("mute", "الأخرس");
-        ROLE_NAMES.put("mute2", "الأخرس");
-        ROLE_NAMES.put("blind", "الأعمى");
+        ROLE_NAMES.put("deaf", "الوصّاف");
+        ROLE_NAMES.put("mute", "صاحب الدليل");
+        ROLE_NAMES.put("mute2", "صاحب الدليل");
+        ROLE_NAMES.put("blind", "المنفّذ");
         ROLE_NAMES.put("watch", "أبو ساعة");
         ROLE_NAMES.put("electric", "الكهربجي");
         ROLE_NAMES.put("key", "الكهربجي");
         ROLE_NAMES.put("witness", "المخرب");
         ROLE_NAMES.put("saboteur", "المخرب");
-        ROLE_SHORT.put("deaf", "الأطرش");
-        ROLE_SHORT.put("mute", "الأخرس");
-        ROLE_SHORT.put("mute2", "الأخرس");
-        ROLE_SHORT.put("blind", "الأعمى");
+        ROLE_SHORT.put("deaf", "الوصّاف");
+        ROLE_SHORT.put("mute", "صاحب الدليل");
+        ROLE_SHORT.put("mute2", "صاحب الدليل");
+        ROLE_SHORT.put("blind", "المنفّذ");
         ROLE_SHORT.put("watch", "أبو ساعة");
         ROLE_SHORT.put("electric", "الكهربجي");
         ROLE_SHORT.put("key", "الكهربجي");
@@ -222,8 +222,8 @@ public final class GameLogic {
      * ولا يعدّي عدد الاختيارات ناقص واحد. «المسموح» يعني الغلطة اللي
      * بعده هي اللي تفجّر: الانفجار عند تجاوز المسموح، مش عنده.
      */
-    public static final int MAX_MODULE_STRIKES = 5;
-    public static final int MAX_BOMB_STRIKES = 6;
+    public static final int MAX_MODULE_STRIKES = 2;
+    public static final int MAX_BOMB_STRIKES = 3;
 
     /** عدد الاختيارات الحقيقية قدام اللاعب في نقطة قرار الموديول. */
     public static int moduleChoices(Module m) {
@@ -302,7 +302,7 @@ public final class GameLogic {
     }
 
     /**
-     * التوزيع النهائي: خمسة أساسيين (الأطرش، الأخرس، الأعمى، أبو ساعة،
+     * التوزيع النهائي: خمسة أساسيين (الوصّاف، صاحب الدليل، المنفّذ، أبو ساعة،
      * الكهربجي) والمخرب اختياري مقفول افتراضيًا ومش بيتوزع تلقائي.
      * ٦ والمخرب مقفول: أخرس تاني، والدليل متقسم بين الاتنين
      * (الأول الموديولات الفردية والتاني الزوجية) فمفيش حد بيتفرج.
@@ -951,7 +951,7 @@ public final class GameLogic {
                             m.solved = true;
                             return new Result("solved", null);
                         }
-                        return new Result("progress", "جولة خلصت، الأطرش يشغّل الومضات الجاية");
+                        return new Result("progress", "جولة خلصت، الوصّاف يشغّل الومضات الجاية");
                     }
                     return new Result("progress", null);
                 }
