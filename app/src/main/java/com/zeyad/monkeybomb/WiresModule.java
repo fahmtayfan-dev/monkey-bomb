@@ -90,7 +90,7 @@ public class WiresModule extends Module {
             out.add("لو رقم الكهربجي زوجي؟ ابدأ من «مفيش أبيض».");
         }
         int used = Wires.ruleUsed(wires, start);
-        int need = Math.max(used, ModuleManual.maxLines(level));
+        int need = Math.max(used, level);
         for (int i = 0; i < SHORT_RULES.length && i < need; i++) {
             out.add(SHORT_RULES[i]);
         }

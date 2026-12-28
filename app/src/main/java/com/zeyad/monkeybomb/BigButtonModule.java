@@ -107,7 +107,7 @@ public class BigButtonModule extends Module {
     public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
         out.add("أول سطر ينطبق هو الحل.");
-        int need = Math.max(ruleUsed(), ModuleManual.maxLines(level));
+        int need = Math.max(ruleUsed(), level);
         for (int i = 0; i < SHORT_RULES.length && i < need; i++) {
             out.add(SHORT_RULES[i]);
         }
