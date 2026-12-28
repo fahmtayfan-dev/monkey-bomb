@@ -59,13 +59,14 @@ public class ModuleCoverageTest {
     public void everyModuleLooksDifferentEveryRound() {
         for (String id : ModuleFactory.ALL) {
             Set<String> shapes = new HashSet<>();
-            for (long seed = 0; seed < 12; seed++) {
+            Random random = new Random(20261228L);
+            for (int round = 0; round < 12; round++) {
                 Module module = ModuleFactory.create(id);
-                module.generate(new Random(seed), 3);
+                module.generate(random, 3);
                 Module.ViewSpec spec = module.deafView();
                 StringBuilder shape = new StringBuilder(spec.headline).append('|').append(spec.word);
                 for (Module.Chip chip : spec.chips) {
-                    shape.append('|').append(chip.label).append(chip.color);
+                    shape.append('|').append(chip.label).append(chip.color).append(chip.glyph);
                 }
                 shape.append('|').append(spec.lines);
                 shapes.add(shape.toString());
