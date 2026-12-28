@@ -34,7 +34,7 @@ public final class Handbook {
         List<Page> pages = new ArrayList<>();
 
         Page idea = new Page("فكرة اللعبة", "قنبلة لازم تتفك قبل الوقت يخلص، وكل واحد معاه حتة من الحل.");
-        idea.line("محدش يقدر يحلها لوحده: الأطرش بيشوف، الأخرس معاه الدليل، والأعمى بينفّذ.");
+        idea.line("محدش يقدر يحلها لوحده: الوصّاف بيشوف، صاحب الدليل معاه القواعد، والمنفّذ بينفّذ.");
         idea.line("كل موديول بيسمح بعدد غلطات على قد اختياراته (من غلطة لخمس)، والقنبلة كلها بتسمح بـ٦ غلطات على الأكثر.");
         pages.add(idea);
 
@@ -50,7 +50,7 @@ public final class Handbook {
         pages.add(modulePage(Module.ID_SWITCHES, "الترتيب بيتحسب من اللمبات المنوّرة، مش من رقم ثابت."));
         pages.add(modulePage(Module.ID_SYMBOLS, "أول رمز بيحدد العمود، والعمود بيحدد الترتيب."));
         pages.add(modulePage(Module.ID_MEMORY, "كل جولة بتحفظ تسلسل ألوان، وبتحوّلهم لأرقام من جدول الجولة."));
-        pages.add(modulePage(Module.ID_COUNTER, "الرقم بيتحسب من معلومتين، والأعمى بيدوس العدد بالظبط."));
+        pages.add(modulePage(Module.ID_COUNTER, "الرقم بيتحسب من معلومتين، والمنفّذ بيدوس العدد بالظبط."));
 
         Page surprises = new Page("المفاجآت", "حاجات بتحصل في النص وبتخلي الفريق يتكلم أسرع.");
         surprises.line("النور بيقطع: القنبلة والمعلومات تختفي ثانيتين.");

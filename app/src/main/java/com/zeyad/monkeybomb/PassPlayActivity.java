@@ -352,6 +352,13 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     public void onTalk() {
+        if (engine.trainingLap()) {
+            // The first two stages are training: talking is free for everybody.
+            notice = "أول مرحلتين تدريب: الكلام مسموح للكل.";
+            sound.press();
+            render();
+            return;
+        }
         engine.strike("حد اتكلم");
     }
 
@@ -1016,7 +1023,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         out.headline = spec.headline;
         out.word = spec.word;
         if (!mine) {
-            out.lines.add("الموديول ده مع الأخرس التاني — اسأله عن القاعدة، ومتخمّنش.");
+            out.lines.add("الموديول ده مع صاحب الدليل التاني — اسأله عن القاعدة، ومتخمّنش.");
             return out;
         }
         out.lines.add(slot == 0

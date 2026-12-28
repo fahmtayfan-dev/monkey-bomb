@@ -583,6 +583,11 @@ public class HostEngine {
         return challenge;
     }
 
+    /** The opening stages are training: everybody may talk and nothing is counted. */
+    public boolean trainingLap() {
+        return Roles.trainingStage(stage);
+    }
+
     public boolean deafSilenced() {
         return Roles.deafMustStaySilent(stage);
     }

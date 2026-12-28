@@ -33,7 +33,7 @@ public final class Challenge {
 
     public static String title(String id) {
         if (BLIND_SLOW.equals(id)) {
-            return "تحدي الأعمى: ضغطة كل ١.٥ ثانية";
+            return "تحدي المنفّذ: ضغطة كل ١.٥ ثانية";
         }
         if (MUTE_ONE_RULE.equals(id)) {
             return "تحدي اللي مبيتكلمش: الدليل مقطوع";

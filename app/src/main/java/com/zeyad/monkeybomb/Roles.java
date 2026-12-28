@@ -10,11 +10,11 @@ package com.zeyad.monkeybomb;
  */
 public final class Roles {
 
-    /** الأطرش: the only one who may talk. Sees the bomb with colours, never touches it. */
+    /** الوصّاف: the only one who may talk. Sees the bomb with colours, never touches it. */
     public static final String DEAF = "DEAF";
-    /** الأخرس: holds the manual, listens, and points with his hands. */
+    /** صاحب الدليل: holds the manual, reads the rule and points at the answer. */
     public static final String MUTE = "MUTE";
-    /** الأعمى: silent, grey screen with the tools only. He holds the phone and does the work. */
+    /** المنفّذ: silent, grey screen with the tools only. He holds the phone and does the work. */
     public static final String BLIND = "BLIND";
     /** أبو ساعة: the only one who sees the clock and the mistakes. */
     public static final String HOUR = "HOUR";
@@ -33,8 +33,16 @@ public final class Roles {
     public static final int MIN_PLAYERS = 3;
     public static final int MAX_PLAYERS = 6;
 
-    /** From this stage the deaf player is also forbidden to talk or gesture. */
+    /** The first two stages are training: everybody may talk, and nobody is counted. */
+    public static final int TRAINING_STAGES = 2;
+
+    /** From this stage the reader is also forbidden to talk or gesture. */
     public static final int SILENT_DEAF_FROM_STAGE = 10;
+
+    /** The opening stages: talking is free for everybody. */
+    public static boolean trainingStage(int stage) {
+        return stage <= TRAINING_STAGES;
+    }
 
     private Roles() {
     }
@@ -94,13 +102,13 @@ public final class Roles {
 
     public static String title(String role) {
         if (DEAF.equals(role)) {
-            return "الأطرش";
+            return "الوصّاف";
         }
         if (MUTE.equals(role)) {
-            return "الأخرس";
+            return "صاحب الدليل";
         }
         if (BLIND.equals(role)) {
-            return "الأعمى";
+            return "المنفّذ";
         }
         if (HOUR.equals(role)) {
             return "أبو ساعة";
@@ -117,13 +125,13 @@ public final class Roles {
     /** The one line a player reads about his own job. */
     public static String job(String role) {
         if (DEAF.equals(role)) {
-            return "إنت الوحيد اللي بيتكلم. شايف القنبلة بألوانها، وبتوصفها للفريق. ممنوع تلمسها وممنوع تشوف الدليل.";
+            return "إنت الوحيد اللي بيتكلم. بتشوف القنبلة وبتقول فيها إيه، وممنوع تلمسها وممنوع تشوف الدليل.";
         }
         if (MUTE.equals(role)) {
-            return "معاك الدليل. بتسمع الوصف، وبتطلع الحل بالقواعد، وبتشاور للأعمى من غير كلام.";
+            return "معاك الدليل. بتقرا القاعدة، وبتشاور بالحل للمنفّذ من غير كلام.";
         }
         if (BLIND.equals(role)) {
-            return "إنت اللي ماسك التلفون وبتنفّذ. شاشتك فيها الأدوات بس، من غير ألوان ولا كلام. ممنوع تتكلم.";
+            return "إنت اللي ماسك التلفون وبتنفّذ. بتشوف القنبلة رمادي من غير ألوان، وبتدوس على اللي الفريق يقولك عليه.";
         }
         if (HOUR.equals(role)) {
             return "إنت الوحيد اللي شايف الوقت وعدد الغلطات. ممنوع تتكلم، شاور بالساعة قبل ما الوقت يخلص.";
@@ -140,10 +148,10 @@ public final class Roles {
     /** Two lines per role: the whole job, in Egyptian Arabic, no jargon. */
     public static String shortJob(String role) {
         if (DEAF.equals(role)) {
-            return "إنت بس اللي تتكلم. وصّف القنبلة، ومتلمسش.";
+            return "إنت بس اللي تتكلم. قول القنبلة فيها إيه، ومتلمسش.";
         }
         if (MUTE.equals(role)) {
-            return "معاك الدليل. اسمع، وشاور بالحل.";
+            return "معاك الدليل. اقرا القاعدة، وشاور بالحل.";
         }
         if (BLIND.equals(role)) {
             return "إنت اللي ماسك التلفون وبتنفّذ. ممنوع تتكلم.";
@@ -172,7 +180,7 @@ public final class Roles {
             return "بيشوف: الدليل وقواعد الموديول. مسموح: الإشارة. ممنوع: الكلام.";
         }
         if (BLIND.equals(role)) {
-            return "بيشوف: أدوات التنفيذ بس. مسموح: اللمس والتنفيذ. ممنوع: الكلام.";
+            return "بيشوف: القنبلة رمادي وأدوات التنفيذ. مسموح: اللمس. ممنوع: الكلام.";
         }
         if (HOUR.equals(role)) {
             return "بيشوف: الوقت وعدد الغلطات. مسموح: الإشارة. ممنوع: الكلام.";

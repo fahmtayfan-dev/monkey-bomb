@@ -136,7 +136,7 @@ public final class GameView {
         help.setLayoutParams(hlp);
         bottom.addView(help);
 
-        if (Roles.hasTalkButton(role)) {
+        if (Roles.hasTalkButton(role) && !engine.trainingLap()) {
             // From stage 10 talking is forbidden, so the button stays: pressing it is how a
             // violation gets counted. It is never hidden, or nothing could be recorded.
             Button talk = Ui.button(activity, engine.deafSilenced() ? "حد اتكلم (ممنوع)" : "حد اتكلم",
