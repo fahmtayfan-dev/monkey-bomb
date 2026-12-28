@@ -31,12 +31,12 @@ public class RoleWorkTest {
             assertFalse(id + ": the manual must have something to read", manual.isEmpty());
 
             Module.ViewSpec blind = module.blindView();
-            assertTrue(id + ": the hands need at least two choices", blind.controls >= 2);
-            assertNotNull(id + ": the hands need a control kind", blind.controlKind);
-            assertFalse(id + ": the hands must be able to act",
-                    Module.KIND_NONE.equals(blind.controlKind));
-            assertFalse(id + ": the hands must not be told the colours", !blind.chips.isEmpty()
-                    && blind.chips.get(0).label != null && blind.chips.get(0).label.contains("أحمر"));
+            // The big button is one control that is either tapped or held, so one is enough.
+            assertTrue(id + ": the hands need something to act on", blind.controls >= 1);
+            assertTrue(id + ": the hands need a real control", Module.KIND_TAP.equals(blind.controlKind)
+                    || Module.KIND_HOLD.equals(blind.controlKind)
+                    || Module.KIND_TOGGLE.equals(blind.controlKind));
+            assertTrue(id + ": the hands must not be shown colours", blind.chips.isEmpty());
         }
     }
 
