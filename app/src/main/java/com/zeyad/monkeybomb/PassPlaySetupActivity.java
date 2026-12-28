@@ -186,20 +186,39 @@ public class PassPlaySetupActivity extends Activity {
         roster.save();
     }
 
+    /** The mode menu, with whatever the group picked last time sitting on top. */
     private void chooseMode(final boolean manual) {
-        Progress progress = new Progress(this);
-        String[] options = {
-                "الحملة — من المرحلة " + progress.highestUnlocked(),
-                "بلا نهاية",
-                "مخصص — الوقت والموديولات والغلطات والصعوبة"
-        };
+        final Progress progress = new Progress(this);
+        final GameOptions options = new GameOptions(this);
+        final int remembered = options.lastMode();
+        final int[] order = new int[3];
+        order[0] = remembered;
+        int slot = 1;
+        for (int i = 0; i < 3; i++) {
+            if (i != remembered) {
+                order[slot++] = i;
+            }
+        }
+        String[] labels = new String[3];
+        for (int i = 0; i < 3; i++) {
+            if (order[i] == 0) {
+                labels[i] = "الحملة — من المرحلة " + progress.highestUnlocked();
+            } else if (order[i] == 1) {
+                labels[i] = "بلا نهاية";
+            } else {
+                labels[i] = "مخصص — الوقت والموديولات والغلطات والصعوبة";
+            }
+        }
         new android.app.AlertDialog.Builder(this)
                 .setTitle("الوضع")
-                .setItems(options, (dialog, which) -> askLength(manual, which, progress))
+                .setItems(labels, (dialog, which) -> {
+                    options.setLastMode(order[which]);
+                    askLength(manual, order[which], progress);
+                })
                 .show();
     }
 
-    /** Quick, normal or a marathon: the length of the round. */
+    /** Quick, normal or a marathon: the length of the round, last choice first. */
     private void askLength(final boolean manual, final int mode, Progress progress) {
         if (mode == 2) {
             // Custom asks for its own time, modules, strikes and difficulty.
@@ -212,15 +231,36 @@ public class PassPlaySetupActivity extends Activity {
             finish();
             return;
         }
-        String[] lengths = {"سريعة — ٩٠ ثانية", "عادية — ٥ دقايق", "ماراثون — ١٠ دقايق"};
+        final GameOptions options = new GameOptions(this);
+        String remembered = options.lastLength();
+        final String[] lengths = {StageTime.QUICK, StageTime.NORMAL, StageTime.MARATHON};
+        final String[] labels = {"سريعة — ٩٠ ثانية", "عادية — ٥ دقايق", "ماراثون — ١٠ دقايق"};
+        final int[] order = new int[3];
+        int slot = 0;
+        for (int i = 0; i < 3; i++) {
+            if (lengths[i].equals(remembered)) {
+                order[slot++] = i;
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            if (!lengths[i].equals(remembered)) {
+                order[slot++] = i;
+            }
+        }
+        final String[] shown = new String[3];
+        for (int i = 0; i < 3; i++) {
+            shown[i] = labels[order[i]];
+        }
         new android.app.AlertDialog.Builder(this)
                 .setTitle("طول الجولة")
-                .setItems(lengths, (dialog, which) -> {
+                .setItems(shown, (dialog, which) -> {
+                    String length = lengths[order[which]];
+                    options.setLastLength(length);
+                    options.setPlayers(roster.size());
                     Intent intent = new Intent(this, manual ? RoleAssignActivity.class : PassPlayActivity.class);
                     intent.putExtra("players", roster.size());
                     intent.putExtra("timer", 300);
-                    intent.putExtra("length", which == 0 ? StageTime.QUICK
-                            : (which == 2 ? StageTime.MARATHON : StageTime.NORMAL));
+                    intent.putExtra("length", length);
                     if (mode == 0) {
                         intent.putExtra("gameMode", "CAMPAIGN");
                         intent.putExtra("stage", progress.highestUnlocked());

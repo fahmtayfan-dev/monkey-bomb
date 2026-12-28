@@ -109,6 +109,32 @@ public final class GameOptions {
         prefs.edit().putInt("difficulty", clamp(value, 1, 8)).apply();
     }
 
+    // ---------------------------------------------------------------- the last choices
+
+    /** The mode picked last time (0 campaign, 1 endless, 2 custom), shown first next time. */
+    public int lastMode() {
+        return clamp(prefs.getInt("last_mode", 0), 0, 2);
+    }
+
+    public void setLastMode(int mode) {
+        prefs.edit().putInt("last_mode", clamp(mode, 0, 2)).apply();
+    }
+
+    /** The round length picked last time. */
+    public String lastLength() {
+        String length = prefs.getString("last_length", StageTime.NORMAL);
+        if (StageTime.QUICK.equals(length) || StageTime.MARATHON.equals(length)) {
+            return length;
+        }
+        return StageTime.NORMAL;
+    }
+
+    public void setLastLength(String length) {
+        String value = StageTime.QUICK.equals(length) || StageTime.MARATHON.equals(length)
+                ? length : StageTime.NORMAL;
+        prefs.edit().putString("last_length", value).apply();
+    }
+
     // ---------------------------------------------------------------- modules
 
     /** The modules the bomb is built from, in the game's own order. Empty means all of them. */
