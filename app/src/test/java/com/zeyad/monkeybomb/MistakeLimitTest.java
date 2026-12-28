@@ -15,18 +15,18 @@ public class MistakeLimitTest {
         assertEquals("one choice still allows one mistake", 1, MistakeLimit.forModule(1));
         assertEquals(1, MistakeLimit.forModule(2));
         assertEquals(2, MistakeLimit.forModule(3));
-        assertEquals(4, MistakeLimit.forModule(5));
-        assertEquals(5, MistakeLimit.forModule(6));
-        assertEquals("never more than five for one module", 5, MistakeLimit.forModule(9));
+        assertEquals(2, MistakeLimit.forModule(5));
+        assertEquals(2, MistakeLimit.forModule(6));
+        assertEquals("never more than two for one module", 2, MistakeLimit.forModule(9));
     }
 
     @Test
-    public void theBombNeverAllowsMoreThanSix() {
-        assertEquals(6, MistakeLimit.bombBudget(30, 0));
+    public void theBombNeverAllowsMoreThanThree() {
+        assertEquals(3, MistakeLimit.bombBudget(30, 0));
         assertEquals(3, MistakeLimit.bombBudget(3, 0));
         assertEquals(1, MistakeLimit.bombBudget(0, 0));
         assertEquals("the group can cap it lower", 2, MistakeLimit.bombBudget(30, 2));
-        assertEquals("and never higher than six", 6, MistakeLimit.bombBudget(30, 9));
+        assertEquals("and never higher than three", 3, MistakeLimit.bombBudget(30, 9));
     }
 
     @Test
@@ -49,7 +49,7 @@ public class MistakeLimitTest {
         button.generate(new Random(4), 3);
         assertTrue("wires: " + wires.choices() + " button: " + button.choices(),
                 wires.choices() > button.choices());
-        assertTrue(MistakeLimit.forModule(wires.choices()) >= 2);
+        assertEquals(2, MistakeLimit.forModule(wires.choices()));
         assertEquals(1, MistakeLimit.forModule(button.choices()));
     }
 

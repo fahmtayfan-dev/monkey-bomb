@@ -1,16 +1,17 @@
 package com.zeyad.monkeybomb;
 
 /**
- * How many mistakes are allowed. The number comes from the module itself: one less
- * than the choices it offers, never more than five for one module and six for the
- * whole bomb, never less than one. One mistake past the number and the bomb goes off.
+ * How many mistakes are allowed: three for the whole bomb, two at most for one
+ * module, never less than one. The module's own number still comes from its choices
+ * (one less than the choices it offers), so a wide module is never more forgiving
+ * than a narrow one. One mistake past the number and the bomb goes off.
  */
 public final class MistakeLimit {
 
     /** No single module may allow more than this. */
-    public static final int PER_MODULE_CAP = 5;
+    public static final int PER_MODULE_CAP = 2;
     /** The whole bomb never allows more than this, whatever the modules add up to. */
-    public static final int BOMB_CAP = 6;
+    public static final int BOMB_CAP = 3;
     /** Every module allows at least one mistake. */
     public static final int FLOOR = 1;
 

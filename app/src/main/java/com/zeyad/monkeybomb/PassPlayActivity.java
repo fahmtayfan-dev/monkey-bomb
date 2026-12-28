@@ -865,9 +865,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         if (engine == null || !engine.playing()) {
             return;
         }
-        // The clock never stops for a handoff: the phone passing between players is
-        // part of the round, exactly like the real game.
-        if (engine.paused()) {
+        // The clock only stops for the opening lap, while the roles are being handed
+        // out. Every handoff after that keeps it running.
+        if (showRoles && !engine.paused()) {
+            engine.pause();
+        } else if (!showRoles && engine.paused()) {
             engine.resume();
         }
     }

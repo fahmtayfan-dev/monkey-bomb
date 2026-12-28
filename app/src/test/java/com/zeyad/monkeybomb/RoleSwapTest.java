@@ -12,7 +12,7 @@ public class RoleSwapTest {
 
     @Test
     public void theDeafAndMuteSeatsChangePlaces() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             for (int stage = 1; stage <= 6; stage++) {
                 int[] pair = RoleSwap.pair(players, stage, 0, true);
                 assertNotNull("players=" + players + " stage=" + stage, pair);
@@ -50,7 +50,7 @@ public class RoleSwapTest {
 
     @Test
     public void theSwapStillKeepsOneRoleEach() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             int[] pair = RoleSwap.pair(players, 1, 0, true);
             java.util.Set<String> roles = new java.util.HashSet<>();
             for (int seat = 0; seat < players; seat++) {
