@@ -83,14 +83,30 @@ public class SymbolsModule extends Module {
         return s;
     }
 
-    /** The page names the order that matches this puzzle's first symbol. */
+    /**
+     * The page lists the order of every symbol in the puzzle, in the pool's own order,
+     * so the reader can never tell which one comes first: only the guide's description
+     * picks the row.
+     */
     @Override
     public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
-        out.add("لو أول رمز " + symbols[0] + "؟ دوس " + (order[0] + 1) + "، " + (order[1] + 1)
-                + "، " + (order[2] + 1) + "، " + (order[3] + 1) + ".");
+        out.add("لو أول رمز كذا؟ دوس بالأرقام اللي قصاده.");
+        for (int i = 0; i < POOL.length; i++) {
+            boolean used = false;
+            for (String symbol : symbols) {
+                if (POOL[i].equals(symbol)) {
+                    used = true;
+                }
+            }
+            if (!used) {
+                continue;
+            }
+            int[] col = COLUMNS[i];
+            out.add("لو أول رمز " + POOL[i] + "؟ دوس " + (col[0] + 1) + "، " + (col[1] + 1)
+                    + "، " + (col[2] + 1) + "، " + (col[3] + 1) + ".");
+        }
         out.add("الترتيب من فوق لتحت في عمود الرمز الأول.");
-        out.add("دوس الأزرار بأرقامها بالترتيب.");
         return out;
     }
 

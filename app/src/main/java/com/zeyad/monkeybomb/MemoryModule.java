@@ -56,25 +56,21 @@ public class MemoryModule extends Module {
         }
     }
 
-    /** The page shows the table of the round the team is in right now. */
+    /**
+     * The page turns the table into one short line per colour. The colours are listed
+     * in a fixed order, so the reader still has to be told which ones lit up.
+     */
     @Override
     public java.util.List<String> manualLines(int level) {
         java.util.List<String> out = new java.util.ArrayList<>();
         int r = Math.min(Math.max(round, 0), Math.max(0, rounds - 1));
-        out.add("لو الجولة " + (r + 1) + "؟ " + row(r));
-        out.add("دوس أرقام الزراير بالترتيب، لون ورا لون.");
-        return out;
-    }
-
-    private String row(int r) {
-        StringBuilder line = new StringBuilder();
+        int[] table = TABLES[r % TABLES.length];
+        out.add("لو نوّر لون؟ دوس رقمه من السطور دي.");
         for (int c = 0; c < NAMES.length; c++) {
-            line.append(NAMES[c]).append(" ← ").append(TABLES[r % TABLES.length][c] + 1);
-            if (c < NAMES.length - 1) {
-                line.append("، ");
-            }
+            out.add("لو نوّر " + NAMES[c] + "؟ دوس " + (table[c] + 1) + ".");
         }
-        return line.toString();
+        out.add("دوس الأرقام بالترتيب، لون ورا لون.");
+        return out;
     }
 
     @Override
