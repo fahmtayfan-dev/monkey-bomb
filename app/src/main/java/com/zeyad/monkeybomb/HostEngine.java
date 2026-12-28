@@ -59,6 +59,9 @@ public class HostEngine {
     private int active;
     private int strikes;
     private int maxStrikes = 3;
+    /** 0 = every module decides its own limit, 1..6 = one cap for the whole bomb. */
+    private int mistakeCap;
+    private int[] moduleMistakes = new int[0];
     private int difficulty = 1;
     private int secondsLeft;
     private String status = Protocol.STATUS_PLAYING;
@@ -207,6 +210,8 @@ public class HostEngine {
             module.generate(random, difficulty);
             module.setElectrician(electrician, round.even());
         }
+        moduleMistakes = new int[modules.size()];
+        maxStrikes = budget();
         active = 0;
         points = 0;
         bonusModules = 0;
@@ -250,6 +255,8 @@ public class HostEngine {
             modules.add(extra);
             added++;
         }
+        moduleMistakes = java.util.Arrays.copyOf(moduleMistakes, modules.size());
+        maxStrikes = budget();
         notifyChanged();
     }
 
@@ -329,21 +336,72 @@ public class HostEngine {
             return;
         }
         strikes++;
+        if (active >= 0 && active < moduleMistakes.length) {
+            moduleMistakes[active]++;
+        }
         lastStrikeReason = reason;
         // A mistake costs five seconds and five seconds of silence.
         secondsLeft = Mistake.afterPenalty(secondsLeft);
         silentUntil = Mistake.silenceUntil(System.currentTimeMillis());
-        Diag.log("strike " + strikes + "/" + maxStrikes + " reason=" + reason
-                + " clock=" + secondsLeft + " silence=" + Mistake.SILENCE_SECONDS);
+        int limit = moduleLimit(active);
+        Diag.log("strike " + strikes + "/" + maxStrikes + " module " + moduleMistakes(active)
+                + "/" + limit + " reason=" + reason + " clock=" + secondsLeft);
         if (secondsLeft <= 0) {
             finish(Protocol.STATUS_EXPLODED, "الوقت خلص بعد الغلطة");
             return;
         }
-        if (strikes >= maxStrikes) {
-            finish(Protocol.STATUS_EXPLODED, "٣ غلطات — انفجرت");
+        // One mistake past what the module allows, or past what the whole bomb allows.
+        if (strikes > maxStrikes) {
+            finish(Protocol.STATUS_EXPLODED, "الغلطات خلصت — انفجرت");
+            return;
+        }
+        if (limit > 0 && moduleMistakes(active) > limit) {
+            finish(Protocol.STATUS_EXPLODED, "غلطات " + moduleTitle() + " خلصت — انفجرت");
             return;
         }
         notifyChanged();
+    }
+
+    /**
+     * 0 lets every module decide its own limit; 1..6 puts one cap on the whole bomb.
+     * The setup screen writes this.
+     */
+    public void setMistakeCap(int cap) {
+        this.mistakeCap = Math.max(0, Math.min(MistakeLimit.BOMB_CAP, cap));
+        this.maxStrikes = budget();
+    }
+
+    /** What the modules of this bomb allow together, capped at six. */
+    private int budget() {
+        int sum = 0;
+        for (int i = 0; i < modules.size(); i++) {
+            sum += MistakeLimit.forModule(modules.get(i).choices());
+        }
+        return MistakeLimit.bombBudget(sum, mistakeCap);
+    }
+
+    /** How many mistakes the module in front of the team allows before the bomb goes off. */
+    public int moduleLimit() {
+        return moduleLimit(active);
+    }
+
+    public int moduleLimit(int index) {
+        if (index < 0 || index >= modules.size()) {
+            return 0;
+        }
+        return MistakeLimit.forModule(modules.get(index).choices());
+    }
+
+    /** Mistakes already made on the module in front of the team. */
+    public int moduleMistakes() {
+        return moduleMistakes(active);
+    }
+
+    public int moduleMistakes(int index) {
+        if (index < 0 || index >= moduleMistakes.length) {
+            return 0;
+        }
+        return moduleMistakes[index];
     }
 
     private void finish(String newStatus, String reason) {

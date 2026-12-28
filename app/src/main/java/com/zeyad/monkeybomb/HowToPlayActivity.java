@@ -28,12 +28,11 @@ public class HowToPlayActivity extends Activity {
         inner.addView(headline);
 
         inner.addView(Ui.sectionTitle(this, "الأدوار"));
-        String[] order = {Roles.DEAF, Roles.MUTE, Roles.BLIND, Roles.HOUR, Roles.ELEC, Roles.KEY,
-                Roles.SABOT, Roles.WITNESS};
+        String[] order = Roles.EVERYONE;
         for (String role : order) {
             inner.addView(shortRoleCard(role));
         }
-        inner.addView(Ui.muted(this, "٣ لاعبين = التلات أدوار الأولى. كل لاعب زيادة بياخد دور جديد."));
+        inner.addView(Ui.muted(this, "٣ لاعبين = التلات أدوار الأولى. كل لاعب زيادة بياخد دور جديد، لحد ٦."));
 
         inner.addView(textCard("إزاي تتواصلوا", Manual.COMMUNICATION, Icons.ROLE_MUTE));
         inner.addView(textCard("إزاي تكسبوا؟", Manual.HOW_TO_WIN, Icons.BOMB));
@@ -90,7 +89,7 @@ public class HowToPlayActivity extends Activity {
         if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Ui.YELLOW;
         }
-        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+        if (Roles.HOUR.equals(role)) {
             return Ui.GREEN;
         }
         if (Roles.SABOT.equals(role)) {
@@ -106,7 +105,7 @@ public class HowToPlayActivity extends Activity {
         if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Icons.ROLE_MUTE;
         }
-        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+        if (Roles.HOUR.equals(role)) {
             return Icons.ROLE_HOUR;
         }
         if (Roles.SABOT.equals(role)) {

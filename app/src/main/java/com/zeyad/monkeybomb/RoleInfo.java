@@ -31,41 +31,12 @@ public final class RoleInfo {
             out.add("ممنوع تتكلم: شاور بالرقم وبس، والفريق هو اللي يطبّق.");
             return out;
         }
-        if (Roles.KEY.equals(role) && secrets != null) {
-            out.add("كود القفل: " + spaced(secrets.code()));
-            out.add("الأعمى لازم يكتب الكود ده على شاشته قبل ما القنبلة تفتح. شاور بالكود من غير كلام.");
-            return out;
-        }
         if (Roles.SABOT.equals(role)) {
             out.add("إنت المخرب. محدش يعرف. إشاراتك ممكن تبقى غلط عمداً.");
             out.add("آخر المرحلة الفريق هيصوّت مين المخرب. لو عرفوك، الفريق بياخد بونص.");
             return out;
         }
-        if (Roles.WITNESS.equals(role)) {
-            out.add(lastMistake == null || lastMistake.isEmpty()
-                    ? "لسه مفيش غلطة في المرحلة دي."
-                    : "آخر غلطة: " + lastMistake);
-            out.add("إنت الشاهد: قوللهم غلطتهم إزاي من غير كلام.");
-            return out;
-        }
-        if (Roles.BLIND.equals(role) && players >= 6) {
-            out.add("قبل ما تلمس القنبلة، اكتب الكود اللي صاحب المفتاح شاورلك عليه.");
-        }
         return out;
-    }
-
-    private static String spaced(String code) {
-        if (code == null || code.isEmpty()) {
-            return "";
-        }
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < code.length(); i++) {
-            if (i > 0) {
-                b.append(' ');
-            }
-            b.append(code.charAt(i));
-        }
-        return b.toString();
     }
 
     private static String mmss(int seconds) {

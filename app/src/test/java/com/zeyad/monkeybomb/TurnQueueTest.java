@@ -11,78 +11,59 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The Pass & Play turn machine, run without a phone: every handoff has to land
- * on a real player, the information phase always comes first, and a stage can
- * always be walked to its end.
+ * The Pass & Play turn machine, run without a phone: the phone visits every player
+ * once per stage, everybody's information comes before the blind player's turn, and a
+ * stage can always be walked to its end.
  */
 public class TurnQueueTest {
 
     @Test
-    public void thePhoneGoesToTheThreeCoreRolesOnly() {
-        for (int players = 3; players <= 7; players++) {
+    public void everyPlayerGetsExactlyOneTurn() {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             for (int offset = 0; offset < players; offset++) {
                 TurnQueue queue = new TurnQueue();
                 queue.build(players, 1, offset, null, 0, true);
-                assertEquals("players=" + players, 3, queue.size());
-                Set<String> roles = new HashSet<>();
+                assertEquals("players=" + players, players, queue.size());
                 Set<Integer> seats = new HashSet<>();
                 for (TurnQueue.Turn turn : queue.turns()) {
-                    assertTrue("specialist " + turn.role + " must not hold the phone",
-                            Roles.isCore(turn.role));
-                    roles.add(turn.role);
-                    seats.add(turn.player);
+                    assertTrue("seat " + turn.player + " twice with " + players, seats.add(turn.player));
                 }
-                assertEquals(3, roles.size());
-                assertEquals(3, seats.size());
+                assertEquals(players, seats.size());
             }
         }
     }
 
-    /** The specialists are exactly the players who never hold the phone. */
+    /** The blind player is the one holding the phone while the bomb is worked on. */
     @Test
-    public void specialistsUseThePeekInsteadOfATurn() {
-        for (int players = 3; players <= 7; players++) {
+    public void informationRolesComeBeforeTheBlind() {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             TurnQueue queue = new TurnQueue();
             queue.build(players, 1, 0, null, 0, true);
-            Set<Integer> onPhone = new HashSet<>();
-            for (TurnQueue.Turn turn : queue.turns()) {
-                onPhone.add(turn.player);
+            int firstBlind = queue.firstBlindIndex();
+            assertTrue("a blind turn must exist", firstBlind < queue.size());
+            for (int i = 0; i < firstBlind; i++) {
+                assertFalse("the blind turn must come last", Roles.BLIND.equals(queue.turns().get(i).role));
             }
-            int specialists = 0;
-            for (int seat = 0; seat < players; seat++) {
-                String role = Roles.forSeat(players, seat, 1, 0, true);
-                if (Roles.isCore(role)) {
-                    assertTrue("core role " + role + " must get a turn", onPhone.contains(seat));
-                } else {
-                    specialists++;
-                    assertFalse("specialist " + role + " must not get a turn", onPhone.contains(seat));
-                }
+            for (int i = firstBlind; i < queue.size(); i++) {
+                assertEquals(Roles.BLIND, queue.turns().get(i).role);
             }
-            assertEquals(players - 3, specialists);
         }
     }
 
     @Test
-    public void informationPhaseComesFirstAndBlindTurnIsAlwaysReachable() {
-        for (int players = 3; players <= 7; players++) {
-            for (int offset = 0; offset < 3; offset++) {
-                TurnQueue queue = new TurnQueue();
-                queue.build(players, 1, offset, null);
-                assertEquals(Roles.DEAF, queue.current().role);
-                int guard = 0;
-                while (!queue.isBlindTurn() && guard++ < 20) {
-                    queue.advance();
-                }
-                assertTrue("a blind turn must be reachable", queue.isBlindTurn());
-                assertEquals(Roles.DEAF, queue.backToInfo().role);
-            }
+    public void theOpeningTurnIsTheDeafPlayer() {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
+            TurnQueue queue = new TurnQueue();
+            queue.build(players, 1, 0, null);
+            assertNotNull(queue.current());
+            assertEquals(Roles.DEAF, queue.current().role);
         }
     }
 
     /** Twelve handoffs in a row: never a null turn, never an empty queue. */
     @Test
     public void handoffsNeverStall() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             TurnQueue queue = new TurnQueue();
             queue.build(players, 1, 0, null);
             for (int i = 0; i < 12; i++) {
@@ -95,10 +76,44 @@ public class TurnQueueTest {
         }
     }
 
+    /** Six players without a saboteur: two mutes, and each of them owns half the manual. */
+    @Test
+    public void sixPlayersGetTwoMutesAndTwoHalvesOfTheManual() {
+        TurnQueue queue = new TurnQueue();
+        queue.build(6, 1, 0, null, 0, false);
+        int mutes = 0;
+        Set<Integer> slots = new HashSet<>();
+        for (TurnQueue.Turn turn : queue.turns()) {
+            if (Roles.MUTE.equals(turn.role)) {
+                mutes++;
+                slots.add(Roles.muteIndex(6, turn.player, 1, 0, false));
+            }
+        }
+        assertEquals(2, mutes);
+        assertEquals("one mute takes the odd modules, the other the even ones", 2, slots.size());
+        assertTrue(slots.contains(0));
+        assertTrue(slots.contains(1));
+        assertEquals(1, Roles.muteCount(6, true));
+        assertEquals("the deaf player is not a mute", -1, Roles.muteIndex(6, 0, 1, 0, false));
+    }
+
+    /** A player can open his own turn again, whatever the queue is doing. */
+    @Test
+    public void anyPlayerCanOpenHisOwnTurnAgain() {
+        TurnQueue queue = new TurnQueue();
+        queue.build(5, 1, 0, null);
+        for (int seat = 0; seat < 5; seat++) {
+            TurnQueue.Turn turn = queue.openFor(seat);
+            assertNotNull(turn);
+            assertEquals(seat, turn.player);
+            assertEquals(seat, queue.current().player);
+        }
+    }
+
     /** A whole stage of three modules: rebuild on every module, walk to the blind team each time. */
     @Test
     public void threeModuleStageRunsToTheEnd() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             TurnQueue queue = new TurnQueue();
             int handoffs = 0;
             for (int module = 0; module < 3; module++) {
@@ -109,7 +124,6 @@ public class TurnQueueTest {
                     handoffs++;
                 }
                 assertTrue(queue.isBlindTurn());
-                // the blind player acts, the module is solved, and the next module starts at the info phase
                 queue.advance();
                 handoffs++;
             }
@@ -120,7 +134,6 @@ public class TurnQueueTest {
     /** Manual assignment is respected, and the queue still covers everybody. */
     @Test
     public void manualRolesAreRespected() {
-        // A hand written table only exists for the three-player game.
         int players = 3;
         int[] manual = {0, 1, 2};
         TurnQueue queue = new TurnQueue();
@@ -129,11 +142,6 @@ public class TurnQueueTest {
         for (TurnQueue.Turn turn : queue.turns()) {
             assertEquals(Roles.ALL[manual[turn.player]], turn.role);
         }
-        Set<String> roles = new HashSet<>();
-        for (TurnQueue.Turn turn : queue.turns()) {
-            roles.add(turn.role);
-        }
-        assertEquals(3, roles.size());
     }
 
     /** From four players on nobody shares a role, so the table is ignored. */
@@ -143,13 +151,12 @@ public class TurnQueueTest {
         int[] manual = {0, 0, 1, 2, 2};
         TurnQueue queue = new TurnQueue();
         queue.build(players, 1, 0, manual);
-        assertEquals(3, queue.size());
+        assertEquals(players, queue.size());
         Set<String> roles = new HashSet<>();
         for (TurnQueue.Turn turn : queue.turns()) {
             assertTrue("duplicate role " + turn.role, roles.add(turn.role));
-            assertTrue(Roles.isCore(turn.role));
         }
-        assertEquals(3, roles.size());
+        assertEquals(players, roles.size());
     }
 
     /** An empty roster can never produce an empty queue. */

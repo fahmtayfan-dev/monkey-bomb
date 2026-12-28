@@ -5,8 +5,11 @@ import java.util.List;
 
 /**
  * Whose turn it is in Pass & Play. Plain Java so the whole turn machine can be
- * tested without a phone: the information turns come first, the blind player keeps
- * executing, and the queue can never end up empty.
+ * tested without a phone.
+ *
+ * <p>The phone visits every player once per stage: everybody opens his own screen,
+ * reads it, presses «خلصت», and the phone is locked until the next player opens his.
+ * The blind player comes last and keeps the phone while the bomb is being worked on.</p>
  */
 public final class TurnQueue {
 
@@ -35,29 +38,25 @@ public final class TurnQueue {
      * @param blindRotation which member of the blind team starts executing, so a
      *                      stage with several blind players spreads the modules
      *                      between them instead of always the first one.
-     * @param saboteur      true when the seventh player is the saboteur instead of
-     *                      the witness.
+     * @param saboteur      true when the sixth player is the saboteur instead of a
+     *                      second mute.
      */
     public void build(int playerCount, int stage, int offset, int[] manualRoles,
                       int blindRotation, boolean saboteur) {
         turns.clear();
-        List<Turn> blind = new ArrayList<>();
-        for (String role : Roles.rolesFor(playerCount, saboteur)) {
-            // The phone only travels between the three core roles. The specialists
-            // (hourkeeper, electrician, keyholder, saboteur, witness) read their own
-            // information from «شوف دوري» whenever they want.
-            if (!Roles.isCore(role)) {
-                continue;
-            }
+        for (String role : Roles.TURN_ORDER) {
             for (int i = 0; i < playerCount; i++) {
-                if (!role.equals(roleOf(i, stage, offset, manualRoles, playerCount, saboteur))) {
-                    continue;
+                String seatRole = roleOf(i, stage, offset, manualRoles, playerCount, saboteur);
+                if (role.equals(seatRole)) {
+                    turns.add(new Turn(i, seatRole));
                 }
-                if (Roles.BLIND.equals(role)) {
-                    blind.add(new Turn(i, role));
-                } else {
-                    turns.add(new Turn(i, role));
-                }
+            }
+        }
+        List<Turn> blind = new ArrayList<>();
+        for (int i = 0; i < playerCount; i++) {
+            String seatRole = roleOf(i, stage, offset, manualRoles, playerCount, saboteur);
+            if (Roles.BLIND.equals(seatRole)) {
+                blind.add(new Turn(i, seatRole));
             }
         }
         if (!blind.isEmpty()) {
@@ -173,6 +172,17 @@ public final class TurnQueue {
     public boolean isBlindTurn() {
         Turn turn = current();
         return turn != null && Roles.BLIND.equals(turn.role);
+    }
+
+    /** Jumps the queue to a player's own turn, so he can open it again whenever he wants. */
+    public Turn openFor(int player) {
+        for (int i = 0; i < turns.size(); i++) {
+            if (turns.get(i).player == player) {
+                index = i;
+                return turns.get(i);
+            }
+        }
+        return current();
     }
 
     public List<Turn> turns() {

@@ -217,6 +217,7 @@ public class PassPlaySetupActivity extends Activity {
                 .setTitle("طول الجولة")
                 .setItems(lengths, (dialog, which) -> {
                     Intent intent = new Intent(this, manual ? RoleAssignActivity.class : PassPlayActivity.class);
+                    intent.putExtra("players", roster.size());
                     intent.putExtra("timer", 300);
                     intent.putExtra("length", which == 0 ? StageTime.QUICK
                             : (which == 2 ? StageTime.MARATHON : StageTime.NORMAL));

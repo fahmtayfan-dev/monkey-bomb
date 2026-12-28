@@ -34,15 +34,15 @@ public final class Handbook {
         List<Page> pages = new ArrayList<>();
 
         Page idea = new Page("فكرة اللعبة", "قنبلة لازم تتفك قبل الوقت يخلص، وكل واحد معاه حتة من الحل.");
-        idea.line("محدش يقدر يحلها لوحده: اللي مبيسمعش بيشوف، اللي مبيتكلمش معاه الدليل، والأعمى بينفّذ.");
-        idea.line("تالت غلطة بتفجّر القنبلة، وكل غلطة بتاخد ٥ ثواني من الوقت و٥ ثواني صمت.");
+        idea.line("محدش يقدر يحلها لوحده: الأطرش بيشوف، الأخرس معاه الدليل، والأعمى بينفّذ.");
+        idea.line("كل موديول بيسمح بعدد غلطات على قد اختياراته (من غلطة لخمس)، والقنبلة كلها بتسمح بـ٦ غلطات على الأكثر.");
         pages.add(idea);
 
-        Page roles = new Page("الأدوار السبعة", "من ٣ لـ٧ لاعبين، وكل لاعب بياخد دور مختلف. الأدوار بتلف كل مرحلة.");
-        for (String role : new String[]{Roles.DEAF, Roles.MUTE, Roles.BLIND, Roles.HOUR, Roles.ELEC,
-                Roles.KEY, Roles.SABOT, Roles.WITNESS}) {
+        Page roles = new Page("الأدوار الستة", "من ٣ لـ٦ لاعبين، وكل لاعب بياخد دور مختلف. الأدوار بتلف كل مرحلة.");
+        for (String role : Roles.EVERYONE) {
             roles.line(Roles.title(role) + ": " + Roles.shortJob(role));
         }
+        roles.line("لو ٦ لاعبين والمخرب مقفول: أخرسين، والدليل متقسم بينهم — واحد للموديولات الفردية والتاني للزوجية.");
         pages.add(roles);
 
         pages.add(modulePage(Module.ID_WIRES, "اقرا القواعد بالترتيب: أول واحدة بتتحقق هي الحل."));

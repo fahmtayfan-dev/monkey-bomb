@@ -81,6 +81,15 @@ public abstract class Module {
     public abstract boolean isSolved();
 
     /**
+     * How many different choices the blind player has in front of him here. The
+     * mistake limit of this module comes from this number: one less, never below one
+     * and never above five.
+     */
+    public int choices() {
+        return Math.max(2, blindView().controls);
+    }
+
+    /**
      * What the right answer was, in one line, for the screen after the bomb goes off.
      * Read only: it never changes the rules, it only explains them.
      */

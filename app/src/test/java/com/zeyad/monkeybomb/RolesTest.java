@@ -16,7 +16,7 @@ public class RolesTest {
 
     @Test
     public void everyPlayerGetsHisOwnRole() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             for (int offset = 0; offset < players; offset++) {
                 for (int stage = 1; stage <= players + 2; stage++) {
                     Set<String> seen = new HashSet<>();
@@ -34,7 +34,7 @@ public class RolesTest {
 
     @Test
     public void nobodyKeepsTheSameRoleTwiceInARow() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             for (int stage = 1; stage <= 12; stage++) {
                 for (int seat = 0; seat < players; seat++) {
                     String now = Roles.forSeat(players, seat, stage, 0, true);
@@ -47,10 +47,12 @@ public class RolesTest {
     }
 
     @Test
-    public void theSeventhPlayerIsTheWitnessWhenTheSaboteurIsOff() {
-        assertEquals(Roles.SABOT, Roles.rolesFor(7, true)[6]);
-        assertEquals(Roles.WITNESS, Roles.rolesFor(7, false)[6]);
-        assertEquals(Roles.KEY, Roles.rolesFor(6, true)[5]);
+    public void theSixthPlayerIsTheSaboteurOrASecondMute() {
+        assertEquals(6, Roles.MAX_PLAYERS);
+        assertEquals(Roles.SABOT, Roles.rolesFor(6, true)[5]);
+        assertEquals(Roles.MUTE, Roles.rolesFor(6, false)[5]);
+        assertEquals(2, Roles.muteCount(6, false));
+        assertEquals(1, Roles.muteCount(6, true));
         assertEquals(Roles.ELEC, Roles.rolesFor(5, true)[4]);
         assertEquals(Roles.HOUR, Roles.rolesFor(4, true)[3]);
         assertEquals(3, Roles.rolesFor(3, true).length);
@@ -58,15 +60,13 @@ public class RolesTest {
 
     @Test
     public void onlyTheRightRoleSeesEachSecret() {
-        for (int players = 3; players <= 7; players++) {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             for (int seat = 0; seat < players; seat++) {
                 String role = Roles.forSeat(players, seat, 1, 0, true);
                 assertEquals(role, Roles.BLIND.equals(role), Roles.canTouch(role));
                 assertEquals(role, Roles.DEAF.equals(role), Roles.seesColors(role));
                 assertEquals(role, Roles.MUTE.equals(role), Roles.seesManual(role));
-                assertEquals(role, Roles.KEY.equals(role), Roles.seesCode(role));
                 assertEquals(role, Roles.ELEC.equals(role), Roles.seesParity(role));
-                assertEquals(role, Roles.WITNESS.equals(role), Roles.seesMistake(role));
                 boolean timer = players < 4 || Roles.HOUR.equals(role);
                 assertEquals(role + "/" + players, timer, Roles.seesTimer(role, players));
             }
@@ -79,19 +79,17 @@ public class RolesTest {
         String number = String.valueOf(secrets.number());
         List<String> hour = RoleInfo.lines(Roles.HOUR, 5, 125, 1, 3, secrets, "قص السلك الغلط");
         List<String> elec = RoleInfo.lines(Roles.ELEC, 5, 125, 1, 3, secrets, "قص السلك الغلط");
-        List<String> key = RoleInfo.lines(Roles.KEY, 6, 125, 1, 3, secrets, "قص السلك الغلط");
-        List<String> witness = RoleInfo.lines(Roles.WITNESS, 7, 125, 1, 3, secrets, "قص السلك الغلط");
-        List<String> saboteur = RoleInfo.lines(Roles.SABOT, 7, 125, 1, 3, secrets, "قص السلك الغلط");
+        List<String> saboteur = RoleInfo.lines(Roles.SABOT, 6, 125, 1, 3, secrets, "قص السلك الغلط");
+        List<String> blind = RoleInfo.lines(Roles.BLIND, 6, 125, 1, 3, secrets, "قص السلك الغلط");
 
         assertTrue("the hourkeeper must see the clock", joined(hour).contains("02:05"));
+        assertTrue("the hourkeeper must see the mistakes", joined(hour).contains("1 من 3"));
         assertFalse("the hourkeeper must not see the code", joined(hour).contains(secrets.code()));
         assertTrue("the electrician must see his number", joined(elec).contains(number));
         assertFalse("the electrician must not see the code", joined(elec).contains(secrets.code()));
-        assertTrue("the keyholder must see the code", joined(key).replace(" ", "").contains(secrets.code()));
-        assertFalse("the keyholder must not see the number", joined(key).contains("رقمك السرّي"));
-        assertTrue("the witness must see the last mistake", joined(witness).contains("قص السلك الغلط"));
         assertFalse("the saboteur must not see the code", joined(saboteur).contains(secrets.code()));
         assertTrue("the saboteur must be told he is the saboteur", joined(saboteur).contains("المخرب"));
+        assertTrue("the blind player gets nothing of anybody else's secret", blind.isEmpty());
     }
 
     @Test
@@ -132,33 +130,30 @@ public class RolesTest {
     }
 
     @Test
-    public void theFirstLapShowsEveryonesRoleThenOnlyTheCoreThreeHoldThePhone() {
-        for (int players = 3; players <= 7; players++) {
+    public void theOpeningScreenShowsEveryonesRoleAndThePhoneVisitsEverybody() {
+        for (int players = Roles.MIN_PLAYERS; players <= Roles.MAX_PLAYERS; players++) {
             // the opening screen gives every player his role, specialists included
             String[] roles = Roles.rolesFor(players, true);
             assertEquals(players, roles.length);
             assertEquals(players, new HashSet<>(java.util.Arrays.asList(roles)).size());
 
-            // after that the phone only travels between the three core roles
+            // the phone visits every player once, and the blind player comes last
             TurnQueue queue = new TurnQueue();
             queue.build(players, 1, 0, null, 0, true);
-            assertEquals("players=" + players, 3, queue.size());
+            assertEquals("players=" + players, players, queue.size());
             assertEquals(Roles.DEAF, queue.turns().get(0).role);
-            assertEquals(Roles.MUTE, queue.turns().get(1).role);
-            assertEquals(Roles.BLIND, queue.turns().get(2).role);
-            assertEquals(queue.firstBlindIndex(), queue.size() - 1);
+            assertEquals(Roles.BLIND, queue.turns().get(queue.size() - 1).role);
             Set<Integer> seats = new HashSet<>();
             for (TurnQueue.Turn turn : queue.turns()) {
                 assertTrue("seat " + turn.player + " twice", seats.add(turn.player));
-                assertTrue(Roles.isCore(turn.role));
             }
+            assertEquals(players, seats.size());
         }
     }
 
     @Test
     public void everyRoleHasATwoLineExplanation() {
-        String[] all = {Roles.DEAF, Roles.MUTE, Roles.BLIND, Roles.HOUR, Roles.ELEC, Roles.KEY,
-                Roles.SABOT, Roles.WITNESS};
+        String[] all = Roles.EVERYONE;
         Set<String> seen = new HashSet<>();
         for (String role : all) {
             String line = Roles.shortJob(role);
@@ -167,7 +162,7 @@ public class RolesTest {
             assertTrue("too long for " + role, line.length() <= 70);
             assertTrue("duplicate explanation for " + role, seen.add(line));
         }
-        assertTrue(Roles.ONE_LINE.contains("٣ غلطات"));
+        assertTrue(Roles.ONE_LINE.contains("حتة من الحل"));
     }
 
     @Test

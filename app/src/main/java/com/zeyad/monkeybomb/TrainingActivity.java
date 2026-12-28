@@ -117,7 +117,7 @@ public class TrainingActivity extends Activity {
         if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Ui.YELLOW;
         }
-        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+        if (Roles.HOUR.equals(role)) {
             return Ui.GREEN;
         }
         if (Roles.SABOT.equals(role)) {
@@ -133,7 +133,7 @@ public class TrainingActivity extends Activity {
         if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Icons.ROLE_MUTE;
         }
-        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+        if (Roles.HOUR.equals(role)) {
             return Icons.ROLE_HOUR;
         }
         if (Roles.SABOT.equals(role)) {

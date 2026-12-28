@@ -45,11 +45,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     // 3 to 7 players: secrets, the information lock and the saboteur vote.
     private RoundSecrets secrets;
     private boolean saboteurOn = true;
-    private boolean unlocked;
-    private int armedTurn = -1;
-    private int infoLeft;
-    private TextView infoClock;
-    private String codeEntry = "";
     private long resultShownAt;
     private String roundLength = StageTime.NORMAL;
     private int customMinutes;
@@ -63,7 +58,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
     private Vote vote;
     private int voteIndex;
     private int pendingBonusSeconds;
-    private final android.os.Handler infoHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -76,9 +70,15 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         Diag.install(this);
         Diag.log("PassPlay onCreate");
         roster = new Roster(this);
+        GameOptions options = new GameOptions(this);
         names.addAll(roster.names());
-        while (names.size() < Roster.MIN_PLAYERS) {
+        int wanted = getIntent().getIntExtra("players", options.players());
+        wanted = Math.max(Roles.MIN_PLAYERS, Math.min(Roles.MAX_PLAYERS, wanted));
+        while (names.size() < wanted) {
             names.add("لاعب " + (names.size() + 1));
+        }
+        while (names.size() > wanted) {
+            names.remove(names.size() - 1);
         }
 
         progress = new Progress(this);
@@ -94,10 +94,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 getIntent().getIntExtra("customStrikes", 3),
                 getIntent().getIntExtra("customDifficulty", 2),
                 customMinutes > 0 ? customMinutes * 60 : StageTime.secondsFor(roundLength, names.size()));
+        engine.setMistakeCap(options.mistakes());
         engine.setSurprisesEnabled(new Settings(this).surprises());
         engine.setAccelerating(new Settings(this).speedingClock());
         manualRoles = getIntent().getIntArrayExtra("manualRoles");
-        saboteurOn = getIntent().getBooleanExtra("saboteur", new Settings(this).saboteur());
+        saboteurOn = getIntent().getBooleanExtra("saboteur", options.saboteur());
         engine.setPlayerCount(names.size());
         engine.setSaboteurEnabled(saboteurOn);
         offset = random.nextInt(Roles.rolesFor(names.size(), saboteurOn).length);
@@ -133,9 +134,14 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
                 blindCount++;
             }
         }
-        if (blindCount > engine.moduleCount()) {
-            Diag.log("adding modules: blind=" + blindCount + " modules=" + engine.moduleCount());
-            engine.ensureModules(blindCount);
+        int need = blindCount;
+        if (Roles.muteCount(names.size(), saboteurOn) >= 2) {
+            // Two mutes split the manual, so the bomb must have at least two modules.
+            need = Math.max(need, 2);
+        }
+        if (need > engine.moduleCount()) {
+            Diag.log("adding modules: need=" + need + " modules=" + engine.moduleCount());
+            engine.ensureModules(need);
         }
     }
 
@@ -163,10 +169,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         turns.build(names.size(), engine.stage(), offset, manualRoles, blindRotation, saboteurOn);
         covering = true;
         showRoles = true;
-        unlocked = false;
-        armedTurn = -1;
-        infoLeft = 0;
-        codeEntry = "";
         Diag.log("turns built players=" + names.size() + " stage=" + engine.stage()
                 + " offset=" + offset + " manual=" + (manualRoles != null)
                 + " size=" + turns.size() + " index=" + turns.index());
@@ -300,8 +302,12 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             }
         }
         if (delta > 0) {
+            int limit = engine.moduleLimit();
+            int used = engine.moduleMistakes();
             notice = "غلطة: −" + Mistake.PENALTY_SECONDS + " ثواني من الوقت و"
-                    + Mistake.SILENCE_SECONDS + " ثواني صمت.";
+                    + Mistake.SILENCE_SECONDS + " ثواني صمت."
+                    + (limit > 0 ? " فاضل " + Math.max(0, limit - used) + " من " + limit
+                            + " في الموديول ده." : "");
         }
         if (delta > 0 || engine.lastResult() == Module.WRONG) {
             sound.wrong();
@@ -511,19 +517,14 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
             if (Roles.seesColors(role)) {
                 spec = module.deafView();
             } else if (Roles.seesManual(role)) {
-                spec = module.muteView();
+                spec = manualFor(role, module);
             } else if (Roles.canTouch(role)) {
                 spec = module.blindView();
             }
         }
-        if (Roles.canTouch(role) && needsCode()) {
-            setContentView(lockScreen());
-            return;
-        }
         LinearLayout root = GameView.build(this, engine, role, spec, false, notice,
                 names.get(0), names.subList(1, Math.min(names.size(), 7)), true, true, this);
         root.addView(header(), 0);
-        armInfoLock(role);
         nameHandoffButton(root);
         if (engine.activeModule() == null) {
             // No module left to show: give a way forward instead of a dead screen.
@@ -582,7 +583,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     /** Always shows whose turn it is and where they sit in the order. */
     private LinearLayout header() {
-        infoClock = Ui.muted(this, "");
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
         TextView who = Ui.body(this, currentPlayer() + " — " + Roles.title(currentRole()));
@@ -603,8 +603,11 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         plp.topMargin = Ui.dp(this, 4);
         progress.setLayoutParams(plp);
         bar.addView(progress);
-        if (infoClock != null && infoLeft > 0 && !Roles.canTouch(currentRole())) {
-            bar.addView(infoClock);
+        if (Roles.canTouch(currentRole()) || Roles.seesStrikes(currentRole(), names.size())) {
+            int limit = engine.moduleLimit();
+            int used = engine.moduleMistakes();
+            bar.addView(Ui.muted(this, "الغلطات في الموديول ده: " + used + " من " + limit
+                    + " · فاضل " + Math.max(0, limit - used)));
         }
         if (new Settings(this).diagnostics()) {
             TextView status = Ui.muted(this, "دور " + turns.index() + "/" + turns.size()
@@ -629,47 +632,49 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         return bar;
     }
 
+    /**
+     * The lock screen between two turns. It says whose turn it is and nothing else:
+     * no role, no puzzle. The clock keeps running here, and any player can open his
+     * own turn again from this screen.
+     */
     private View coverScreen() {
         LinearLayout root = Ui.screen(this);
         root.setGravity(Gravity.CENTER);
         root.setBackground(Ui.cardBackground(this, Ui.CARD, roleAccent(currentRole())));
 
         TextView hand = new TextView(this);
-        hand.setText("سلم الموبايل لـ " + currentPlayer() + "\nإنت " + Roles.title(currentRole()));
-        hand.setTextSize(28);
+        hand.setText("دور " + currentPlayer());
+        hand.setTextSize(30);
         hand.setTextColor(Ui.TEXT);
-        hand.setTypeface(Typeface.DEFAULT_BOLD);
+        hand.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         hand.setGravity(Gravity.CENTER);
         root.addView(hand);
 
-        TextView role = Ui.muted(this, "إنت " + Roles.title(currentRole())
-                + " · دور " + (turns.index() + 1) + " من " + turns.size());
-        role.setGravity(Gravity.CENTER);
-        root.addView(role);
-
-        root.addView(Ui.muted(this, "الشاشة دي مخفية عشان محدش يشوف معلومات الدور اللي قبله."));
+        root.addView(Ui.muted(this, "الشاشة مقفولة. متديش الموبايل لحد غير صاحبه."));
+        root.addView(Ui.muted(this, "دور " + (turns.index() + 1) + " من " + turns.size()
+                + " · " + names.size() + " لاعبين"));
 
         TextView clock = new TextView(this);
         clock.setId(R.id.game_clock);
         clock.setText(Ui.mmss(engine.secondsLeft()));
-        clock.setTextSize(40);
+        clock.setTextSize(44);
         clock.setTextColor(engine.secondsLeft() <= 30 ? Ui.RED : Ui.YELLOW);
         clock.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         clock.setGravity(Gravity.CENTER);
         root.addView(clock);
         root.addView(Ui.muted(this, "الوقت شغال. مفيش إيقاف."));
 
-        Button peekHere = Ui.button(this, "شوف دوري", Ui.CARD2, Ui.GREEN);
-        peekHere.setOnClickListener(v -> openPeek());
-        root.addView(peekHere);
-
-        Button ready = Ui.button(this, "أنا جاهز", Ui.YELLOW, 0xFF101010);
-        ready.setOnClickListener(v -> {
+        Button mine = Ui.button(this, "دوري", Ui.YELLOW, 0xFF101010);
+        mine.setOnClickListener(v -> {
             sound.ui();
             covering = false;
             render();
         });
-        root.addView(ready);
+        root.addView(mine);
+
+        Button peekHere = Ui.button(this, "شوف دوري", Ui.CARD2, Ui.GREEN);
+        peekHere.setOnClickListener(v -> openPeek());
+        root.addView(peekHere);
         return root;
     }
 
@@ -860,11 +865,10 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         if (engine == null || !engine.playing()) {
             return;
         }
-        boolean run = ClockGate.shouldRun(currentRole(), covering);
-        if (run && engine.paused()) {
+        // The clock never stops for a handoff: the phone passing between players is
+        // part of the round, exactly like the real game.
+        if (engine.paused()) {
             engine.resume();
-        } else if (!run && !engine.paused()) {
-            engine.pause();
         }
     }
 
@@ -920,7 +924,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
 
     @Override
     protected void onDestroy() {
-        infoHandler.removeCallbacksAndMessages(null);
         super.onDestroy();
         if (engine != null) {
             engine.stopClock();
@@ -945,9 +948,6 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         if (Roles.ELEC.equals(role)) {
             return Ui.YELLOW_LIGHT;
         }
-        if (Roles.KEY.equals(role)) {
-            return Ui.BLUE;
-        }
         if (Roles.SABOT.equals(role)) {
             return Ui.RED;
         }
@@ -961,7 +961,7 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Icons.ROLE_MUTE;
         }
-        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+        if (Roles.HOUR.equals(role)) {
             return Icons.ROLE_HOUR;
         }
         if (Roles.SABOT.equals(role)) {
@@ -970,112 +970,34 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         return Icons.ROLE_BLIND;
     }
 
-    /** From six players on, the bomb stays shut until the keyholder's code is typed. */
-    private boolean needsCode() {
-        return names.size() >= 6 && secrets != null && !unlocked;
-    }
-
-    /** Fifteen seconds of information, then the screen locks itself. */
-    private void armInfoLock(String role) {
-        if (engine == null || !engine.playing() || Roles.canTouch(role)) {
-            return;
+    /**
+     * The manual a mute player sees. With two mutes the book is split: one holds the
+     * even modules, the other the odd ones, so neither of them ever has the whole answer.
+     */
+    private Module.ViewSpec manualFor(String role, Module module) {
+        Module.ViewSpec spec = module.muteView();
+        TurnQueue.Turn turn = turns.current();
+        if (turn == null) {
+            return spec;
         }
-        if (armedTurn == turns.index()) {
-            return;
+        int slot = Roles.muteIndex(names.size(), turn.player, engine.stage(), offset, saboteurOn);
+        if (slot < 0 || Roles.muteCount(names.size(), saboteurOn) < 2) {
+            return spec;
         }
-        armedTurn = turns.index();
-        infoLeft = 15;
-        infoHandler.removeCallbacksAndMessages(null);
-        tickInfo();
-    }
-
-    private void tickInfo() {
-        if (infoClock != null) {
-            infoClock.setText("معلوماتك: " + Math.max(0, infoLeft) + " ثانية وبعدها الشاشة تقفل");
+        boolean evenModule = engine.activeIndex() % 2 == 0;
+        boolean mine = (slot == 0) == evenModule;
+        Module.ViewSpec out = new Module.ViewSpec();
+        out.headline = spec.headline;
+        out.word = spec.word;
+        if (!mine) {
+            out.lines.add("الموديول ده مع الأخرس التاني — اسأله عن القاعدة، ومتخمّنش.");
+            return out;
         }
-        if (infoLeft <= 0) {
-            infoHandler.removeCallbacksAndMessages(null);
-            // The screen locks itself and the phone moves on by itself.
-            turns.advance();
-            armedTurn = -1;
-            covering = true;
-            notice = "الوقت خلص — الشاشة اتقفلت. سلّم الموبايل للي بعده.";
-            render();
-            return;
-        }
-        infoLeft--;
-        infoHandler.postDelayed(this::tickInfo, 1000);
-    }
-
-    /** The keyholder's code, typed on the blind player's own screen. */
-    private View lockScreen() {
-        LinearLayout root = Ui.screen(this);
-        root.addView(Ui.title(this, "القنبلة مقفولة"));
-        root.addView(Ui.muted(this, "صاحب المفتاح شايف الكود. اكتبه هنا وبعدها الأدوات هتفتح."));
-
-        TextView entry = Ui.title(this, codeEntry.isEmpty() ? "_ _ _" : spaced(codeEntry));
-        entry.setGravity(Gravity.CENTER);
-        entry.setTextColor(Ui.YELLOW);
-        root.addView(entry);
-        if (!notice.isEmpty()) {
-            root.addView(Ui.muted(this, notice));
-        }
-
-        LinearLayout pad = new LinearLayout(this);
-        pad.setOrientation(LinearLayout.VERTICAL);
-        pad.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"امسح", "0", "افتح"}};
-        for (String[] row : rows) {
-            LinearLayout line = Ui.row(this);
-            for (String key : row) {
-                Button b = Ui.button(this, key, "امسح".equals(key) || "افتح".equals(key) ? Ui.CARD : Ui.CARD2, Ui.TEXT);
-                b.setOnClickListener(v -> onKey(key));
-                line.addView(b);
-            }
-            pad.addView(line);
-        }
-        root.addView(pad);
-        return root;
-    }
-
-    private void onKey(String key) {
-        if ("امسح".equals(key)) {
-            codeEntry = "";
-            notice = "";
-            render();
-            return;
-        }
-        if ("افتح".equals(key)) {
-            if (secrets != null && secrets.matchesCode(codeEntry)) {
-                unlocked = true;
-                notice = "";
-                Diag.log("code unlocked by " + currentPlayer());
-            } else {
-                notice = "الكود غلط — اسأل صاحب المفتاح تاني.";
-                codeEntry = "";
-            }
-            render();
-            return;
-        }
-        if (codeEntry.length() < 3) {
-            codeEntry = codeEntry + key;
-        }
-        if (codeEntry.length() == 3 && secrets != null && secrets.matchesCode(codeEntry)) {
-            unlocked = true;
-            notice = "";
-        }
-        render();
-    }
-
-    private static String spaced(String code) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < code.length(); i++) {
-            if (i > 0) {
-                b.append(' ');
-            }
-            b.append(code.charAt(i));
-        }
-        return b.toString();
+        out.lines.add(slot == 0
+                ? "الدليل معاك: إنت مسؤول عن الموديولات الزوجية (٢، ٤، ٦)."
+                : "الدليل معاك: إنت مسؤول عن الموديولات الفردية (١، ٣، ٥).");
+        out.lines.addAll(spec.lines);
+        return out;
     }
 
     /** Everybody says who they think the saboteur is, one phone pass at a time. */
@@ -1138,18 +1060,13 @@ public class PassPlayActivity extends Activity implements HostEngine.Listener, G
         render();
     }
 
-    /** Names the big handoff button after the player who gets the phone next. */
+    /** The button that closes a player's turn and locks the phone again. */
     private void nameHandoffButton(LinearLayout root) {
         View button = root.findViewById(R.id.game_handoff);
         if (!(button instanceof Button)) {
             return;
         }
-        TurnQueue.Turn next = turns.peekNext();
-        if (next == null) {
-            return;
-        }
-        String who = next.player >= 0 && next.player < names.size() ? names.get(next.player) : "اللاعب اللي بعده";
-        ((Button) button).setText("سلّم لـ " + who);
+        ((Button) button).setText("خلصت — سلّم الموبايل");
     }
 
     /**

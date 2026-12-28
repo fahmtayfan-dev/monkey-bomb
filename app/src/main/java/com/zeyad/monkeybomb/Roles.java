@@ -1,35 +1,37 @@
 package com.zeyad.monkeybomb;
 
 /**
- * The seven roles. Three players use the first three; every extra player adds one
- * more job, and no two players ever hold the same role in the same stage.
+ * The six roles of the game. Three players use the first three; every extra player
+ * adds one more job, and no two players ever hold the same role in the same stage.
+ *
+ * <p>With six players and the saboteur switched off the sixth player is a second
+ * mute, and the manual is split between the two of them: one holds the odd modules,
+ * the other the even ones. Nobody ever has the whole answer alone.</p>
  */
 public final class Roles {
 
-    /** لا يسمع: the only one who may talk. Sees the bomb with colours, never touches it. */
+    /** الأطرش: the only one who may talk. Sees the bomb with colours, never touches it. */
     public static final String DEAF = "DEAF";
-    /** لا يتكلم: holds the manual, listens, and gestures with his hands. */
+    /** الأخرس: holds the manual, listens, and points with his hands. */
     public static final String MUTE = "MUTE";
-    /** الأعمى: silent, grey screen with the tools only, does the cutting. */
+    /** الأعمى: silent, grey screen with the tools only. He holds the phone and does the work. */
     public static final String BLIND = "BLIND";
-    /** الساعاتي: the only one who sees the clock and the strikes. */
+    /** أبو ساعة: the only one who sees the clock and the mistakes. */
     public static final String HOUR = "HOUR";
     /** الكهربجي: holds a secret even/odd number that flips one rule of the manual. */
     public static final String ELEC = "ELEC";
-    /** صاحب المفتاح: holds the lock code the blind player has to type first. */
-    public static final String KEY = "KEY";
     /** المخرب: secret, may give wrong signals. The team votes at the end of the stage. */
     public static final String SABOT = "SABOT";
-    /** الشاهد: takes the saboteur's place when the saboteur is switched off. */
-    public static final String WITNESS = "WITNESS";
 
-    /** The three-player game, kept for the old three-phone protocol. */
+    /** The three-player game. */
     public static final String[] ALL = {DEAF, MUTE, BLIND};
-    /** Every role in the order players get them. */
-    public static final String[] EVERYONE = {DEAF, MUTE, BLIND, HOUR, ELEC, KEY, SABOT, WITNESS};
+    /** Every role, in the order players get them. */
+    public static final String[] EVERYONE = {DEAF, MUTE, BLIND, HOUR, ELEC, SABOT};
+    /** The order the phone travels in: everyone's own information first, the blind player last. */
+    public static final String[] TURN_ORDER = {DEAF, MUTE, HOUR, ELEC, SABOT};
 
     public static final int MIN_PLAYERS = 3;
-    public static final int MAX_PLAYERS = 7;
+    public static final int MAX_PLAYERS = 6;
 
     /** From this stage the deaf player is also forbidden to talk or gesture. */
     public static final int SILENT_DEAF_FROM_STAGE = 10;
@@ -38,14 +40,14 @@ public final class Roles {
     }
 
     /**
-     * The roles of one stage, one per player, never repeated. Four players add the
-     * hourkeeper, five the electrician, six the keyholder, and seven the saboteur
-     * (or the witness when the saboteur is switched off).
+     * The roles of one stage, one per player, never repeated. Four players add
+     * أبو ساعة, five the electrician, and six either the saboteur or a second mute
+     * who takes half of the manual.
      */
     public static String[] rolesFor(int players, boolean saboteur) {
         int n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, players));
-        String last = saboteur ? SABOT : WITNESS;
-        String[] base = {DEAF, MUTE, BLIND, HOUR, ELEC, KEY, last};
+        String sixth = saboteur ? SABOT : MUTE;
+        String[] base = {DEAF, MUTE, BLIND, HOUR, ELEC, sixth};
         String[] out = new String[n];
         System.arraycopy(base, 0, out, 0, n);
         return out;
@@ -57,60 +59,82 @@ public final class Roles {
         return list[Math.floorMod(seat + offset + (stage - 1), list.length)];
     }
 
-    /** Three-player helper kept for the three-phone mode. */
+    /** Three-player helper. */
     public static String forSeat(int seat, int stage, int offset) {
         return forSeat(3, seat, stage, offset, false);
     }
 
+    /** How many mutes sit at this table: two when six players play without a saboteur. */
+    public static int muteCount(int players, boolean saboteur) {
+        int count = 0;
+        for (String role : rolesFor(players, saboteur)) {
+            if (MUTE.equals(role)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Which of the mutes this seat is: 0 takes the even modules, 1 the odd ones.
+     * -1 when the seat is not a mute at all.
+     */
+    public static int muteIndex(int players, int seat, int stage, int offset, boolean saboteur) {
+        if (!MUTE.equals(forSeat(players, seat, stage, offset, saboteur))) {
+            return -1;
+        }
+        int index = 0;
+        for (int i = 0; i < seat; i++) {
+            if (MUTE.equals(forSeat(players, i, stage, offset, saboteur))) {
+                index++;
+            }
+        }
+        return index;
+    }
+
     public static String title(String role) {
         if (DEAF.equals(role)) {
-            return "اللي مبيسمعش";
+            return "الأطرش";
         }
         if (MUTE.equals(role)) {
-            return "اللي مبيتكلمش";
+            return "الأخرس";
+        }
+        if (BLIND.equals(role)) {
+            return "الأعمى";
         }
         if (HOUR.equals(role)) {
-            return "الساعاتي";
+            return "أبو ساعة";
         }
         if (ELEC.equals(role)) {
             return "الكهربجي";
         }
-        if (KEY.equals(role)) {
-            return "صاحب المفتاح";
-        }
         if (SABOT.equals(role)) {
             return "المخرب";
         }
-        if (WITNESS.equals(role)) {
-            return "الشاهد";
-        }
-        return "الأعمى";
+        return "لاعب";
     }
 
     /** The one line a player reads about his own job. */
     public static String job(String role) {
         if (DEAF.equals(role)) {
-            return "إنت الوحيد اللي بيتكلم. شايف القنبلة والأسلاك بألوانها، وممنوع تلمسها.";
+            return "إنت الوحيد اللي بيتكلم. شايف القنبلة بألوانها، وبتوصفها للفريق. ممنوع تلمسها وممنوع تشوف الدليل.";
         }
         if (MUTE.equals(role)) {
-            return "معاك الدليل والقواعد. بتسمع، وممنوع تتكلم، شاور بإيدك بس.";
+            return "معاك الدليل. بتسمع الوصف، وبتطلع الحل بالقواعد، وبتشاور للأعمى من غير كلام.";
+        }
+        if (BLIND.equals(role)) {
+            return "إنت اللي ماسك التلفون وبتنفّذ. شاشتك فيها الأدوات بس، من غير ألوان ولا كلام. ممنوع تتكلم.";
         }
         if (HOUR.equals(role)) {
-            return "إنت الوحيد اللي شايف الوقت وعدد الغلطات. ممنوع تتكلم، شاور بالساعة وبالغلطات.";
+            return "إنت الوحيد اللي شايف الوقت وعدد الغلطات. ممنوع تتكلم، شاور بالساعة قبل ما الوقت يخلص.";
         }
         if (ELEC.equals(role)) {
             return "معاك رقم سرّي (زوجي ولا فردي) بيغيّر قاعدة واحدة في الدليل. شاور بالرقم من غير كلام.";
         }
-        if (KEY.equals(role)) {
-            return "معاك كود القفل. القنبلة مش هتشتغل غير لما الأعمى يكتب الكود الصح اللي إنت شايفه.";
-        }
         if (SABOT.equals(role)) {
-            return "إنت المخرب، ودي حاجة سرّية. مسموحلك تدّي إشارات غلط. آخر المرحلة الفريق بيصوّت مين فيهم المخرب.";
+            return "إنت المخرب، ودي حاجة سرّية. مسموحلك تدّي إشارات غلط. آخر المرحلة الفريق بيصوّت مين فيكم.";
         }
-        if (WITNESS.equals(role)) {
-            return "إنت الشاهد: شايف آخر غلطة وسببها. ساعد الفريق يفهم غلطته، بس من غير كلام.";
-        }
-        return "إنت اللي بتنفّذ على القنبلة. ممنوع تتكلم، وشاشتك رمادي فيها أدوات التنفيذ بس.";
+        return "إنت لاعب في الفريق.";
     }
 
     /** Two lines per role: the whole job, in Egyptian Arabic, no jargon. */
@@ -121,26 +145,23 @@ public final class Roles {
         if (MUTE.equals(role)) {
             return "معاك الدليل. اسمع، وشاور بالحل.";
         }
+        if (BLIND.equals(role)) {
+            return "إنت اللي ماسك التلفون وبتنفّذ. ممنوع تتكلم.";
+        }
         if (HOUR.equals(role)) {
             return "إنت بس اللي شايف الوقت والغلطات. شاور بيهم.";
         }
         if (ELEC.equals(role)) {
-            return "معاك زوجي ولا فردي. شاور بيه، وإلا القاعدة هتطلع غلط.";
-        }
-        if (KEY.equals(role)) {
-            return "معاك كود القفل. شاور بيه للأعمى يكتبه.";
+            return "معاك زوجي ولا فردي. شاور بيه، وإلا القاعدة تطلع غلط.";
         }
         if (SABOT.equals(role)) {
             return "إنت المخرب. إشاراتك ممكن تبقى غلط، وحدش يعرف.";
         }
-        if (WITNESS.equals(role)) {
-            return "إنت شايف آخر غلطة. ساعدهم يفهموها من غير كلام.";
-        }
-        return "إنت اللي تنفذ. بص على الإشارة ودوس.";
+        return "إنت لاعب في الفريق.";
     }
 
     /** The one line that explains the whole game. */
-    public static final String ONE_LINE = "القنبلة هتنفجر! كل واحد معاه حتة من الحل. ٣ غلطات = بوم";
+    public static final String ONE_LINE = "كل واحد معاه حتة من الحل، ومحدش يعرف يحلها لوحده.";
 
     /** One short line per role for the walkthrough: what he sees and what he may do. */
     public static String quick(String role) {
@@ -150,25 +171,21 @@ public final class Roles {
         if (MUTE.equals(role)) {
             return "بيشوف: الدليل وقواعد الموديول. مسموح: الإشارة. ممنوع: الكلام.";
         }
+        if (BLIND.equals(role)) {
+            return "بيشوف: أدوات التنفيذ بس. مسموح: اللمس والتنفيذ. ممنوع: الكلام.";
+        }
         if (HOUR.equals(role)) {
             return "بيشوف: الوقت وعدد الغلطات. مسموح: الإشارة. ممنوع: الكلام.";
         }
         if (ELEC.equals(role)) {
             return "بيشوف: رقمه السرّي زوجي ولا فردي. مسموح: الإشارة بالرقم. ممنوع: الكلام.";
         }
-        if (KEY.equals(role)) {
-            return "بيشوف: كود القفل. مسموح: الإشارة بالكود. ممنوع: الكلام.";
-        }
         if (SABOT.equals(role)) {
             return "بيشوف: إنه المخرب. مسموح: إشارات غلط. ممنوع: إن حد يعرف.";
         }
-        if (WITNESS.equals(role)) {
-            return "بيشوف: آخر غلطة وسببها. مسموح: الإشارة للغلط. ممنوع: الكلام.";
-        }
-        return "بيشوف: أدوات التنفيذ بس. مسموح: اللمس والتنفيذ. ممنوع: الكلام.";
+        return "إنت لاعب في الفريق.";
     }
 
-    /** The three roles that share the phone. Everybody else works through «شوف دوري». */
     public static boolean isCore(String role) {
         return DEAF.equals(role) || MUTE.equals(role) || BLIND.equals(role);
     }
@@ -199,7 +216,7 @@ public final class Roles {
     }
 
     /**
-     * From four players on the hourkeeper is the only one who sees the clock, so the
+     * From four players on أبو ساعة is the only one who sees the clock, so the
      * rest of the table has to ask him. With three players everybody sees it.
      */
     public static boolean seesTimer(String role, int players) {
@@ -213,16 +230,8 @@ public final class Roles {
         return seesTimer(role, players);
     }
 
-    public static boolean seesCode(String role) {
-        return KEY.equals(role);
-    }
-
     public static boolean seesParity(String role) {
         return ELEC.equals(role);
-    }
-
-    public static boolean seesMistake(String role) {
-        return WITNESS.equals(role);
     }
 
     public static boolean isSaboteur(String role) {
@@ -231,8 +240,7 @@ public final class Roles {
 
     /** True for the roles that add nothing but their own secret: they get no manual and no tools. */
     public static boolean isSpecialist(String role) {
-        return HOUR.equals(role) || ELEC.equals(role) || KEY.equals(role)
-                || SABOT.equals(role) || WITNESS.equals(role);
+        return HOUR.equals(role) || ELEC.equals(role) || SABOT.equals(role);
     }
 
     public static boolean deafMustStaySilent(int stage) {

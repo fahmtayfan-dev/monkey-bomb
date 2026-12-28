@@ -242,6 +242,11 @@ public final class GameView {
         head.addView(live);
         card.addView(head);
 
+        if (engine.moduleLimit() > 0) {
+            card.addView(Ui.muted(activity, "الموديول ده بيسمح بـ"
+                    + MistakeLimit.label(engine.moduleLimit()) + " قبل ما القنبلة تنفجر"));
+        }
+
         if (!spec.chips.isEmpty()) {
             for (int i = 0; i < spec.chips.size(); i++) {
                 Module.Chip chip = spec.chips.get(i);
@@ -347,8 +352,8 @@ public final class GameView {
         }
 
         if (spec == null) {
-            card.addView(Ui.muted(activity, "بنجهز الموديول…"));
-            return card;
+            // A specialist has no tools and no manual: his whole screen is the lines below.
+            card.addView(Ui.muted(activity, "مفيش أدوات في دورك — معلوماتك هي اللي تحت."));
         }
         RoundSecrets round = secrets != null ? secrets : engine.secrets();
         for (String line : RoleInfo.lines(role, engine.playerCount(), engine.secondsLeft(),
@@ -362,7 +367,7 @@ public final class GameView {
             card.addView(Ui.muted(activity, "النور قطع — المعلومات هتبان أول ما ينوّر."));
             return card;
         }
-        if (Roles.seesManual(role)) {
+        if (Roles.seesManual(role) && spec != null) {
             Button book = Ui.button(activity, "افتح الدليل الكامل", Ui.CARD2, Ui.TEXT);
             book.setTextSize(14);
             book.setOnClickListener(v -> listener.onOpenManual());
@@ -409,7 +414,7 @@ public final class GameView {
         if (Roles.MUTE.equals(role) || Roles.ELEC.equals(role)) {
             return Icons.ROLE_MUTE;
         }
-        if (Roles.HOUR.equals(role) || Roles.KEY.equals(role)) {
+        if (Roles.HOUR.equals(role)) {
             return Icons.ROLE_HOUR;
         }
         if (Roles.SABOT.equals(role)) {
