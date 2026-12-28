@@ -18,8 +18,12 @@ jobs:
 
       - name: Android SDK packages
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || true
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/tools/bin:$PATH"
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platforms;android-35" "build-tools;34.0.0" > /dev/null
+          ls "$ANDROID_HOME/build-tools"
 
       - name: Logic tests
         run: |
