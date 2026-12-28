@@ -105,8 +105,8 @@ public class LogicTest {
         }
         check(!GameLogic.rolesForCount(3, true).contains("saboteur"),
                 "saboteur needs at least 4");
-        check("الأطرش".equals(GameLogic.ROLE_NAMES.get("deaf")), "final name deaf");
-        check("الأخرس".equals(GameLogic.ROLE_NAMES.get("mute")), "final name mute");
+        check("الوصّاف".equals(GameLogic.ROLE_NAMES.get("deaf")), "final name deaf");
+        check("صاحب الدليل".equals(GameLogic.ROLE_NAMES.get("mute")), "final name mute");
         check("أبو ساعة".equals(GameLogic.ROLE_NAMES.get("watch")), "final name watch");
         check("الكهربجي".equals(GameLogic.ROLE_NAMES.get("electric")), "final name electric");
         check("المخرب".equals(GameLogic.ROLE_NAMES.get("saboteur")), "final name saboteur");
@@ -153,7 +153,7 @@ public class LogicTest {
         check(GameLogic.allowedStrikesForChoices(3, 0) == 2, "easy capped at choices-1");
         check(GameLogic.allowedStrikesForChoices(6, 0) == 2, "easy still capped at 2");
         check(GameLogic.allowedStrikesForChoices(4, 0) == 2, "easy +1 hits the cap of 2");
-        check(GameLogic.allowedStrikesForChoices(4, 3) == 2, "chaos -1");
+        check(GameLogic.allowedStrikesForChoices(4, 3) == 1, "chaos -1");
         check(GameLogic.allowedStrikesForChoices(2, 3) == 1, "chaos floor 1");
         check(GameLogic.allowedStrikesForChoices(2, 0) == 1, "binary easy still 1");
         for (String type : GameLogic.MODULE_ORDER) {
@@ -178,8 +178,8 @@ public class LogicTest {
         {
             GameLogic.Module w = GameLogic.generate("wires", 1); // ٤ أسلاك
             check(w.wires.size() == 4, "wires d1 = 4");
-            check(GameLogic.bombAllowedStrikes(Arrays.asList(w), 1) == 3,
-                    "single 4-wire bomb = 3 allowed, not 4");
+            check(GameLogic.bombAllowedStrikes(Arrays.asList(w), 1) == 2,
+                    "single 4-wire bomb = 2 allowed, never more than the module");
             GameLogic.Module hot = GameLogic.generate("hotbuttons", 6);
             check(GameLogic.bombAllowedStrikes(Arrays.asList(hot), 1) == 1,
                     "single binary bomb = 1 allowed");
@@ -220,9 +220,9 @@ public class LogicTest {
                     "pool picks only selected");
         }
         check(GameLogic.allowedStrikesForChoices(3, 1, 1) == 2, "adj +1 capped at choices-1");
-        check(GameLogic.allowedStrikesForChoices(6, 1, -1) == 4, "adj -1 lowers");
+        check(GameLogic.allowedStrikesForChoices(6, 1, -1) == 1, "adj -1 lowers");
         check(GameLogic.allowedStrikesForChoices(2, 3, -1) == 1, "adj never below 1");
-        check(GameLogic.allowedStrikesForChoices(6, 1, 1) == 5, "adj +1 capped at 5");
+        check(GameLogic.allowedStrikesForChoices(6, 1, 1) == 2, "adj +1 capped at 2");
 
         System.out.println("CHECKS=" + checks + " FAILS=" + fails);
         if (fails > 0) System.exit(1);
