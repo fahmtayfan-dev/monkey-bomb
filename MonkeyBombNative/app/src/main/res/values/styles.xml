@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 6.3 / أندرويد 16: من غير windowFullscreen ولا ألوان شريط قديمة
+         (اتشالت/اتجاهلت في edge-to-edge)؛ الـinsets بتتظبط في الكود. -->
+    <style name="Theme.MonkeyBombNative" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#090B0E</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

@@ -1,0 +1,48 @@
+name: baseline-apk
+
+on:
+  push:
+    branches: [ muse-663 ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;34.0.0" > /dev/null
+
+      - name: Logic tests
+        run: |
+          mkdir -p /tmp/logic
+          javac -encoding UTF-8 -d /tmp/logic \
+            MonkeyBombNative/app/src/main/java/com/monkeybomb/game/GameLogic.java \
+            MonkeyBombNative/app/src/main/java/com/monkeybomb/game/Modules62.java \
+            tests/LogicTest.java
+          java -cp /tmp/logic com.monkeybomb.game.LogicTest
+
+      - name: Decode keystore (release signing)
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.jks
+
+      - name: Build and sign the APK
+        env:
+          KS_PATH: /tmp/release.jks
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: bash MonkeyBombNative/ci-build.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: monkey-bomb-native-apk
+          path: MonkeyBombNative/app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn

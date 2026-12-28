@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- قنبلة القرود: black bomb with a simple monkey face, yellow fuse spark -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- fuse -->
+    <path
+        android:strokeColor="#FFC400"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M54,30 C54,22 60,20 64,14" />
+    <!-- spark -->
+    <path
+        android:fillColor="#FFC400"
+        android:pathData="M66,4 L69,11 L76,9 L70,14 L74,20 L67,17 L64,24 L62,16 L55,18 L60,12 L55,7 L62,9 Z" />
+    <!-- bomb cap -->
+    <path
+        android:fillColor="#3A4149"
+        android:pathData="M44,28 h20 v8 h-20 z" />
+
+    <!-- ears -->
+    <path
+        android:fillColor="#151A20"
+        android:strokeColor="#FFC400"
+        android:strokeWidth="2.5"
+        android:pathData="M24,52 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
+    <path
+        android:fillColor="#151A20"
+        android:strokeColor="#FFC400"
+        android:strokeWidth="2.5"
+        android:pathData="M84,52 m-8,0 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0" />
+    <path
+        android:fillColor="#E8B98A"
+        android:pathData="M24,52 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#E8B98A"
+        android:pathData="M84,52 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+
+    <!-- bomb body -->
+    <path
+        android:fillColor="#151A20"
+        android:strokeColor="#FFC400"
+        android:strokeWidth="2.5"
+        android:pathData="M54,32 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0" />
+
+    <!-- monkey face -->
+    <path
+        android:fillColor="#E8B98A"
+        android:pathData="M54,44 m-17,0 a17,15 0 1,0 34,0 a17,15 0 1,0 -34,0" />
+    <!-- muzzle -->
+    <path
+        android:fillColor="#F6D9B8"
+        android:pathData="M54,66 m-11,0 a11,8 0 1,0 22,0 a11,8 0 1,0 -22,0" />
+
+    <!-- eyes -->
+    <path
+        android:fillColor="#090B0E"
+        android:pathData="M46,52 m-3.2,0 a3.2,3.8 0 1,0 6.4,0 a3.2,3.8 0 1,0 -6.4,0" />
+    <path
+        android:fillColor="#090B0E"
+        android:pathData="M62,52 m-3.2,0 a3.2,3.8 0 1,0 6.4,0 a3.2,3.8 0 1,0 -6.4,0" />
+    <!-- nostrils + mouth -->
+    <path
+        android:fillColor="#090B0E"
+        android:pathData="M50,64 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <path
+        android:fillColor="#090B0E"
+        android:pathData="M58,64 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <path
+        android:strokeColor="#090B0E"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M47,70 C50,73 58,73 61,70" />
+</vector>
