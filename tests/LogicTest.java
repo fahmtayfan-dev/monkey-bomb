@@ -11,6 +11,8 @@ public class LogicTest {
     }
 
     public static void main(String[] args) {
+        // بذرة ثابتة: الاختبار يطلع نفس النتيجة كل مرة، مش حسب الساعة
+        GameLogic.RNG.setSeed(20261228L);
         GameLogic.Ctx ctx = new GameLogic.Ctx(false, "42", 4);
         GameLogic.Ctx ctxOdd = new GameLogic.Ctx(true, "42", 4);
 
