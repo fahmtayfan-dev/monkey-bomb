@@ -224,6 +224,27 @@ public class LogicTest {
         check(GameLogic.allowedStrikesForChoices(2, 3, -1) == 1, "adj never below 1");
         check(GameLogic.allowedStrikesForChoices(6, 1, 1) == 2, "adj +1 capped at 2");
 
+        // مفيش تكرار: مفيش موديول مرتين في القنبلة، ومفيش تشكيلتين زي بعض ورا بعض، والموديولات بتلف
+        GameLogic.resetRotation();
+        List<String> prevBomb = null;
+        Set<String> seenTypes = new HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            List<String> bomb = new ArrayList<>();
+            for (GameLogic.Module m : GameLogic.generateBomb(4, null, null, 4)) bomb.add(m.type);
+            Set<String> uniq = new HashSet<>(bomb);
+            check(uniq.size() == bomb.size(), "no module twice in one bomb: " + bomb);
+            if (prevBomb != null)
+                check(!new HashSet<>(prevBomb).equals(uniq), "two bombs in a row differ");
+            prevBomb = bomb;
+            seenTypes.addAll(bomb);
+        }
+        check(seenTypes.size() >= 6, "the modules rotate, saw " + seenTypes.size());
+
+        // القاعدة بتتغير كل جولة: نفس الموديول بنفس البذرة مش بيتكرر رقمه
+        Set<String> wireSolutions = new HashSet<>();
+        for (int i = 0; i < 20; i++) wireSolutions.add(GameLogic.generate("wires", 4).solution + "");
+        check(wireSolutions.size() >= 3, "the wires answer changes between rounds");
+
         System.out.println("CHECKS=" + checks + " FAILS=" + fails);
         if (fails > 0) System.exit(1);
         System.out.println("ALL_TESTS_PASS");

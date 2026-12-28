@@ -864,10 +864,80 @@ public final class GameLogic {
 
     public static List<Module> generateBomb(int d, List<String> selected, List<String> roles,
                                             int countOverride, boolean pool) {
-        List<String> types = chooseModuleTypes(d, selected, roles, countOverride, pool);
+        List<String> types = freshBomb(chooseModuleTypes(d, selected, roles, countOverride, pool),
+                d, selected, pool, roles);
         List<Module> out = new ArrayList<>();
         for (String t : types) out.add(generate(t, d));
         return out;
+    }
+
+    // ------------------------------------------------------------ مفيش تكرار
+    /** آخر مرة ظهر فيها كل موديول، عشان الألعاب تلف كلها قبل ما أي واحدة ترجع. */
+    private static final Map<String, Integer> lastSeen = new LinkedHashMap<>();
+    private static int bombCounter;
+    private static List<String> lastBombTypes = new ArrayList<>();
+
+    /** يشيل أي موديول متكرر في نفس القنبلة، ويضمن إن التشكيلة مش زي اللي قبلها. */
+    static List<String> freshBomb(List<String> types, int d, List<String> selected, boolean pool,
+                                  List<String> roles) {
+        List<String> out = new ArrayList<>();
+        for (String t : types) if (!out.contains(t)) out.add(t);
+        if (out.isEmpty()) out.add("wires");
+
+        // نفس التشكيلة مرتين ورا بعض: بدّل آخر موديول بواحد ما ظهرش قريب
+        boolean sameSet = new java.util.HashSet<>(out).equals(new java.util.HashSet<>(lastBombTypes));
+        if (!sameSet) {
+            lastBombTypes = new ArrayList<>(out);
+        } else {
+            int at = swapIndex(out, roles);
+            String swap = leastRecentlySeen(out, d, selected, pool);
+            if (at >= 0 && swap != null) {
+                out.set(at, swap);
+                lastBombTypes = new ArrayList<>(out);
+            }
+        }
+        bombCounter++;
+        for (String t : out) lastSeen.put(t, bombCounter);
+        return out;
+    }
+
+    /** آخر موديول ينفع نبدّله من غير ما نكسر شغل دور موجود. */
+    private static int swapIndex(List<String> out, List<String> roles) {
+        boolean needsCounter = roles != null && (roles.contains("key") || roles.contains("electric"));
+        boolean needsButton = roles != null && roles.contains("electric");
+        for (int i = out.size() - 1; i >= 0; i--) {
+            String t = out.get(i);
+            if (needsCounter && "counter".equals(t)) continue;
+            if (needsButton && "button".equals(t)) continue;
+            if ("wires".equals(t) && out.size() > 1) continue;
+            return i;
+        }
+        return -1;
+    }
+
+    /** أقدم موديول ممكن نحطه بدل واحد موجود، أو null لو مفيش بديل. */
+    private static String leastRecentlySeen(List<String> in, int d, List<String> selected, boolean pool) {
+        List<String> candidates = new ArrayList<>();
+        if (pool && selected != null && !selected.isEmpty()) {
+            for (String t : MODULE_ORDER) if (selected.contains(t)) candidates.add(t);
+        } else {
+            candidates.addAll(poolFor(d));
+        }
+        String best = null;
+        int bestAge = -1;
+        for (String t : candidates) {
+            if (in.contains(t)) continue;
+            int age = bombCounter - lastSeen.getOrDefault(t, 0);
+            if (age > bestAge) { bestAge = age; best = t; }
+        }
+        return best;
+    }
+
+    /** للمعاينة والاختبار: تصفير عدّاد اللفة. */
+    public static void resetRotation() {
+        lastSeen.clear();
+        lastBombTypes = new ArrayList<>();
+        bombCounter = 0;
     }
 
     // ------------------------------------------------------------ actions
