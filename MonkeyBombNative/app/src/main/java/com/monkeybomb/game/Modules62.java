@@ -9,8 +9,8 @@ import java.util.Random;
 /**
  * موديولات ٦.٢ الجديدة (١٥) + تطوير المكرر لجداول بحث بتتولد كل جلسة.
  * الفكرة الأصلية من BOMBANANA، والرسم والكلام بتوعنا بالعربي.
- * تقسيم المعلومة في كل موديول: الأعمى يحس وينفّذ، الأطرش يشوف
- * ويوصف، والأخرس يقرأ جدول الجلسة في كتابه ويشاور.
+ * تقسيم المعلومة في كل موديول: المنفّذ يحس وينفّذ، الوصّاف يشوف
+ * ويوصف، وصاحب الدليل يقرأ جدول الجلسة في كتابه ويشاور.
  * الجدول بيتولد عشوائي كل جلسة، فنسخ جدول من جلسة تانية يطلع غلط.
  */
 public final class Modules62 {
@@ -176,7 +176,7 @@ public final class Modules62 {
         m.tableHead = new String[]{"العلامة", "الصوت الصح"};
         for (int i = 0; i < GLYPHS.length; i++)
             m.tableRows.add(new String[]{GLYPHS[i], pitches.get(i)});
-        m.tableNote = "الأعمى يسمع، وإنت تقوله الصوت الصح.";
+        m.tableNote = "المنفّذ يسمع، وإنت تقوله الصوت الصح.";
         int gi = R.nextInt(GLYPHS.length);
         m.strs[0] = GLYPHS[gi];
         m.strs[1] = pitches.get(gi);
@@ -357,7 +357,7 @@ public final class Modules62 {
         for (int i = 0; i < 4; i++)
             m.tableRows.add(new String[]{GameLogic.ar(i + 1),
                     GameLogic.ar(shuffledAngles.get(i)) + " درجة"});
-        m.tableNote = "الأطرش يصرخ «دلوقتي»، والأعمى يوقف.";
+        m.tableNote = "الوصّاف يصرخ «دلوقتي»، والمنفّذ يوقف.";
         int ni = R.nextInt(4);
         m.nums[0] = ni + 1;
         m.solution = shuffledAngles.get(ni);
@@ -407,7 +407,7 @@ public final class Modules62 {
         int lo = ri(30, 42), hi = lo + ri(18, 26);
         m.vals[0] = (lo + hi) / 2.0; // الضغط الحالي
         m.vals[1] = R.nextBoolean() ? 1 : -1;
-        m.nums[0] = lo; m.nums[1] = hi; // المدى الآمن — في جدول الأخرس بس
+        m.nums[0] = lo; m.nums[1] = hi; // المدى الآمن — في جدول صاحب الدليل بس
         m.stable = true;
         m.tableHead = new String[]{"المدى الآمن"};
         m.tableRows.add(new String[]{"من " + GameLogic.ar(lo) + " لـ" + GameLogic.ar(hi)});
@@ -431,7 +431,7 @@ public final class Modules62 {
     private static GameLogic.Module genAlarm(int d) {
         GameLogic.Module m = base("alarm", d);
         m.vals[0] = ri(22, 32);      // ثواني لحد ما يرن
-        m.nums[0] = ri(3, 7);        // عتبة الإسكات — في جدول الأخرس بس
+        m.nums[0] = ri(3, 7);        // عتبة الإسكات — في جدول صاحب الدليل بس
         m.stable = true;
         m.tableHead = new String[]{"قاعدة الإسكات"};
         m.tableRows.add(new String[]{"سكّته لما العدّاد يوصل " + GameLogic.ar(m.nums[0]) + " أو أقل"});
@@ -443,7 +443,7 @@ public final class Modules62 {
         GameLogic.Module m = base("balance", d);
         m.vals[0] = 0;               // الميل
         m.vals[1] = R.nextBoolean() ? 1 : -1;
-        m.nums[0] = ri(10, 18);      // أقصى ميل آمن — في جدول الأخرس بس
+        m.nums[0] = ri(10, 18);      // أقصى ميل آمن — في جدول صاحب الدليل بس
         m.stable = true;
         m.tableHead = new String[]{"المدى الآمن"};
         m.tableRows.add(new String[]{"الميل " + GameLogic.ar(m.nums[0]) + " أو أقل"});
@@ -551,7 +551,7 @@ public final class Modules62 {
                         m.entered.clear();
                         if (m.round >= m.rounds) { m.solved = true; return ok(); }
                         m.seqLen = m.sequences.get(m.round).size();
-                        return progress("جولة خلصت، الأطرش يشغّل الومضات الجاية");
+                        return progress("جولة خلصت، الوصّاف يشغّل الومضات الجاية");
                     }
                     return progress(null);
                 }
@@ -619,7 +619,7 @@ public final class Modules62 {
             }
             case "alarm": {
                 if (m.vals[0] > m.nums[0])
-                    return wrong("سكّتوا الإنذار بدري، العتبة لسه ما جتش — راجعوا جدول الأخرس");
+                    return wrong("سكّتوا الإنذار بدري، العتبة لسه ما جتش — راجعوا جدول صاحب الدليل");
                 m.vals[0] = ri(22, 32);
                 m.stable = true;
                 return progress("الإنذار اتسكّت في وقته، بس هيرن تاني");
@@ -720,7 +720,7 @@ public final class Modules62 {
                 return name + ": الكلمة كانت " + m.strs[0] + " (" + m.strs[1]
                         + ")، التردد " + FREQS[m.solution];
             case "maze":
-                return name + ": الطريق في خريطة الأخرس، من البداية فوق للهدف تحت";
+                return name + ": الطريق في خريطة صاحب الدليل، من البداية فوق للهدف تحت";
             case "hotbuttons":
                 return name + ": الصح كان الزرار " + (m.solution == 0 ? "الأول" : "التاني")
                         + " (لون الأول " + GameLogic.BUTTON_NAMES.get(m.strs[0]) + ")";
