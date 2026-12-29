@@ -4286,9 +4286,23 @@ public class MainActivity extends Activity {
         boolean showTable = "mute".equals(bookRole) || "mute2".equals(bookRole)
                 || "saboteur".equals(bookRole);
         if (showTable && m.tableHead != null) {
-            page.addView(paperTable(m));
-            if (gl == 1 && m.tableNote != null)
-                page.addView(paperText(m.tableNote, 15, INK, tReg), matchWrap(10, 0));
+            if (isShortLookup(m)) {
+                // جدول عمودين = «لو شفت كذا؟ اعمل كذا» بخط كبير، من غير جدول
+                for (String[] row : m.tableRows) {
+                    if (row == null || row.length < 2) continue;
+                    String seen = row[0] == null ? "" : row[0].trim();
+                    String act = row[1] == null ? "" : row[1].trim();
+                    if (seen.isEmpty() || act.isEmpty()) continue;
+                    page.addView(paperText("لو شفت " + seen + "؟ " + act + ".",
+                            18, INK, tReg), matchWrap(0, 7));
+                }
+                if (gl == 1 && m.tableNote != null)
+                    page.addView(paperText(m.tableNote, 15, INK, tReg), matchWrap(10, 0));
+            } else {
+                page.addView(paperTable(m));
+                if (gl == 1 && m.tableNote != null)
+                    page.addView(paperText(m.tableNote, 15, INK, tReg), matchWrap(10, 0));
+            }
         } else if (gl == 1) {
             String[] steps = roleModuleLines(bookRole, m.type);
             if (steps.length > 0)
@@ -4301,6 +4315,11 @@ public class MainActivity extends Activity {
         addPageNum(page, idx + 4);
         return page;
     }
+    /** جدول عمودين بس: يتحوّل سطور قصيرة بدل ما يتعرض كجدول. */
+    private boolean isShortLookup(GameLogic.Module m) {
+        return m.tableHead != null && m.tableHead.length == 2 && !m.tableRows.isEmpty();
+    }
+
     private View paperTable(GameLogic.Module m) {
         LinearLayout table = vcol();
         table.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
