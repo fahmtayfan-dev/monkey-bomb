@@ -614,20 +614,23 @@ public class LogicTest {
                 break;
             }
             case "counter": {
+                // قاعدة بُعد واحد: سطر واحد بس بيطابق عدد اللمبات، والرقم اللي فيه هو الحل
+                int hit = 0;
                 for (String[] row : m.tableRows) {
-                    int lamps = parseAr(row[0]);
-                    for (int reds = 0; reds <= 5; reds++)
-                        check(parseAr(row[reds + 1]) == lamps * 2 - reds,
-                                "counter table grid");
+                    if (row[0].endsWith(" " + GameLogic.ar(m.lamps))) {
+                        hit++;
+                        check(parseAr(row[1].replace("اكتب ", ""))
+                                == GameLogic.counterValue(m, false), "counter line matches lamps");
+                    }
                 }
+                check(hit == 1, "counter one line for the lamps");
                 break;
             }
             case "button": {
                 boolean found = false;
-                int wi = Arrays.asList(GameLogic.BUTTON_WORDS).indexOf(m.word);
                 for (String[] row : m.tableRows)
-                    if (row[0].equals(GameLogic.BUTTON_NAMES.get(m.color))
-                            && row[wi + 1].equals(m.strs[0])) found = true;
+                    if (row[0].equals("الكلمة " + m.word) && row[1].equals(m.strs[0])) found = true;
+                check(found, "button rule line");
                 check(found, "button table cell");
                 break;
             }
@@ -650,9 +653,9 @@ public class LogicTest {
             case "lock": {
                 boolean found = false;
                 for (String[] row : m.tableRows)
-                    if (row[0].equals(m.strs[0])
+                    if (row[0].equals("العلامة " + m.strs[0])
                             && parseAr(row[1]) == Integer.parseInt(m.strs[1])) found = true;
-                check(found, "lock table code");
+                check(found, "lock rule line");
                 break;
             }
             default:
