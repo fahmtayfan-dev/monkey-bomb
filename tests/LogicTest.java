@@ -248,6 +248,9 @@ public class LogicTest {
         for (int i = 0; i < 20; i++) wireSolutions.add(GameLogic.generate("wires", 4).solution + "");
         check(wireSolutions.size() >= 3, "the wires answer changes between rounds");
 
+        // الربط نفسه (مفتاح ← إجابة) بيتغير من قنبلة للتانية في الأربعة المبسّطة
+        mappingVaries();
+
         System.out.println("CHECKS=" + checks + " FAILS=" + fails);
         if (fails > 0) System.exit(1);
         System.out.println("ALL_TESTS_PASS");
@@ -273,6 +276,38 @@ public class LogicTest {
         }
         check(hits == 1, m.type + " exactly one line answers it (" + hits + ")");
         check(at != 0, m.type + " the answer is not the first line");
+    }
+
+    /** الربط (لون ← رقم / كلمة ← حركة / لمبات ← رقم / علامة ← كود) بيتغير من قنبلة للتانية. */
+    static void mappingVaries() {
+        String[] types = {"wires", "button", "counter", "lock"};
+        for (String type : types) {
+            Set<String> maps = new HashSet<>();
+            Set<String> answers = new HashSet<>();
+            for (int i = 0; i < 25; i++) {
+                GameLogic.Module m = GameLogic.generate(type, 4);
+                List<String[]> rows = new ArrayList<>(m.tableRows);
+                Collections.sort(rows, new java.util.Comparator<String[]>() {
+                    public int compare(String[] a, String[] b) { return a[0].compareTo(b[0]); }
+                });
+                StringBuilder sb = new StringBuilder();
+                for (String[] r : rows) sb.append(r[0]).append('=').append(r[1]).append(';');
+                maps.add(sb.toString());
+                answers.add(answerOf(m));
+            }
+            check(maps.size() >= 20, type + " rule mapping changes every bomb (" + maps.size() + "/25)");
+            check(answers.size() >= 3, type + " the answer itself changes (" + answers.size() + "/25)");
+        }
+    }
+
+    /** نص الإجابة الصح للموديول زي ما هي مكتوبة في الدليل. */
+    static String answerOf(GameLogic.Module m) {
+        switch (m.type) {
+            case "wires": return GameLogic.ar(m.solution + 1);
+            case "button": return m.strs[0];
+            case "counter": return GameLogic.ar(GameLogic.counterValue(m, false));
+            default: return GameLogic.ar(m.strs[1]);
+        }
     }
 
     static void solve(GameLogic.Module m, GameLogic.Ctx ctx) {
