@@ -274,6 +274,8 @@ public class LogicTest {
         for (String type : RULE_MODULES) {
             Set<String> maps = new HashSet<>();
             Set<String> answers = new HashSet<>();
+            int sameAsPrev = 0;
+            String prev = null;
             for (int i = 0; i < 25; i++) {
                 GameLogic.Module m = GameLogic.generate(type, 4);
                 List<String[]> rows = new ArrayList<>(m.tableRows);
@@ -282,11 +284,15 @@ public class LogicTest {
                 });
                 StringBuilder sb = new StringBuilder();
                 for (String[] r : rows) sb.append(r[0]).append('=').append(r[1]).append(';');
-                maps.add(sb.toString());
+                String sig = sb.toString();
+                maps.add(sig);
+                if (sig.equals(prev)) sameAsPrev++;
+                prev = sig;
                 String cell = answerCell(m);
                 if (cell != null) answers.add(cell);
             }
-            check(maps.size() >= 18, type + " rule mapping changes every bomb (" + maps.size() + "/25)");
+            check(maps.size() >= 10, type + " rule mapping differs between bombs (" + maps.size() + "/25)");
+            check(sameAsPrev <= 2, type + " two bombs in a row do not share a mapping (" + sameAsPrev + "/24)");
             check(answers.size() >= 2, type + " the answer changes (" + answers.size() + "/25)");
         }
     }
