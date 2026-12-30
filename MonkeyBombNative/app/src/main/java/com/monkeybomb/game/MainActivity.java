@@ -4505,8 +4505,8 @@ public class MainActivity extends Activity {
 
     private String[] muteLines(String type) {
         switch (type) {
-            case "wires": return new String[]{"قابل أول سلك بعدد الأسلاك في الجدول.",
-                    "شاور على رقم السلك اللي يتقص."};
+            case "wires": return new String[]{"بص على أول سلك في الكابل، ودور على لونه في السطور.",
+                    "شاور على رقم السلك اللي في سطره."};
             case "calc": return new String[]{"العلامة بتقول العملية من الجدول.",
                     "احسب وشاور بالناتج."};
             case "direction": return new String[]{"لون السهم بيقول تدوس فين بالنسبة لاتجاهه."};
@@ -4521,12 +4521,12 @@ public class MainActivity extends Activity {
             case "morse": return new String[]{"فك الشفرة من الومضات، ودور على الكلمة وترددها."};
             case "maze": return new String[]{"الخريطة معاك، وجّه المنفّذ خطوة خطوة للهدف."};
             case "switches": return new String[]{"كل مفتاح فوق أو تحت حسب لون لمبته."};
-            case "counter": return new String[]{"الرقم = (اللمبات × ٢) − الأسلاك الحمرا.",
-                    "لو رقم الكهربجي فردي زود ١."};
-            case "button": return new String[]{"قابل لون الزرار بكلمته، الخانة هي الحركة."};
+            case "counter": return new String[]{"عدّ اللمبات اللي نوّرت، ودور على عددها في السطور.",
+                    "الرقم اللي في سطره هو اللي يتكتب. الكهربجي معاكم؟ زود ١."};
+            case "button": return new String[]{"بص على الكلمة اللي على الزرار، ودور على سطرها."};
             case "hotbuttons": return new String[]{"لون الزرار الأول بيقول الصح الأول ولا التاني."};
             case "dial": return new String[]{"الرقم بيقول زاوية الوقف، والوصّاف يصرخ."};
-            case "lock": return new String[]{"العلامة هي الصف، والكود ٤ أرقام تشاور بيهم."};
+            case "lock": return new String[]{"بص على العلامة اللي على القفل، والكود في سطرها."};
             case "pressure": case "sliderkeep": case "balance":
                 return new String[]{"المدى الآمن في جدولك إنت بس، والرقم عند الوصّاف.",
                         "شاور بالاتجاه لحد ما يفضل جوه المدى لآخر لحظة."};

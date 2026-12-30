@@ -428,8 +428,8 @@ public final class GameLogic {
             case "morse": return "اقروا النقاط والشرطات من الشمال لليمين، سطر واحد كل مرة.";
             case "maze": return "حركة واحدة كل مرة، وقولوا الاتجاه قبل ما تلمسوا.";
             case "switches": return "اكتبوا ترتيب الروافع على ورقة قبل ما تلمسوها.";
-            case "counter": return "واحد بس يعدّ بصوت عالي، والباقي يتابع معاه.";
-            case "button": return "قارنوا اللون والكلمة واللمبات كلهم قبل أول ضغطة.";
+            case "counter": return "واحد بس يعدّ اللمبات اللي نوّرت بصوت عالي، والباقي يتابع معاه.";
+            case "button": return "بصوا على الكلمة اللي على الزرار، والحركة اللي في سطرها.";
             case "hotbuttons": return "اقروا الجدول من فوق لتحت، ومتضغطوش على التاني.";
             case "dial": return "لفة واحدة كل مرة، واتأكدوا من الرقم قبل اللي بعده.";
             case "lock": return "الكود رقم رقم، والتأكيد بعد آخر رقم بس.";
@@ -589,27 +589,38 @@ public final class GameLogic {
         return n;
     }
 
-    /** الكابل: جدول بحث (أول سلك × عدد الأسلاك) بيتولد كل جلسة. */
+    /** عدد سطور قاعدة الموديول حسب الصعوبة: سهل ٢، متوسط ٣، صعب ٤. الدليل بيفضل قصير. */
+    public static int ruleRows(int d) {
+        return d <= 3 ? 2 : d <= 5 ? 3 : 4;
+    }
+
+    /** الكابل: قاعدة بُعد واحد (لون أول سلك ← رقم السلك)، ٤ سطور بالكتير. */
     public static Module genWires(int d) {
         int n = Math.min(4 + d / 2, 6); // 6.4: سلك زيادة عن 6.3 في كل صعوبة
         List<String> wires = new ArrayList<>();
         for (int i = 0; i < n; i++) wires.add(pick(WIRE_KEYS));
         Module m = base("wires", d);
         m.wires = wires;
-        m.tableHead = new String[]{"أول سلك \\ العدد", "٣", "٤", "٥", "٦"};
-        int[][] table = new int[WIRE_KEYS.length][4];
-        for (int c = 0; c < WIRE_KEYS.length; c++) {
-            String[] row = new String[5];
-            row[0] = WIRE_NAMES.get(WIRE_KEYS[c]);
-            for (int cnt = 3; cnt <= 6; cnt++) {
-                table[c][cnt - 3] = ri(1, cnt);
-                row[cnt - 2] = ar(table[c][cnt - 3]);
-            }
-            m.tableRows.add(row);
-        }
-        m.tableNote = "أول سلك × العدد = رقم السلك اللي يتقص.";
-        int first = Arrays.asList(WIRE_KEYS).indexOf(wires.get(0));
-        m.solution = table[first][n - 3] - 1;
+        int rows = ruleRows(d);
+        String firstKey = wires.get(0);
+        List<String> others = new ArrayList<>();
+        for (String k : WIRE_KEYS) if (!k.equals(firstKey)) others.add(k);
+        Collections.shuffle(others, RNG);
+        List<String> ruleKeys = new ArrayList<>();
+        ruleKeys.add(firstKey);
+        for (int i = 0; i < rows - 1; i++) ruleKeys.add(others.get(i));
+        List<Integer> nums = new ArrayList<>();
+        for (int i = 1; i <= n; i++) nums.add(i);
+        Collections.shuffle(nums, RNG);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < rows; i++) order.add(i);
+        do { Collections.shuffle(order, RNG); } while (rows > 1 && order.get(0) == 0);
+        m.tableHead = new String[]{"أول سلك", "يتقص رقم"};
+        for (int i : order)
+            m.tableRows.add(new String[]{"أول سلك " + WIRE_NAMES.get(ruleKeys.get(i)),
+                    "اقص رقم " + ar(nums.get(i))});
+        m.tableNote = "بص على أول سلك في الكابل، ودور على لونه في السطور، واقص الرقم اللي في سطره.";
+        m.solution = nums.get(0) - 1;
         return m;
     }
 
@@ -622,7 +633,7 @@ public final class GameLogic {
     public static final String[] BUTTON_ACTIONS =
             {"ضغطة واحدة", "ضغطتين", "مسك ٣ ثواني", "مسك وسيب على ٤"};
 
-    /** الأزرار: جدول (لون × كلمة) بيتولد كل جلسة. */
+    /** الأزرار: قاعدة بُعد واحد (الكلمة ← الحركة). */
     public static ButtonSolution buttonSolution(Module m, boolean electricOdd) {
         ButtonSolution s = new ButtonSolution();
         String cell = m.strs[0] != null ? m.strs[0] : "ضغطة واحدة";
@@ -634,25 +645,29 @@ public final class GameLogic {
         return s;
     }
 
+    /** الأزرار: قاعدة بُعد واحد (الكلمة اللي على الزرار ← الحركة)، ٤ سطور بالكتير. */
     public static Module genButton(int d) {
         Module m = base("button", d);
         m.color = pick(BUTTON_KEYS);
         m.word = pick(BUTTON_WORDS);
         m.lamps = ri(0, 4);
-        m.tableHead = new String[]{"اللون \\ الكلمة", BUTTON_WORDS[0], BUTTON_WORDS[1],
-                BUTTON_WORDS[2], BUTTON_WORDS[3]};
-        for (String c : BUTTON_KEYS) {
-            String[] row = new String[5];
-            row[0] = BUTTON_NAMES.get(c);
-            List<String> acts = new ArrayList<>(Arrays.asList(BUTTON_ACTIONS));
-            Collections.shuffle(acts, RNG);
-            for (int w = 0; w < 4; w++) {
-                row[w + 1] = acts.get(w);
-                if (c.equals(m.color) && BUTTON_WORDS[w].equals(m.word)) m.strs[0] = acts.get(w);
-            }
-            m.tableRows.add(row);
-        }
-        m.tableNote = "اللون × الكلمة = الحركة الصح.";
+        int rows = ruleRows(d);
+        List<String> acts = new ArrayList<>(Arrays.asList(BUTTON_ACTIONS));
+        Collections.shuffle(acts, RNG);
+        List<String> rest = new ArrayList<>();
+        for (String w : BUTTON_WORDS) if (!w.equals(m.word)) rest.add(w);
+        Collections.shuffle(rest, RNG);
+        List<String> words = new ArrayList<>();
+        words.add(m.word);
+        for (int i = 0; i < rows - 1; i++) words.add(rest.get(i));
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < rows; i++) order.add(i);
+        do { Collections.shuffle(order, RNG); } while (rows > 1 && order.get(0) == 0);
+        m.tableHead = new String[]{"الكلمة على الزرار", "الحركة"};
+        for (int i : order)
+            m.tableRows.add(new String[]{"الكلمة " + words.get(i), acts.get(i)});
+        m.tableNote = "بص على الكلمة اللي على الزرار، والحركة اللي في سطرها.";
+        m.strs[0] = acts.get(0);
         return m;
     }
 
@@ -761,25 +776,37 @@ public final class GameLogic {
         return out;
     }
 
+    /** العدّاد: قاعدة بُعد واحد (عدد اللمبات ← الرقم)، ٤ سطور بالكتير. */
     public static Module genCounter(int d) {
         Module m = base("counter", d);
+        int rows = ruleRows(d);
         m.lamps = ri(2, 6);
         for (int i = 0; i < 5; i++) m.bundle.add(pick(WIRE_KEYS));
         m.reds = countColor(m.bundle, "red") + countColor(m.bundle, "darkred");
-        if (m.lamps * 2 - m.reds < 1) m.lamps = 6;
-        m.tableHead = new String[]{"لمبات \\ حمرا", "٠", "١", "٢", "٣", "٤", "٥"};
-        for (int lamps = 2; lamps <= 6; lamps++) {
-            String[] row = new String[7];
-            row[0] = ar(lamps);
-            for (int reds = 0; reds <= 5; reds++) row[reds + 1] = ar(lamps * 2 - reds);
-            m.tableRows.add(row);
-        }
-        m.tableNote = "الرقم = اللمبات × ٢ − الحمرا. فردي؟ زود ١.";
+        List<Integer> rest = new ArrayList<>();
+        for (int l = 2; l <= 6; l++) if (l != m.lamps) rest.add(l);
+        Collections.shuffle(rest, RNG);
+        List<Integer> lamps = new ArrayList<>();
+        lamps.add(m.lamps);
+        for (int i = 0; i < rows - 1; i++) lamps.add(rest.get(i));
+        // أرقام مختلفة كلها، فالحل واحد ومفيهوش لبس
+        List<Integer> vals = new ArrayList<>();
+        for (int v = 1; v <= 9; v++) vals.add(v);
+        Collections.shuffle(vals, RNG);
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < rows; i++) order.add(i);
+        do { Collections.shuffle(order, RNG); } while (rows > 1 && order.get(0) == 0);
+        m.tableHead = new String[]{"اللمبات", "اكتب"};
+        for (int i : order)
+            m.tableRows.add(new String[]{"اللمبات نوّرت " + ar(lamps.get(i)),
+                    "اكتب " + ar(vals.get(i))});
+        m.tableNote = "عدّ اللمبات اللي نوّرت، واكتب الرقم اللي في سطره. الكهربجي معاكم؟ زود ١.";
+        m.nums[0] = vals.get(0);
         return m;
     }
 
     public static int counterValue(Module m, boolean electricOdd) {
-        return m.lamps * 2 - m.reds + (electricOdd ? 1 : 0);
+        return m.nums[0] + (electricOdd ? 1 : 0);
     }
 
     public static Module generate(String type, int d) {
@@ -985,7 +1012,7 @@ public final class GameLogic {
                     return new Result("solved", null);
                 }
                 m.cutIndex = action.index;
-                return new Result("wrong", "قصيت سلك غلط في الكابل (رقم " + ar(action.index + 1) + ")، راجعوا أول سلك والعدد");
+                return new Result("wrong", "قصيت سلك غلط في الكابل (رقم " + ar(action.index + 1) + ")، راجعوا لون أول سلك وسطره في الدليل");
             }
             case "button": {
                 ButtonSolution sol = buttonSolution(m, ctx.electricOdd);
@@ -1069,7 +1096,7 @@ public final class GameLogic {
                     m.solved = true;
                     return new Result("solved", null);
                 }
-                return new Result("wrong", "رقم العدّاد غلط، احسب اللمبات والأسلاك الحمرا تاني");
+                return new Result("wrong", "رقم العدّاد غلط، راجعوا عدد اللمبات وسطره في الدليل");
             }
             default:
                 return Modules62.apply(m, action, ctx);
@@ -1153,12 +1180,10 @@ public final class GameLogic {
                 }
                 return sb.toString();
             }
-            case "counter": {
-                int reds = countColor(m.bundle, "red") + countColor(m.bundle, "darkred");
+            case "counter":
                 return "العدّاد: الرقم المخفي كان " + ar(counterValue(m, ctx.electricOdd))
-                        + " = (" + ar(m.lamps) + " لمبات × ٢) − " + ar(reds) + " أسلاك حمرا"
+                        + " = الرقم اللي في سطر " + ar(m.lamps) + " لمبات"
                         + (ctx.electricOdd ? " + ١ عشان رقم الكهربجي فردي" : "");
-            }
             default:
                 return Modules62.solutionText(m, ctx);
         }

@@ -23,6 +23,7 @@ public class LogicTest {
                     check(m.tableHead != null && !m.tableRows.isEmpty(),
                             type + " has session table");
                     tableConsistent(m);
+                    simplified(m);
                     wrongFirst(m, ctx);
                     solve(m, ctx);
                     if (!m.chaos) check(m.solved, type + " d" + d + " solvable");
@@ -252,15 +253,40 @@ public class LogicTest {
         System.out.println("ALL_TESTS_PASS");
     }
 
+    /** الموديولات الأربعة المبسّطة: بُعد واحد، ٤ سطور بالكتير، سطر واحد للحل ومش الأول. */
+    static void simplified(GameLogic.Module m) {
+        if (!Arrays.asList("wires", "button", "counter", "lock").contains(m.type)) return;
+        check(m.tableHead != null && m.tableHead.length == 2, m.type + " one dimension");
+        check(m.tableRows.size() >= 2 && m.tableRows.size() <= 4,
+                m.type + " four rows at most, got " + m.tableRows.size());
+        String want;
+        switch (m.type) {
+            case "wires": want = "اقص رقم " + GameLogic.ar(m.solution + 1); break;
+            case "button": want = m.strs[0]; break;
+            case "counter": want = "اكتب " + GameLogic.ar(GameLogic.counterValue(m, false)); break;
+            default: want = GameLogic.ar(m.strs[1]); break;
+        }
+        int hits = 0, at = -1;
+        for (int i = 0; i < m.tableRows.size(); i++) {
+            String v = m.tableRows.get(i)[1] == null ? "" : m.tableRows.get(i)[1].trim();
+            if (v.equals(want)) { hits++; at = i; }
+        }
+        check(hits == 1, m.type + " exactly one line answers it (" + hits + ")");
+        check(at != 0, m.type + " the answer is not the first line");
+    }
+
     static void solve(GameLogic.Module m, GameLogic.Ctx ctx) {
         switch (m.type) {
-            case "wires":
-                // التحقق من اتساق الجدول مع الحل
-                int first = Arrays.asList(GameLogic.WIRE_KEYS).indexOf(m.wires.get(0));
-                int cell = parseAr(m.tableRows.get(first)[m.wires.size() - 2]);
-                check(cell - 1 == m.solution, "wires table consistent");
+            case "wires": {
+                // التحقق من اتساق السطر مع الحل: السطر اللي فيه لون أول سلك
+                String want = "أول سلك " + GameLogic.WIRE_NAMES.get(m.wires.get(0));
+                int cell = -1;
+                for (String[] row : m.tableRows)
+                    if (row[0].equals(want)) cell = parseAr(row[1].replace("اقص رقم ", ""));
+                check(cell - 1 == m.solution, "wires rule line matches the answer");
                 GameLogic.applyAction(m, GameLogic.Action.cut(m.solution), ctx);
                 break;
+            }
             case "button": {
                 GameLogic.ButtonSolution s = GameLogic.buttonSolution(m, ctx.electricOdd);
                 GameLogic.Action a;

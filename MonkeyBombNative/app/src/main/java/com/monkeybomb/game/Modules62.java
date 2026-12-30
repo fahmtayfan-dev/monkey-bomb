@@ -369,15 +369,27 @@ public final class Modules62 {
         GameLogic.Module m = base("lock", d);
         m.tableHead = new String[]{"العلامة", "الكود"};
         String[] marks = {"★", "◆", "▲", "●", "■", "✚"};
+        int rows = GameLogic.ruleRows(d);
+        int shown = R.nextInt(marks.length);
+        List<Integer> rest = new ArrayList<>();
+        for (int i = 0; i < marks.length; i++) if (i != shown) rest.add(i);
+        Collections.shuffle(rest, R);
+        List<Integer> ruleIdx = new ArrayList<>();
+        ruleIdx.add(shown);
+        for (int i = 0; i < rows - 1; i++) ruleIdx.add(rest.get(i));
         String[] codes = new String[marks.length];
-        for (int i = 0; i < marks.length; i++) {
-            codes[i] = String.format("%04d", ri(0, 9999));
-            m.tableRows.add(new String[]{marks[i], GameLogic.ar(codes[i])});
+        java.util.Set<String> usedCodes = new java.util.HashSet<>();
+        for (int i : ruleIdx) {
+            String c;
+            do { c = String.format("%04d", ri(0, 9999)); } while (!usedCodes.add(c));
+            codes[i] = c;
         }
-        m.tableNote = "العلامة هي الصف، والكود ٤ أرقام.";
-        int mi = R.nextInt(marks.length);
-        m.strs[0] = marks[mi];
-        m.strs[1] = codes[mi];
+        List<Integer> order = new ArrayList<>(ruleIdx);
+        do { Collections.shuffle(order, R); } while (rows > 1 && order.get(0) == shown);
+        for (int i : order) m.tableRows.add(new String[]{"العلامة " + marks[i], GameLogic.ar(codes[i])});
+        m.tableNote = "بص على العلامة اللي على القفل، والكود اللي في سطرها.";
+        m.strs[0] = marks[shown];
+        m.strs[1] = codes[shown];
         for (int i = 0; i < 4; i++) m.nums[i] = 0;
         return m;
     }
