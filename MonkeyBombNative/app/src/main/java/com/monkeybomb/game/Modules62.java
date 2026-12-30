@@ -216,6 +216,7 @@ public final class Modules62 {
         for (int i = 0; i < len; i++) seq.add(used.get(R.nextInt(used.size())));
         m.sequences.add(seq);
         m.seqLen = len;
+        GameLogic.demoteRow(m, PIANO_NAMES.get(seq.get(0)));
         return m;
     }
 
@@ -245,6 +246,7 @@ public final class Modules62 {
             m.flags[r] = R.nextBoolean(); // القرد قال؟
         }
         m.seqLen = m.sequences.get(0).size();
+        GameLogic.demoteRow(m, GameLogic.PAD_NAMES.get(m.sequences.get(0).get(0)));
         return m;
     }
 

@@ -594,6 +594,16 @@ public final class GameLogic {
         return d <= 3 ? 2 : d <= 5 ? 3 : 4;
     }
 
+    /** لو سطر الإجابة طلع الأول، نبعّده — عشان صاحب الدليل ميعرفش الحل من أول نظرة. */
+    public static void demoteRow(Module m, String key) {
+        if (m.tableRows.size() < 2 || key == null) return;
+        String[] first = m.tableRows.get(0);
+        if (first[0] != null && first[0].trim().equals(key)) {
+            int j = 1 + RNG.nextInt(m.tableRows.size() - 1);
+            Collections.swap(m.tableRows, 0, j);
+        }
+    }
+
     /**
      * يبني قاعدة بُعد واحد في الدليل: عمودين، صفوف ٢/٣/٤ حسب الصعوبة،
      * السطر الصح موجود دايمًا ومش الأول، والباقي سطور تشتّت.
@@ -728,6 +738,7 @@ public final class GameLogic {
         boolean allRight = true;
         for (int i = 0; i < 4; i++) if (m.levers[i] != m.flags[i]) allRight = false;
         if (allRight) m.levers[0] = !m.levers[0];
+        demoteRow(m, PAD_NAMES.get(m.strs[0]));
         m.sequence = switchSequence(m);
         return m;
     }
@@ -789,6 +800,7 @@ public final class GameLogic {
             pool.add(new String[]{PAD_NAMES.get(c),
                     PAD_NAMES.get(map.get(c)) + " (" + PAD_POS[Arrays.asList(PAD_KEYS).indexOf(map.get(c))] + ")"});
         ruleTable(m, d, "اللون اللي ومض", "تدوس", pool, 0);
+        demoteRow(m, PAD_NAMES.get(m.sequences.get(0).get(0)));
         m.tableNote = "كل ومضة = ضغطة لون تاني من السطور.";
         return m;
     }
