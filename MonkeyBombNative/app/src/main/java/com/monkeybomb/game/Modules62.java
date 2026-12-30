@@ -87,11 +87,12 @@ public final class Modules62 {
     private static GameLogic.Module genCalc(int d) {
         GameLogic.Module m = base("calc", d);
         List<String> ops = shuffled(OPS);
-        m.tableHead = new String[]{"العلامة", "العملية"};
-        for (int i = 0; i < GLYPHS.length; i++)
-            m.tableRows.add(new String[]{GLYPHS[i], ops.get(i)});
-        m.tableNote = "العلامة مش عملية، الجدول يقول تعمل إيه.";
         int gi = R.nextInt(GLYPHS.length);
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < GLYPHS.length; i++)
+            pool.add(new String[]{GLYPHS[i], ops.get(i)});
+        GameLogic.ruleTable(m, d, "العلامة", "العملية", pool, gi);
+        m.tableNote = "العلامة مش عملية، والسطر يقول تعمل إيه.";
         m.strs[0] = GLYPHS[gi];
         m.strs[1] = ops.get(gi);
         int max = d <= 2 ? 30 : d <= 5 ? 60 : 99;
@@ -122,12 +123,13 @@ public final class Modules62 {
     private static GameLogic.Module genDirection(int d) {
         GameLogic.Module m = base("direction", d);
         List<String> offs = shuffled(OFFSETS);
-        m.tableHead = new String[]{"لون السهم", "تدوس"};
-        for (int i = 0; i < GameLogic.PAD_KEYS.length; i++)
-            m.tableRows.add(new String[]{GameLogic.PAD_NAMES.get(GameLogic.PAD_KEYS[i]), offs.get(i)});
-        m.tableNote = "اتجاه السهم + لونه = تدوس فين.";
-        m.strs[0] = pick(DIRS);
         int ci = R.nextInt(GameLogic.PAD_KEYS.length);
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < GameLogic.PAD_KEYS.length; i++)
+            pool.add(new String[]{GameLogic.PAD_NAMES.get(GameLogic.PAD_KEYS[i]), offs.get(i)});
+        GameLogic.ruleTable(m, d, "لون السهم", "تدوس", pool, ci);
+        m.tableNote = "بص على لون السهم، ودور على سطره.";
+        m.strs[0] = pick(DIRS);
         m.strs[1] = GameLogic.PAD_KEYS[ci];
         m.strs[2] = offs.get(ci);
         m.solution = dirSolution(m);
@@ -146,19 +148,17 @@ public final class Modules62 {
 
     private static GameLogic.Module genColorSlider(int d) {
         GameLogic.Module m = base("colorslider", d);
-        m.tableHead = new String[]{"الكود", "أحمر", "أخضر", "أزرق"};
-        int[][] targets = new int[CODES.length][3];
-        for (int i = 0; i < CODES.length; i++) {
-            String[] row = new String[4];
-            row[0] = CODES[i];
-            for (int c = 0; c < 3; c++) {
-                targets[i][c] = ri(0, 4);
-                row[c + 1] = GameLogic.ar(targets[i][c]);
-            }
-            m.tableRows.add(row);
-        }
-        m.tableNote = "الكود هو الصف، والسلايدرات من ٠ لـ٤.";
         int ci = R.nextInt(CODES.length);
+        int[][] targets = new int[CODES.length][3];
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < CODES.length; i++) {
+            for (int c = 0; c < 3; c++) targets[i][c] = ri(0, 4);
+            pool.add(new String[]{CODES[i], "أحمر " + GameLogic.ar(targets[i][0])
+                    + " · أخضر " + GameLogic.ar(targets[i][1])
+                    + " · أزرق " + GameLogic.ar(targets[i][2])});
+        }
+        GameLogic.ruleTable(m, d, "الكود", "السلايدرات", pool, ci);
+        m.tableNote = "الكود هو السطر، والسلايدرات من ٠ لـ٤.";
         m.strs[0] = CODES[ci];
         for (int c = 0; c < 3; c++) {
             m.nums[c] = ri(0, 4);          // الحالي
@@ -173,11 +173,12 @@ public final class Modules62 {
     private static GameLogic.Module genSounds(int d) {
         GameLogic.Module m = base("sounds", d);
         List<String> pitches = shuffled(PITCHES);
-        m.tableHead = new String[]{"العلامة", "الصوت الصح"};
-        for (int i = 0; i < GLYPHS.length; i++)
-            m.tableRows.add(new String[]{GLYPHS[i], pitches.get(i)});
-        m.tableNote = "المنفّذ يسمع، وإنت تقوله الصوت الصح.";
         int gi = R.nextInt(GLYPHS.length);
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < GLYPHS.length; i++)
+            pool.add(new String[]{GLYPHS[i], pitches.get(i)});
+        GameLogic.ruleTable(m, d, "العلامة", "الصوت الصح", pool, gi);
+        m.tableNote = "المنفّذ يسمع، وإنت تقوله الصوت الصح من سطره.";
         m.strs[0] = GLYPHS[gi];
         m.strs[1] = pitches.get(gi);
         List<Integer> order = new ArrayList<>(Arrays.asList(0, 1, 2, 3));
@@ -201,16 +202,18 @@ public final class Modules62 {
 
     private static GameLogic.Module genPiano(int d) {
         GameLogic.Module m = base("piano", d);
+        int rows = GameLogic.ruleRows(d);
         List<String> keys = shuffled(PIANO_KEYS);
-        m.tableHead = new String[]{"اللون", "رقم المفتاح"};
-        for (int i = 0; i < PIANO_KEYS.length; i++)
-            m.tableRows.add(new String[]{PIANO_NAMES.get(PIANO_KEYS[i]),
-                    GameLogic.ar(keys.indexOf(PIANO_KEYS[i]) + 1)});
-        m.tableNote = "المفاتيح ١ لـ٥ من اليمين، وكل لون له رقم.";
-        for (int i = 0; i < 5; i++) m.strs[i] = keys.get(i); // لون كل مفتاح بالترتيب
+        List<String> used = new ArrayList<>(keys.subList(0, rows));
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < rows; i++)
+            pool.add(new String[]{PIANO_NAMES.get(used.get(i)), GameLogic.ar(i + 1)});
+        GameLogic.ruleTable(m, d, "اللون", "رقم المفتاح", pool, 0);
+        m.tableNote = "المفاتيح من اليمين، وكل لون له رقم في سطره.";
+        for (int i = 0; i < 5; i++) m.strs[i] = i < rows ? used.get(i) : keys.get(i);
         int len = d <= 3 ? 4 : d <= 6 ? 5 : 6;
         List<String> seq = new ArrayList<>();
-        for (int i = 0; i < len; i++) seq.add(pick(PIANO_KEYS));
+        for (int i = 0; i < len; i++) seq.add(used.get(R.nextInt(used.size())));
         m.sequences.add(seq);
         m.seqLen = len;
         return m;
@@ -218,19 +221,26 @@ public final class Modules62 {
 
     private static GameLogic.Module genSimon(int d) {
         GameLogic.Module m = base("simon", d);
-        List<String> map = shuffled(GameLogic.PAD_KEYS);
-        m.tableHead = new String[]{"اللون اللي لمّع", "تدوس"};
-        for (int i = 0; i < GameLogic.PAD_KEYS.length; i++) {
-            m.map.put(GameLogic.PAD_KEYS[i], map.get(i));
-            m.tableRows.add(new String[]{GameLogic.PAD_NAMES.get(GameLogic.PAD_KEYS[i]),
+        int rows = GameLogic.ruleRows(d);
+        List<String> all = new ArrayList<>(Arrays.asList(GameLogic.PAD_KEYS));
+        Collections.shuffle(all, R);
+        List<String> used = new ArrayList<>(all.subList(0, rows));
+        List<String> map = new ArrayList<>(used);
+        Collections.shuffle(map, R);
+        if (map.equals(used) && map.size() > 1) Collections.rotate(map, 1);
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < rows; i++) {
+            m.map.put(used.get(i), map.get(i));
+            pool.add(new String[]{GameLogic.PAD_NAMES.get(used.get(i)),
                     GameLogic.PAD_NAMES.get(map.get(i))});
         }
-        m.tableNote = "قال: نفس الترتيب. ما قالش: اعكسه.";
+        GameLogic.ruleTable(m, d, "اللون اللي لمّع", "تدوس", pool, 0);
+        m.tableNote = "قال: نفس الترتيب. ما قالش: اعكسه، وبعدين بدّل من السطور.";
         m.rounds = 3;
         for (int r = 0; r < m.rounds; r++) {
             int len = 3 + r + (d >= 6 ? 1 : 0);
             List<String> seq = new ArrayList<>();
-            for (int i = 0; i < len; i++) seq.add(pick(GameLogic.PAD_KEYS));
+            for (int i = 0; i < len; i++) seq.add(used.get(R.nextInt(used.size())));
             m.sequences.add(seq);
             m.flags[r] = R.nextBoolean(); // القرد قال؟
         }
@@ -269,11 +279,13 @@ public final class Modules62 {
     private static GameLogic.Module genMorse(int d) {
         GameLogic.Module m = base("morse", d);
         List<String> freqs = shuffled(FREQS);
-        m.tableHead = new String[]{"الكلمة", "الشفرة", "التردد"};
-        for (int i = 0; i < MORSE_WORDS.length; i++)
-            m.tableRows.add(new String[]{MORSE_WORDS[i], morseOf(MORSE_WORDS[i]), freqs.get(i)});
-        m.tableNote = "طابق الومضات بالشفرة، والصف يقول التردد.";
         int wi = R.nextInt(MORSE_WORDS.length);
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < MORSE_WORDS.length; i++)
+            pool.add(new String[]{morseOf(MORSE_WORDS[i]),
+                    MORSE_WORDS[i] + " · " + freqs.get(i)});
+        GameLogic.ruleTable(m, d, "الشفرة", "الكلمة والتردد", pool, wi);
+        m.tableNote = "طابق الومضات بالشفرة، والسطر يقول الكلمة والتردد.";
         m.strs[0] = MORSE_WORDS[wi];
         m.strs[1] = morseOf(m.strs[0]);
         m.solution = Arrays.asList(FREQS).indexOf(freqs.get(wi));
@@ -329,36 +341,40 @@ public final class Modules62 {
 
     private static GameLogic.Module genHotButtons(int d) {
         GameLogic.Module m = base("hotbuttons", d);
-        m.tableHead = new String[]{"لون الزرار الأول", "الصح"};
-        for (String c : GameLogic.BUTTON_KEYS) {
-            String side = R.nextBoolean() ? "الأول" : "التاني";
-            m.tableRows.add(new String[]{GameLogic.BUTTON_NAMES.get(c), side});
-            if (c.equals(m.strs[0])) m.solution = "الأول".equals(side) ? 0 : 1;
-        }
-        m.tableNote = "واحد بس صح، ولون الأول هو المفتاح.";
         List<String> colors = shuffled(GameLogic.BUTTON_KEYS);
         m.strs[0] = colors.get(0);
         m.strs[1] = colors.get(1);
         m.strs[2] = pick(GameLogic.BUTTON_WORDS);
         m.strs[3] = pick(GameLogic.BUTTON_WORDS);
-        for (String[] row : m.tableRows)
-            if (row[0].equals(GameLogic.BUTTON_NAMES.get(m.strs[0])))
-                m.solution = "الأول".equals(row[1]) ? 0 : 1;
+        List<String[]> pool = new ArrayList<>();
+        int correct = 0;
+        for (int i = 0; i < GameLogic.BUTTON_KEYS.length; i++) {
+            String c = GameLogic.BUTTON_KEYS[i];
+            String side = R.nextBoolean() ? "الأول" : "التاني";
+            pool.add(new String[]{GameLogic.BUTTON_NAMES.get(c), side});
+            if (c.equals(m.strs[0])) {
+                correct = i;
+                m.solution = "الأول".equals(side) ? 0 : 1;
+            }
+        }
+        GameLogic.ruleTable(m, d, "لون الزرار الأول", "الصح", pool, correct);
+        m.tableNote = "واحد بس صح، ولون الأول هو المفتاح.";
         return m;
     }
 
     private static GameLogic.Module genDial(int d) {
         GameLogic.Module m = base("dial", d);
-        m.tableHead = new String[]{"الرقم اللي على القرص", "توقف عند"};
+        int rows = GameLogic.ruleRows(d);
         int[] angles = {0, 45, 90, 135, 180, 225, 270, 315};
         List<Integer> shuffledAngles = new ArrayList<>();
         for (int a : angles) shuffledAngles.add(a);
         Collections.shuffle(shuffledAngles, R);
-        for (int i = 0; i < 4; i++)
-            m.tableRows.add(new String[]{GameLogic.ar(i + 1),
-                    GameLogic.ar(shuffledAngles.get(i)) + " درجة"});
-        m.tableNote = "الوصّاف يصرخ «دلوقتي»، والمنفّذ يوقف.";
-        int ni = R.nextInt(4);
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < rows; i++)
+            pool.add(new String[]{GameLogic.ar(i + 1), GameLogic.ar(shuffledAngles.get(i)) + " درجة"});
+        int ni = R.nextInt(rows);
+        GameLogic.ruleTable(m, d, "الرقم على القرص", "توقف عند", pool, ni);
+        m.tableNote = "الرقم اللي على القرص يحدد الزاوية، والوصّاف يصرخ «دلوقتي».";
         m.nums[0] = ni + 1;
         m.solution = shuffledAngles.get(ni);
         m.nums[1] = d >= 6 ? 55 : 40; // سرعة الإبرة درجة/ثانية

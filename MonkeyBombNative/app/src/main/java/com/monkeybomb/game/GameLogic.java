@@ -594,6 +594,27 @@ public final class GameLogic {
         return d <= 3 ? 2 : d <= 5 ? 3 : 4;
     }
 
+    /**
+     * يبني قاعدة بُعد واحد في الدليل: عمودين، صفوف ٢/٣/٤ حسب الصعوبة،
+     * السطر الصح موجود دايمًا ومش الأول، والباقي سطور تشتّت.
+     */
+    public static void ruleTable(Module m, int d, String head, String answerHead,
+                                 List<String[]> pool, int correctIdx) {
+        int rows = Math.max(1, Math.min(ruleRows(d), pool.size()));
+        List<Integer> rest = new ArrayList<>();
+        for (int i = 0; i < pool.size(); i++) if (i != correctIdx) rest.add(i);
+        Collections.shuffle(rest, RNG);
+        List<Integer> chosen = new ArrayList<>();
+        chosen.add(correctIdx);
+        for (int i = 0; i < rows - 1 && i < rest.size(); i++) chosen.add(rest.get(i));
+        Collections.shuffle(chosen, RNG);
+        if (chosen.size() > 1 && chosen.get(0) == correctIdx)
+            Collections.swap(chosen, 0, 1);
+        m.tableHead = new String[]{head, answerHead};
+        m.tableRows.clear();
+        for (int i : chosen) m.tableRows.add(pool.get(i));
+    }
+
     /** الكابل: قاعدة بُعد واحد (لون أول سلك ← رقم السلك)، ٤ سطور بالكتير. */
     public static Module genWires(int d) {
         int n = Math.min(4 + d / 2, 6); // 6.4: سلك زيادة عن 6.3 في كل صعوبة
@@ -684,16 +705,21 @@ public final class GameLogic {
     /** المفاتيح: كل مفتاح لمبته بلون، والجدول يقول فوق ولا تحت. */
     public static Module genSwitches(int d) {
         Module m = base("switches", d);
-        List<String> dirs = new ArrayList<>(Arrays.asList("فوق", "تحت", "فوق", "تحت"));
-        Collections.shuffle(dirs, RNG);
-        m.tableHead = new String[]{"لون اللمبة", "المفتاح"};
-        for (int i = 0; i < PAD_KEYS.length; i++) {
-            m.tableRows.add(new String[]{PAD_NAMES.get(PAD_KEYS[i]), dirs.get(i)});
-            m.map.put(PAD_KEYS[i], dirs.get(i));
+        int rows = ruleRows(d);
+        List<String> cols = new ArrayList<>(Arrays.asList(PAD_KEYS));
+        Collections.shuffle(cols, RNG);
+        List<String> used = new ArrayList<>(cols.subList(0, rows));
+        List<String> dirs = new ArrayList<>();
+        for (int i = 0; i < rows; i++) dirs.add(RNG.nextBoolean() ? "فوق" : "تحت");
+        List<String[]> pool = new ArrayList<>();
+        for (int i = 0; i < rows; i++) {
+            pool.add(new String[]{PAD_NAMES.get(used.get(i)), dirs.get(i)});
+            m.map.put(used.get(i), dirs.get(i));
         }
-        m.tableNote = "كل مفتاح حسب لون لمبته، وبعدين تأكيد.";
+        ruleTable(m, d, "لون اللمبة", "المفتاح", pool, 0);
+        m.tableNote = "بص على لون لمبة المفتاح، ودور على لونه، واطلع أو نزّل زي سطره.";
         for (int i = 0; i < 4; i++) {
-            m.strs[i] = pick(PAD_KEYS);
+            m.strs[i] = used.get(RNG.nextInt(used.size()));
             m.lampState[i] = true;
             m.flags[i] = "فوق".equals(m.map.get(m.strs[i]));
             m.levers[i] = RNG.nextBoolean();
@@ -741,25 +767,29 @@ public final class GameLogic {
         m.rounds = d <= 2 ? 3 : d <= 4 ? 4 : d <= 6 ? 5 : 6;
         m.seqLen = 3 + (d >= 5 ? 1 : 0) + (d >= 7 ? 1 : 0);
         m.speedMs = Math.max(420, 920 - d * 62);
-        List<String> colors = Arrays.asList(PAD_KEYS);
+        int rows = ruleRows(d);
+        List<String> all = new ArrayList<>(Arrays.asList(PAD_KEYS));
+        Collections.shuffle(all, RNG);
+        List<String> used = new ArrayList<>(all.subList(0, rows));
         Map<String, String> map;
         do {
-            List<String> sh = new ArrayList<>(colors);
+            List<String> sh = new ArrayList<>(used);
             Collections.shuffle(sh, RNG);
             map = new LinkedHashMap<>();
-            for (int i = 0; i < colors.size(); i++) map.put(colors.get(i), sh.get(i));
+            for (int i = 0; i < used.size(); i++) map.put(used.get(i), sh.get(i));
         } while (isIdentity(map));
         m.map = map;
         for (int r = 0; r < m.rounds; r++) {
             List<String> seq = new ArrayList<>();
-            for (int i = 0; i < m.seqLen; i++) seq.add(pick(PAD_KEYS));
+            for (int i = 0; i < m.seqLen; i++) seq.add(used.get(RNG.nextInt(used.size())));
             m.sequences.add(seq);
         }
-        m.tableHead = new String[]{"اللون اللي ومض", "تدوس"};
-        for (String c : PAD_KEYS)
-            m.tableRows.add(new String[]{PAD_NAMES.get(c),
+        List<String[]> pool = new ArrayList<>();
+        for (String c : used)
+            pool.add(new String[]{PAD_NAMES.get(c),
                     PAD_NAMES.get(map.get(c)) + " (" + PAD_POS[Arrays.asList(PAD_KEYS).indexOf(map.get(c))] + ")"});
-        m.tableNote = "كل ومضة = ضغطة لون تاني من الجدول.";
+        ruleTable(m, d, "اللون اللي ومض", "تدوس", pool, 0);
+        m.tableNote = "كل ومضة = ضغطة لون تاني من السطور.";
         return m;
     }
 

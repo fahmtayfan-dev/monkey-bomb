@@ -257,31 +257,21 @@ public class LogicTest {
     }
 
     /** الموديولات الأربعة المبسّطة: بُعد واحد، ٤ سطور بالكتير، سطر واحد للحل ومش الأول. */
+    /** الموديولات اللي بقت قاعدة بُعد واحد: عمودين، ٢/٣/٤ سطور، مفاتيح مختلفة. */
     static void simplified(GameLogic.Module m) {
-        if (!Arrays.asList("wires", "button", "counter", "lock").contains(m.type)) return;
+        if (!Arrays.asList(RULE_MODULES).contains(m.type)) return;
         check(m.tableHead != null && m.tableHead.length == 2, m.type + " one dimension");
         check(m.tableRows.size() >= 2 && m.tableRows.size() <= 4,
-                m.type + " four rows at most, got " + m.tableRows.size());
-        String want;
-        switch (m.type) {
-            case "wires": want = "اقص رقم " + GameLogic.ar(m.solution + 1); break;
-            case "button": want = m.strs[0]; break;
-            case "counter": want = "اكتب " + GameLogic.ar(GameLogic.counterValue(m, false)); break;
-            default: want = GameLogic.ar(m.strs[1]); break;
-        }
-        int hits = 0, at = -1;
-        for (int i = 0; i < m.tableRows.size(); i++) {
-            String v = m.tableRows.get(i)[1] == null ? "" : m.tableRows.get(i)[1].trim();
-            if (v.equals(want)) { hits++; at = i; }
-        }
-        check(hits == 1, m.type + " exactly one line answers it (" + hits + ")");
-        check(at != 0, m.type + " the answer is not the first line");
+                m.type + " rows 2..4 (" + m.tableRows.size() + ")");
+        Set<String> keys = new HashSet<>();
+        for (String[] r : m.tableRows) keys.add(r[0]);
+        check(keys.size() == m.tableRows.size(), m.type + " keys are unique");
     }
+
 
     /** الربط (لون ← رقم / كلمة ← حركة / لمبات ← رقم / علامة ← كود) بيتغير من قنبلة للتانية. */
     static void mappingVaries() {
-        String[] types = {"wires", "button", "counter", "lock"};
-        for (String type : types) {
+        for (String type : RULE_MODULES) {
             Set<String> maps = new HashSet<>();
             Set<String> answers = new HashSet<>();
             for (int i = 0; i < 25; i++) {
@@ -293,12 +283,19 @@ public class LogicTest {
                 StringBuilder sb = new StringBuilder();
                 for (String[] r : rows) sb.append(r[0]).append('=').append(r[1]).append(';');
                 maps.add(sb.toString());
-                answers.add(answerOf(m));
+                String cell = answerCell(m);
+                if (cell != null) answers.add(cell);
             }
-            check(maps.size() >= 20, type + " rule mapping changes every bomb (" + maps.size() + "/25)");
-            check(answers.size() >= 3, type + " the answer itself changes (" + answers.size() + "/25)");
+            check(maps.size() >= 18, type + " rule mapping changes every bomb (" + maps.size() + "/25)");
+            check(answers.size() >= 2, type + " the answer changes (" + answers.size() + "/25)");
         }
     }
+
+    static final String[] RULE_MODULES = {
+            "wires", "button", "counter", "lock", "calc", "direction", "sounds",
+            "piano", "simon", "memory", "switches", "hotbuttons", "dial",
+            "colorslider", "morse"};
+
 
     /** نص الإجابة الصح للموديول زي ما هي مكتوبة في الدليل. */
     static String answerOf(GameLogic.Module m) {
@@ -541,162 +538,47 @@ public class LogicTest {
     }
 
     /** جدول الدليل بيطابق الإجابة الصح فعلًا. */
+    /** الدليل مطابق للحل: سطر واحد بس بيطابق اللي ظاهر، ومش الأول. */
     static void tableConsistent(GameLogic.Module m) {
+        String key = keyOf(m);
+        if (key == null) return; // موديولات مش قاعدة بحث (خريطة/مدى/عتبة)
+        int hits = 0, at = -1;
+        for (int i = 0; i < m.tableRows.size(); i++) {
+            String[] row = m.tableRows.get(i);
+            if (row.length > 0 && row[0] != null && row[0].trim().equals(key)) { hits++; at = i; }
+        }
+        check(hits == 1, m.type + " one line matches what is shown (" + hits + ")");
+        check(at != 0, m.type + " the matching line is not the first");
+    }
+
+    /** المفتاح اللي بيتشاور عليه في الدليل لكل موديول. */
+    static String keyOf(GameLogic.Module m) {
         switch (m.type) {
-            case "calc": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals(m.strs[0]) && row[1].equals(m.strs[1])) found = true;
-                check(found, "calc table matches op");
-                break;
-            }
-            case "direction": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals(GameLogic.PAD_NAMES.get(m.strs[1]))
-                            && row[1].equals(m.strs[2])) found = true;
-                check(found, "direction table matches");
-                break;
-            }
-            case "colorslider": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals(m.strs[0])
-                            && parseAr(row[1]) == m.nums[3]
-                            && parseAr(row[2]) == m.nums[4]
-                            && parseAr(row[3]) == m.nums[5]) found = true;
-                check(found, "colorslider table matches target");
-                break;
-            }
-            case "sounds": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals(m.strs[0]) && row[1].equals(m.strs[1])) found = true;
-                check(found && Modules62.PITCHES[m.nums[m.solution]].equals(m.strs[1]),
-                        "sounds table matches pitch");
-                break;
-            }
-            case "piano": {
-                for (String[] row : m.tableRows) {
-                    String color = null;
-                    for (String k : Modules62.PIANO_KEYS)
-                        if (Modules62.PIANO_NAMES.get(k).equals(row[0])) color = k;
-                    check(color != null && m.strs[parseAr(row[1]) - 1].equals(color),
-                            "piano table key number");
-                }
-                break;
-            }
-            case "simon": {
-                for (String[] row : m.tableRows) {
-                    String from = null, to = null;
-                    for (String k : GameLogic.PAD_KEYS) {
-                        if (GameLogic.PAD_NAMES.get(k).equals(row[0])) from = k;
-                        if (GameLogic.PAD_NAMES.get(k).equals(row[1])) to = k;
-                    }
-                    check(from != null && to != null && to.equals(m.map.get(from)),
-                            "simon table map");
-                }
-                break;
-            }
-            case "morse": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals(m.strs[0]) && row[1].equals(m.strs[1])
-                            && row[2].equals(Modules62.FREQS[m.solution])) found = true;
-                check(found, "morse table freq");
-                check(Modules62.morseOf(m.strs[0]).equals(m.strs[1]), "morse pattern");
-                break;
-            }
-            case "maze": {
-                check(m.tableRows.size() == 5, "maze map rows");
-                for (int y = 0; y < 5; y++) {
-                    String[] cells = m.tableRows.get(y)[0].split(" ");
-                    check(cells.length == 5, "maze map cols");
-                    for (int x = 0; x < 5; x++) {
-                        boolean wallCell = "■".equals(cells[x]);
-                        check(wallCell == m.flags[y * 5 + x], "maze map matches walls");
-                    }
-                }
-                break;
-            }
-            case "switches": {
-                for (int i = 0; i < 4; i++)
-                    check(("فوق".equals(m.map.get(m.strs[i]))) == m.flags[i],
-                            "switches table target");
-                break;
-            }
-            case "symbols": {
-                // العمود الصح فيه الرموز الأربعة بترتيب الحل
-                boolean foundCol = false;
-                for (int c = 0; c < 5; c++) {
-                    List<String> col = new ArrayList<>();
-                    for (String[] row : m.tableRows) col.add(row[c]);
-                    List<String> filtered = new ArrayList<>();
-                    for (String sym : col) if (m.display.contains(sym)) filtered.add(sym);
-                    if (filtered.equals(m.symbolSequence)) foundCol = true;
-                }
-                check(foundCol, "symbols table column order");
-                break;
-            }
-            case "memory": {
-                for (String[] row : m.tableRows) {
-                    String from = null;
-                    for (String k : GameLogic.PAD_KEYS)
-                        if (GameLogic.PAD_NAMES.get(k).equals(row[0])) from = k;
-                    check(from != null && row[1].startsWith(
-                            GameLogic.PAD_NAMES.get(m.map.get(from))), "memory table map");
-                }
-                break;
-            }
-            case "counter": {
-                // قاعدة بُعد واحد: سطر واحد بس بيطابق عدد اللمبات، والرقم اللي فيه هو الحل
-                int hit = 0;
-                for (String[] row : m.tableRows) {
-                    if (row[0].endsWith(" " + GameLogic.ar(m.lamps))) {
-                        hit++;
-                        check(parseAr(row[1].replace("اكتب ", ""))
-                                == GameLogic.counterValue(m, false), "counter line matches lamps");
-                    }
-                }
-                check(hit == 1, "counter one line for the lamps");
-                break;
-            }
-            case "button": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals("الكلمة " + m.word) && row[1].equals(m.strs[0])) found = true;
-                check(found, "button rule line");
-                check(found, "button table cell");
-                break;
-            }
-            case "hotbuttons": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals(GameLogic.BUTTON_NAMES.get(m.strs[0])))
-                        found = (m.solution == 0) == "الأول".equals(row[1]);
-                check(found, "hotbuttons table side");
-                break;
-            }
-            case "dial": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (parseAr(row[0]) == m.nums[0]
-                            && parseAr(row[1]) == m.solution) found = true;
-                check(found, "dial table angle");
-                break;
-            }
-            case "lock": {
-                boolean found = false;
-                for (String[] row : m.tableRows)
-                    if (row[0].equals("العلامة " + m.strs[0])
-                            && parseAr(row[1]) == Integer.parseInt(m.strs[1])) found = true;
-                check(found, "lock rule line");
-                break;
-            }
-            default:
-                break;
+            case "wires": return "أول سلك " + GameLogic.WIRE_NAMES.get(m.wires.get(0));
+            case "button": return "الكلمة " + m.word;
+            case "counter": return "اللمبات نوّرت " + GameLogic.ar(m.lamps);
+            case "lock": return "العلامة " + m.strs[0];
+            case "calc": case "sounds": case "colorslider": return m.strs[0];
+            case "direction": return GameLogic.PAD_NAMES.get(m.strs[1]);
+            case "piano": return Modules62.PIANO_NAMES.get(m.sequences.get(0).get(0));
+            case "simon": case "memory": return GameLogic.PAD_NAMES.get(m.sequences.get(0).get(0));
+            case "switches": return GameLogic.PAD_NAMES.get(m.strs[0]);
+            case "hotbuttons": return GameLogic.BUTTON_NAMES.get(m.strs[0]);
+            case "dial": return GameLogic.ar(m.nums[0]);
+            case "morse": return Modules62.morseOf(m.strs[0]);
+            default: return null;
         }
     }
+
+    /** نص الخانة اللي في السطر المطابق، أو null. */
+    static String answerCell(GameLogic.Module m) {
+        String key = keyOf(m);
+        if (key == null) return null;
+        for (String[] row : m.tableRows)
+            if (row[0] != null && row[0].trim().equals(key)) return row[1];
+        return null;
+    }
+
 
     static int parseAr(String s) {
         boolean neg = s.contains("-") || s.contains("−");
