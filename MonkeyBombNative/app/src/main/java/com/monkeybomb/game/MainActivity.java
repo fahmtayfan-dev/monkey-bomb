@@ -205,6 +205,7 @@ public class MainActivity extends Activity {
     private boolean cuBrutal, cuSurprises = true;
     private String cuReturn = "home";
     private String cuPreset = "bombWires";
+    private int cuScenario = -1; // ٦.٨: -١ = أوتوماتيك، غير كده رقم السيناريو
     private final List<String> cuModules = new ArrayList<>(
             Arrays.asList("wires", "calc", "symbols", "switches", "button"));
 
@@ -1783,6 +1784,27 @@ public class MainActivity extends Activity {
         col.addView(diffRow);
         col.addView(levelControl("custom"), matchWrap(14, 0));
 
+        col.addView(text("جو الجولة", 22, TEXT, tBold), matchWrap(16, 12));
+        FlowLayout scRow = wrapChips();
+        scRow.addView(chipCell(chip("أوتوماتيك", R.drawable.ic_swap, cuScenario < 0, () -> {
+            cuScenario = -1;
+            show("custom");
+        })));
+        for (int i = 0; i < GameLogic.SCENARIOS.length; i++) {
+            final int si = i;
+            GameLogic.Scenario sc = GameLogic.SCENARIOS[i];
+            scRow.addView(chipCell(chip(sc.name, R.drawable.ic_bomb, cuScenario == i, () -> {
+                cuScenario = si;
+                show("custom");
+            })));
+        }
+        col.addView(scRow);
+        GameLogic.Scenario picked = cuScenario >= 0 ? GameLogic.scenarioAt(cuScenario) : null;
+        col.addView(text(picked == null
+                        ? "الجو بيتغيّر كل جولة لوحده، ومش بيتكرر ورا بعضه."
+                        : picked.place + " — " + picked.intro,
+                14.5f, MUTED, tReg), matchWrap(0, 4));
+
         LinearLayout strikesCard = card();
         LinearLayout sr = hrow();
         sr.setGravity(Gravity.CENTER_VERTICAL);
@@ -1805,6 +1827,7 @@ public class MainActivity extends Activity {
         col.addView(button("ابدأ القنبلة", R.drawable.ic_play, BTN_PRIMARY, 64, () -> {
             makeSetup("custom", 0, 0, cuDifficulty, cuTime,
                     new ArrayList<>(cuModules), cuStrikes, cuSurprises, "custom");
+            if (cuScenario >= 0) setup.scenarioIdx = cuScenario; // ٦.٨: الجو المختار بإيد الفريق
             applyUserLevel(setup);
             show("setup");
         }), matchWrap(20, 0));
@@ -4790,7 +4813,10 @@ public class MainActivity extends Activity {
         String who = holder != null
                 ? holder.name + " (" + GameLogic.ROLE_NAMES.get(holder.role) + ")"
                 : actor != null ? actor.name + " (المنفّذ، اللي بينفّذ)" : "الفريق";
-        g.strikeLog.add(who + ": " + (g.lastWrong.isEmpty() ? "غلطة" : g.lastWrong));
+        String hint = GameLogic.avoidHint(
+                module != null ? module.type : g.lastStrikeType);
+        g.strikeLog.add(who + ": " + (g.lastWrong.isEmpty() ? "غلطة" : g.lastWrong)
+                + " — تتفادى إزاي: " + hint);
         if (g.started) g.remainingMs = Math.max(0,
                 g.remainingMs - GameLogic.STRIKE_PENALTY_SEC * 1000L);
         g.silenceUntil = System.currentTimeMillis() + 5000;
@@ -4830,9 +4856,10 @@ public class MainActivity extends Activity {
             int remSec = (int) (g.remainingMs / 1000);
             if (remSec > stBest) stBest = remSec;
             g.score = remSec * 10 + g.difficulty * 100 + (g.strikes == 0 ? 500 : 0);
+            // ٦.٨: نجوم الفريق بتتحسب في كل الأوضاع، والحفظ في الـprefs للمراحل بس
+            g.stars = g.strikes == 0 ? 3 : g.strikes == 1 ? 2 : 1;
+            if (g.stars == 3 && remSec < 15) g.stars = 2;
             if ("campaign".equals(g.mode)) {
-                g.stars = g.strikes == 0 ? 3 : g.strikes == 1 ? 2 : 1;
-                if (g.stars == 3 && remSec < 15) g.stars = 2;
                 if (starsFor(g.stage) < g.stars)
                     prefs.edit().putInt("stars_" + g.stage, g.stars).apply();
                 if (g.stage >= unlockedStage() && g.stage < GameLogic.CAMPAIGN_STAGES)
@@ -6158,6 +6185,8 @@ public class MainActivity extends Activity {
                 stars.setGravity(Gravity.CENTER);
                 stars.setLetterSpacing(0.2f);
                 col.addView(stars, matchWrap(10, 0));
+                col.addView(text("نجوم الفريق — ٣ من غير ولا غلطة، ٢ بغلطة واحدة، ١ بأكتر",
+                        13.5f, FAINT, tReg), matchWrap(4, 0));
             }
             col.addView(buttonRow(
                     statCell(R.drawable.ic_clock, GREEN, GameLogic.fmtClock(g.remainingMs), "الوقت اللي فاضل"),
@@ -6281,8 +6310,7 @@ public class MainActivity extends Activity {
                 e.setLineSpacing(0, 1.5f);
                 log.addView(e, matchWrap(0, 8));
             }
-            log.addView(text("تتفادى إزاي؟ راجعوا الجدول قبل التنفيذ، "
-                    + "وكرروا الرقم/اللون بصوت عالي قبل ما المنفّذ يتحرك.",
+            log.addView(text("كل غلطة جنبها سطر تتفادى إزاي — راجعوه قبل الجولة الجاية.",
                     15.5f, YELLOW, tMed), matchWrap(4, 0));
             col.addView(log, matchWrap(0, 16));
         }
