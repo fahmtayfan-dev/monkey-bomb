@@ -33,13 +33,31 @@ def shb(cmd, timeout=30):
         return b""
 
 
-def dump():
-    sh("adb shell uiautomator dump /sdcard/ui.xml", 15)
-    sh("adb pull /sdcard/ui.xml /tmp/ui.xml", 15)
-    try:
-        tree = ET.parse("/tmp/ui.xml")
-    except Exception:
-        return []
+LAST = {"nodes": []}
+
+
+def dump(retries=3):
+    for attempt in range(retries):
+        sh("adb shell uiautomator dump --compressed /sdcard/ui.xml", 15)
+        r = sh("adb pull /sdcard/ui.xml /tmp/ui.xml", 15)
+        try:
+            tree = ET.parse("/tmp/ui.xml")
+        except Exception:
+            time.sleep(0.7)
+            continue
+        nodes = []
+        for node in tree.iter("node"):
+            t = node.get("text") or ""
+            d = node.get("content-desc") or ""
+            b = node.get("bounds") or ""
+            if t.strip() or d.strip():
+                nodes.append((t, d, b))
+        if nodes:
+            LAST["nodes"] = nodes
+            return nodes
+        time.sleep(0.7)
+    print("DUMP-FAILED", flush=True)
+    return LAST["nodes"]
     out = []
     for node in tree.iter("node"):
         t = node.get("text") or ""
