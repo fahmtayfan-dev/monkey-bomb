@@ -50,8 +50,9 @@ def dump(retries=3):
             t = node.get("text") or ""
             d = node.get("content-desc") or ""
             b = node.get("bounds") or ""
-            if t.strip() or d.strip():
-                nodes.append((t, d, b))
+            c = node.get("clickable") or ""
+            if t.strip() or d.strip() or c == "true":
+                nodes.append((t, d, b + ("|c" if c == "true" else "")))
         if nodes:
             LAST["nodes"] = nodes
             return nodes
@@ -74,6 +75,27 @@ def center(b):
         return None
     x1, y1, x2, y2 = map(int, m[0])
     return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def tap_clickable_low(min_y=850):
+    nodes = dump()
+    best = None
+    for t, d, b in nodes:
+        if not b.endswith("|c"):
+            continue
+        m = re.findall(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m[0])
+        if y1 < min_y or (x2 - x1) < 60:
+            continue
+        if best is None or y1 < best[1]:
+            best = ((x1 + x2) // 2, y1, (y1 + y2) // 2)
+    if best:
+        sh("adb shell input tap %d %d" % (best[0], best[2]))
+        time.sleep(1.3)
+        return True
+    return False
 
 
 def tap_avatar():
@@ -202,7 +224,7 @@ def main():
             time.sleep(2)
             shot("handover")
             continue
-        if tap_avatar():
+        if tap_avatar() or tap_clickable_low():
             time.sleep(1.2)
             shot("reveal")
             continue
