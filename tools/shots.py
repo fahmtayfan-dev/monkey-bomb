@@ -16,13 +16,18 @@ CONTINUE = ["وزّع الأدوار وابدأ", "يلا", "تمام", "كمّ�
             "ابدأ", "دوري ·", "سلّم", "التالي", "متابعة"]
 
 
-def sh(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True)
+def sh(cmd, timeout=25):
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True,
+                              timeout=timeout)
+    except subprocess.TimeoutExpired:
+        print("TIMEOUT:", cmd, flush=True)
+        return subprocess.CompletedProcess(cmd, 1, "", "timeout")
 
 
 def dump():
-    sh("adb shell uiautomator dump /sdcard/ui.xml")
-    sh("adb pull /sdcard/ui.xml /tmp/ui.xml")
+    sh("adb shell uiautomator dump /sdcard/ui.xml", 15)
+    sh("adb pull /sdcard/ui.xml /tmp/ui.xml", 15)
     try:
         tree = ET.parse("/tmp/ui.xml")
     except Exception:
@@ -49,8 +54,7 @@ def shot(name):
     n[0] += 1
     base = "%s/%02d-%s" % (OUT, n[0], name)
     with open(base + ".png", "wb") as f:
-        f.write(subprocess.run("adb exec-out screencap -p", shell=True,
-                               capture_output=True).stdout)
+        f.write(sh("adb exec-out screencap -p", 25).stdout.encode("latin-1", "ignore"))
     with open(base + ".txt", "w") as f:
         for t, d, b in dump():
             f.write("%r | %r | %s\n" % (t, d, b))
@@ -58,7 +62,7 @@ def shot(name):
 
 
 def tap_text(needle, idx=0, scroll=True):
-    for attempt in range(4):
+    for attempt in range(2):
         nodes = dump()
         hits = [(t, d, b) for (t, d, b) in nodes if needle in t or needle in d]
         if len(hits) > idx:
@@ -120,7 +124,8 @@ def main():
     shot("home")
 
     # the whole game flow, one screenshot per screen
-    for step in range(22):
+    print("flow start", flush=True)
+    for step in range(14):
         moved = False
         for label in CONTINUE:
             if tap_text(label):
@@ -131,6 +136,7 @@ def main():
             if not tap_bottom():
                 break
             shot("step")
+        print("step", step, flush=True)
 
     # scroll the last screen to the bottom to prove nothing is cut off
     sh("adb shell input swipe 360 900 360 300 300")
