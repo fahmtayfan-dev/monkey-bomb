@@ -5769,10 +5769,10 @@ public class MainActivity extends Activity {
         row.addView(avatarCircle(color, 34, roleIcon(role), null));
 
         LinearLayout texts = vcol();
+        // 6.9.1: الدور والاسم في سطر، والتعليمة + رقم الموديول في السطر اللي تحته
         String line = GameLogic.ROLE_NAMES.get(role)
                 + (player != null && player.name != null && !player.name.isEmpty()
-                        ? " · " + player.name : "")
-                + (tagText != null && !tagText.isEmpty() ? " · " + tagText : "");
+                        ? " · " + player.name : "");
         TextView name = text(line, 15.5f, TEXT, tBold);
         name.setSingleLine(true);
         name.setMaxLines(1);
@@ -5782,8 +5782,8 @@ public class MainActivity extends Activity {
         GameLogic.Scenario sc = GameLogic.scenarioAt(g.scenarioIdx);
         int solved = 0;
         for (GameLogic.Module mm : g.modules) if (mm.solved) solved++;
-        TextView sub = text(sc.name + " · موديول "
-                + GameLogic.ar(Math.min(solved + 1, g.modules.size()))
+        TextView sub = text((tagText != null && !tagText.isEmpty() ? tagText + " · " : "")
+                + "موديول " + GameLogic.ar(Math.min(solved + 1, g.modules.size()))
                 + " من " + GameLogic.ar(g.modules.size()), 12.5f, MUTED, tReg);
         sub.setSingleLine(true);
         sub.setMaxLines(1);
