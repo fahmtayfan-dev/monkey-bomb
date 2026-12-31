@@ -1865,10 +1865,9 @@ public class MainActivity extends Activity {
         int mods = s.modules != null && !s.modules.isEmpty() ? s.modules.size()
                 : s.moduleCount > 0 ? s.moduleCount : GameLogic.moduleCountFor(s.difficulty);
         return base + " · " + GameLogic.scenarioAt(s.scenarioIdx).name
-                + " · صعوبة " + LEVEL_NAMES[s.userLevel]
+                + " · " + LEVEL_NAMES[s.userLevel]
                 + " · " + GameLogic.ar(mods) + " موديول · "
-                + GameLogic.ar(s.time) + " ثانية · "
-                + "غلطات على حسب الموديولات"
+                + GameLogic.ar(s.time) + " ثانية"
                 + (s.surprises ? " · مفاجآت" : " · من غير مفاجآت");
     }
 
@@ -2022,7 +2021,7 @@ public class MainActivity extends Activity {
         cr.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout ct = vcol();
         ct.addView(text("عدد اللاعبين", 19, TEXT, tBold));
-        ct.addView(text("من ٣ لـ٦ على تلفون واحد بيتلف بينكم، والتطبيق بيوزع الأدوار", 14.5f, MUTED, tReg));
+        ct.addView(text("من ٣ لـ٦، والموبايل بيتلف بينكم.", 14, MUTED, tReg));
         cr.addView(ct, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         cr.addView(stepper(setup.count,
