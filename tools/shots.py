@@ -76,6 +76,18 @@ def center(b):
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
+def wait_for(needle, timeout=25):
+    end = time.time() + timeout
+    while time.time() < end:
+        nodes = dump()
+        for t, d, b in nodes:
+            if needle in t or needle in d:
+                return True
+        time.sleep(1.0)
+    print("WAIT-FAILED:", needle, flush=True)
+    return False
+
+
 def shot(name):
     n[0] += 1
     base = "%s/%02d-%s" % (OUT, n[0], name)
@@ -146,13 +158,16 @@ def main():
     sh("adb shell am force-stop com.monkeybomb.game")
     sh("adb shell pm clear com.monkeybomb.game")
     sh("adb shell am start -n com.monkeybomb.game/.MainActivity")
-    time.sleep(4)
+    time.sleep(3)
+    wait_for("تلفون واحد", 30)
+    time.sleep(1)
     shot("home")
 
-    if tap_text("تلفون واحد", scroll=False):
+    if tap_text("تلفون واحد", scroll=False) and wait_for("وزّع الأدوار وابدأ", 20):
         shot("players")
-    if tap_text("وزّع الأدوار وابدأ"):
-        shot("after-start")
+        if tap_text("وزّع الأدوار وابدأ"):
+            time.sleep(2)
+            shot("after-start")
 
     # handover -> reveal -> handover ... until the play screen
     for i in range(12):
