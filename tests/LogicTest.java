@@ -345,8 +345,8 @@ public class LogicTest {
         int live = (int) Math.round(m.vals[0]);
         check(!tokens(guide.toString()).contains(GameLogic.ar(live)),
                 m.type + " the live reading is not in the guide");
-        check(m.nums[0] != live && m.nums[1] != live,
-                m.type + " the guide's numbers are not the live reading");
+        check(tokens(guide.toString()).size() <= 2,
+                m.type + " the guide line is only a range or a threshold");
     }
 
     static void solve(GameLogic.Module m, GameLogic.Ctx ctx) {
