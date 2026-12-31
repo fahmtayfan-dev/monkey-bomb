@@ -271,10 +271,26 @@ public class MainActivity extends Activity {
         }
 
         showSplash();
+        // 6.9.2: لو أندرويد عمل إعادة إنشاء للنشاط (تغيير إعداد/خط/كثافة)،
+        // نرجع لنفس الشاشة بدل ما نرمي اللاعب على الرئيسية
+        if (savedInstanceState != null) {
+            String back = savedInstanceState.getString("mbScreen", "home");
+            boolean gameScreen = "play".equals(back) || "win".equals(back)
+                    || "lose".equals(back) || "room".equals(back) || "lobby".equals(back);
+            if (!gameScreen && !"splash".equals(back)) {
+                handler.postDelayed(() -> { if ("splash".equals(screen) || "home".equals(screen)) show(back); }, 1200);
+            }
+        }
         // فرع shots بس: قفزة مباشرة لشاشة عشان السكرين شوت تطلع من نفس كود الرسم
         String mbShot = getIntent() == null ? null : getIntent().getStringExtra("mb_shot");
         if (mbShot != null) handler.postDelayed(() -> shotsJump(mbShot), 1800);
         handler.post(tickRunnable);
+    }
+
+    @Override
+    protected void onSaveInstanceState(android.os.Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("mbScreen", screen == null ? "home" : screen);
     }
 
     @Override
