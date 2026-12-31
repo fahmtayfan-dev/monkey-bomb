@@ -203,11 +203,14 @@ def tap_first_clickable(min_y=100, max_y=1030, skip=0):
 
 
 def crash_tail(tag):
+    """أي أثر لكراش أو إعادة تشغيل النشاط، من crash buffer ومن الـmain."""
     c = sh("adb logcat -d -b crash").stdout.strip()
-    if c:
+    m = sh("adb logcat -d -v brief | grep -iE 'AndroidRuntime|FATAL EXCEPTION|Force finishing|"
+           "ActivityTaskManager.*monkeybomb|ANR in' | tail -40").stdout.strip()
+    if c or m:
         with open("shots/crash-%s.txt" % tag, "w") as f:
-            f.write(c[:6000])
-        print("CRASH", tag, flush=True)
+            f.write("== crash buffer ==\n" + c[:6000] + "\n== main ==\n" + m[:4000])
+        print("CRASH/LOG", tag, flush=True)
         return True
     return False
 
