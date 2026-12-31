@@ -76,6 +76,26 @@ def center(b):
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
+def tap_avatar():
+    """أكبر دايرة في شاشة التسليم = دور اللاعب اللي جايب الموبايل."""
+    nodes = dump()
+    best = None
+    for t, d, b in nodes:
+        if (t.strip() or d.strip()) and len(t.strip()) <= 2:
+            m = re.findall(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+            if not m:
+                continue
+            x1, y1, x2, y2 = map(int, m[0])
+            area = (x2 - x1) * (y2 - y1)
+            if area > 2000 and (best is None or area > best[0]):
+                best = (area, (x1 + x2) // 2, (y1 + y2) // 2)
+    if best:
+        sh("adb shell input tap %d %d" % (best[1], best[2]))
+        time.sleep(1.2)
+        return True
+    return False
+
+
 def wait_for(needle, timeout=25):
     end = time.time() + timeout
     while time.time() < end:
@@ -182,7 +202,11 @@ def main():
             time.sleep(2)
             shot("handover")
             continue
-        if tap_text("دوري ·", 0, scroll=False):
+        if tap_avatar():
+            time.sleep(1.2)
+            shot("reveal")
+            continue
+        if tap_text("شفت دوري", 0, scroll=False):
             time.sleep(1.2)
             shot("reveal")
             continue
