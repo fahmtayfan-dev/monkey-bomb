@@ -159,11 +159,10 @@ def main():
     sh("adb shell pm clear com.monkeybomb.game")
     sh("adb shell am start -n com.monkeybomb.game/.MainActivity")
     time.sleep(3)
-    wait_for("تلفون واحد", 30)
     time.sleep(1)
     shot("home")
 
-    if tap_text("تلفون واحد", scroll=False):
+    if tap_text("تلفون واحد"):
         wait_for("وزّع الأدوار وابدأ", 20)
         shot("players")
         tap_text("وزّع الأدوار وابدأ", 0, scroll=False)
