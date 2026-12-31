@@ -246,60 +246,32 @@ def scroll_top():
     time.sleep(0.5)
 
 
-def main():
+def launch(target):
+    """يفتح شاشة معينة بالـextra اللي في فرع shots، من غير أي دوس أعمى."""
     sh("adb shell am force-stop com.monkeybomb.game")
+    time.sleep(0.8)
+    if target:
+        sh('adb shell am start -n com.monkeybomb.game/.MainActivity --es mb_shot %s' % target)
+    else:
+        sh('adb shell am start -n com.monkeybomb.game/.MainActivity')
+    time.sleep(3.4)
+
+
+def capture(target, scrolls=0):
+    launch(target)
+    for _ in range(scrolls):
+        sh("adb shell input swipe 360 1000 360 520 300")
+        time.sleep(0.9)
+    shot(target or "home")
+
+
+def main():
     sh("adb shell pm clear com.monkeybomb.game")
-    sh("adb shell am start -n com.monkeybomb.game/.MainActivity")
-    time.sleep(3)
-    shot("home")
-
-    # الرئيسية -> تلفون واحد -> صفحة الشرح -> الحملة -> اللاعبين
-    tap_text("تلفون واحد")
     time.sleep(1)
-    shot("mode")
-    tap_text("كمّل الحملة")
-    time.sleep(1)
-    shot("players")
-
-    # اسم للاعب الأول عشان أزرار «دوري» تبان باسم
-    if tap_text("الاسم", 0, scroll=False):
-        sh("adb shell input text Zeyad")
-        time.sleep(0.6)
-        sh("adb shell input keyevent 111")
-        time.sleep(0.6)
-
-    # ابدأ -> تسليم -> كشف -> ... -> لعب
-    for i in range(20):
-        if tap_text("وزّع الأدوار وابدأ", 0, scroll=False):
-            time.sleep(2)
-            shot("handover")
-            continue
-        if tap_clickable_low(850) or tap_avatar_inside():
-            time.sleep(1.2)
-            shot("reveal")
-            continue
-        if tap_text("شفت دوري", 0, scroll=False):
-            time.sleep(1.2)
-            shot("reveal")
-            continue
-        if tap_text("تمام", 0, scroll=False):
-            time.sleep(1.2)
-            shot("step")
-            continue
-        if tap_text("يلا", 0, scroll=False):
-            time.sleep(1.2)
-            shot("step")
-            continue
-        if tap_text("كمّل", 0, scroll=False):
-            time.sleep(1.2)
-            shot("step")
-            continue
-        shot("stuck")
-        break
-
-    sh("adb shell input swipe 360 900 360 300 300")
-    time.sleep(1)
-    shot("last-scrolled")
+    capture(None)
+    capture(None, 1)
+    for t in ["setup", "handover", "reveal", "play", "book", "win", "lose"]:
+        capture(t)
     print("done", flush=True)
 
 

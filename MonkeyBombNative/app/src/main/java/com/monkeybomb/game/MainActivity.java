@@ -271,6 +271,9 @@ public class MainActivity extends Activity {
         }
 
         showSplash();
+        // فرع shots بس: قفزة مباشرة لشاشة عشان السكرين شوت تطلع من نفس كود الرسم
+        String mbShot = getIntent() == null ? null : getIntent().getStringExtra("mb_shot");
+        if (mbShot != null) handler.postDelayed(() -> shotsJump(mbShot), 1800);
         handler.post(tickRunnable);
     }
 
@@ -579,6 +582,42 @@ public class MainActivity extends Activity {
         handler.postDelayed(() -> { if ("splash".equals(screen)) show("home"); }, 1100);
     }
 
+    // ------------------------------------------------------------ shots (فرع shots بس)
+    /** فتح شاشة معينة من سطر الأوامر، بنفس كود الرسم اللي في اللعبة. */
+    private void shotsJump(String target) {
+        try {
+            makeSetup("endless", 0, 1, 1, 200, null, 3, true, "home");
+            setup.count = 4;
+            setup.names = new ArrayList<>(java.util.Arrays.asList(
+                    "زياد", "سارة", "عمر", "مريم", "", ""));
+            applyUserLevel(setup);
+            if ("setup".equals(target)) { show("setup"); return; }
+            if ("book".equals(target)) {
+                openBook("mute", sampleBookModules(), "home", 0, true);
+                return;
+            }
+            if ("roles".equals(target)) { show("roles"); return; }
+            if ("how".equals(target)) { show("how"); return; }
+            startPassGame(false);
+            Game g = game;
+            if ("play".equals(target)) {
+                g.phase = "play";
+                g.started = true;
+                show("play");
+            } else if ("reveal".equals(target)) {
+                g.revealIdx = 0;
+                g.phase = "reveal";
+                show("play");
+            } else if ("win".equals(target)) {
+                finishGame(g, true, "");
+            } else if ("lose".equals(target)) {
+                finishGame(g, false, "strikes");
+            }
+        } catch (Exception e) {
+            show("home");
+        }
+    }
+
     private TextView titleText(float size) {
         TextView title = new TextView(this);
         SpannableString ts = new SpannableString("قنبلة القرود");
@@ -847,9 +886,13 @@ public class MainActivity extends Activity {
         btn.setBackground(rippleBg(bg, 20, kind == BTN_PRIMARY ? 0x33090B0E : 0x33FFC400));
         TextView tv = text(label, kind == BTN_PRIMARY ? 20 : 16, fg, tBold);
         tv.setGravity(Gravity.CENTER);
-        // 6.4: النص يلف سطر تاني بدل ما يتقص جوه الزرار
-        tv.setSingleLine(false);
-        tv.setMaxLines(2);
+        // 6.9: سطر واحد والنص يصغر لوحده — كان بيكسر الكلمة في نصها
+        // ("مخص / ص") مع خط النظام الكبير وبيتقص جوه الزرار
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setAutoSizeTextTypeUniformWithConfiguration(kind == BTN_PRIMARY ? 12 : 9,
+                kind == BTN_PRIMARY ? 20 : 16, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         tv.setPadding(dp(4), dp(2), dp(4), dp(2));
         if (kind != BTN_PRIMARY) tv.setTypeface(tMed);
         btn.addView(tv);
