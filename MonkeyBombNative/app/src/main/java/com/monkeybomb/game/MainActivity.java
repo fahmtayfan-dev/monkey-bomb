@@ -2989,13 +2989,13 @@ public class MainActivity extends Activity {
         LinearLayout row = hrow();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int c = 0; c < 3; c++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-            if (c > 0) lp.setMarginStart(dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(38), 1f);
+            if (c > 0) lp.setMarginStart(dp(5));
             final int dir = cells[c];
             if (dir < 0) {
                 row.addView(new View(this), lp);
             } else {
-                row.addView(button(labels[dir], 0, BTN_DARK, 44,
+                row.addView(button(labels[dir], 0, BTN_DARK, 38,
                         act ? () -> dispatchAction(m, GameLogic.Action.act(dir)) : null), lp);
             }
         }
@@ -3321,12 +3321,14 @@ public class MainActivity extends Activity {
                 break;
             }
             case "maze": {
-                LinearLayout grid = vcol();
-                grid.setGravity(Gravity.CENTER_HORIZONTAL);
                 final int mn = GameLogic.MAZE_N;
+                // الشبكة والصليب جنب بعض عشان الأربعة أزرار يبانوا من غير سكرول
+                LinearLayout row = hrow();
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout grid = vcol();
                 for (int y = 0; y < mn; y++) {
-                    LinearLayout row = hrow();
-                    row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                    LinearLayout line = hrow();
+                    line.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
                     for (int x = 0; x < mn; x++) {
                         int i = y * mn + x;
                         FrameLayout cell = new FrameLayout(this);
@@ -3338,29 +3340,37 @@ public class MainActivity extends Activity {
                                 isTarget && showInfo ? GREEN : CARD_STROKE);
                         cell.setBackground(cg);
                         if (isTarget && showInfo) {
-                            ImageView iv = icon(R.drawable.ic_target, 22, GREEN);
-                            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(22), dp(22));
+                            ImageView iv = icon(R.drawable.ic_target, 18, GREEN);
+                            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(
+                                    dp(18), dp(18));
                             ilp.gravity = Gravity.CENTER;
                             cell.addView(iv, ilp);
                         }
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(42), dp(42));
-                        lp.setMarginStart(dp(4));
-                        lp.setMarginEnd(dp(4));
-                        lp.topMargin = dp(4);
-                        lp.bottomMargin = dp(4);
-                        row.addView(cell, lp);
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                dp(38), dp(38));
+                        lp.setMarginStart(dp(2));
+                        lp.setMarginEnd(dp(2));
+                        lp.topMargin = dp(2);
+                        lp.bottomMargin = dp(2);
+                        line.addView(cell, lp);
                     }
-                    grid.addView(row);
+                    grid.addView(line);
                 }
-                col.addView(grid);
+                row.addView(grid);
+                if (gray || train) {
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    clp.setMarginStart(dp(10));
+                    row.addView(dirButtons(m, showAct), clp);
+                }
+                col.addView(row);
                 TextView note = text(showInfo
                         ? "النقطة الصفرا مكانكم، والهدف الأخضر آخر المتاهة."
                         : "اتحرك بالإشارة، والخريطة مع صاحب الدليل.",
-                        13.5f, MUTED, tReg);
+                        13, MUTED, tReg);
                 note.setGravity(Gravity.CENTER);
-                note.setLineSpacing(0, 1.5f);
-                col.addView(note, matchWrap(10, 10));
-                if (gray || train) col.addView(dirButtons(m, showAct));
+                note.setLineSpacing(0, 1.35f);
+                col.addView(note, matchWrap(8, 6));
                 break;
             }
             case "hotbuttons": {
@@ -5637,6 +5647,65 @@ public class MainActivity extends Activity {
 
     /** كارت الساعة (نسخة ١): الرقم شمال، «الوقت اللي فاضل» يمين،
      *  مربعات الغلطات تحت شمال، وشريط تقدم بعرض الكارت. */
+    /** شريط علوي واحد صغير: الدور والجو والوقت والغلطات، من غير ما ياخد مساحة اللعبة. */
+    private View playTopStrip(Game g, Player player, String role, String tagText,
+                              boolean showTimer) {
+        int color = GameLogic.ROLE_COLORS.get(role);
+        LinearLayout card = card();
+        card.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable bg = solidBg(0xFF10151C, 14);
+        bg.setStroke(Math.max(2, dp(2)), color);
+        card.setBackground(bg);
+
+        LinearLayout row = hrow();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(row);
+
+        row.addView(avatarCircle(color, 34, roleIcon(role), null));
+
+        LinearLayout texts = vcol();
+        String line = GameLogic.ROLE_NAMES.get(role)
+                + (player != null && player.name != null && !player.name.isEmpty()
+                        ? " · " + player.name : "")
+                + (tagText != null && !tagText.isEmpty() ? " · " + tagText : "");
+        TextView name = text(line, 15.5f, TEXT, tBold);
+        name.setMaxLines(1);
+        texts.addView(name);
+        GameLogic.Scenario sc = GameLogic.scenarioAt(g.scenarioIdx);
+        int solved = 0;
+        for (GameLogic.Module mm : g.modules) if (mm.solved) solved++;
+        TextView sub = text(sc.name + " · موديول "
+                + GameLogic.ar(Math.min(solved + 1, g.modules.size()))
+                + " من " + GameLogic.ar(g.modules.size()), 12.5f, MUTED, tReg);
+        sub.setMaxLines(1);
+        texts.addView(sub);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMarginStart(dp(10));
+        row.addView(texts, tlp);
+
+        boolean low = g.remainingMs <= 30000 && g.started;
+        TextView timer = text(showTimer ? GameLogic.fmtClock(g.remainingMs) : "--:--",
+                23, !g.started || !showTimer ? FAINT : low ? RED : YELLOW, tBold);
+        timer.setIncludeFontPadding(true);
+        timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        timerNumView = timer;
+        timerShowsExact = showTimer;
+        row.addView(timer);
+
+        LinearLayout right = vcol();
+        right.setGravity(Gravity.CENTER);
+        TextView st = text("غلطات " + GameLogic.ar(g.strikes) + "/"
+                + GameLogic.ar(g.maxStrikes), 12, g.strikes > 0 ? RED : MUTED, tMed);
+        st.setGravity(Gravity.CENTER);
+        right.addView(st);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMarginStart(dp(10));
+        row.addView(right, rlp);
+        return card;
+    }
+
     private View timerCard(Game g, boolean showTimer) {
         LinearLayout col = vcol();
         int solved = 0;
@@ -5847,9 +5916,7 @@ public class MainActivity extends Activity {
         String tagText = "deaf".equals(phaseRole)
                 ? (g.deafSilent ? "شاور بس" : "إنت بس تتكلم")
                 : "mute".equals(phaseRole) ? "شاور بس" : "إنت اللي تنفّذ";
-        col.addView(roleTopBar(player.name, phaseRole, tagText, g), matchWrap(0, 12));
-        col.addView(scenarioStrip(g), matchWrap(0, 12));
-        col.addView(timerCard(g, !hasWatch));
+        col.addView(playTopStrip(g, player, phaseRole, tagText, !hasWatch), matchWrap(0, 10));
         col.addView(moduleTabs(g), matchWrap(4, 14));
         if (!g.lastWrong.isEmpty())
             col.addView(banner(g.lastWrong, 1), matchWrap(0, 14));

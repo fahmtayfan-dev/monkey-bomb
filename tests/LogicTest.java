@@ -26,6 +26,7 @@ public class LogicTest {
                     simplified(m);
                     oneLineNeedsGuide(m);
                     mazeConsistent(m);
+                    mazeDirections(ctx);
                     symbolsOrder(m);
                     wrongFirst(m, ctx);
                     solve(m, ctx);
@@ -313,6 +314,24 @@ public class LogicTest {
             case "button": return m.strs[0];
             case "counter": return GameLogic.ar(GameLogic.counterValue(m, false));
             default: return GameLogic.ar(m.strs[1]);
+        }
+    }
+
+    /** الأزرار الأربعة بيحركوا في الاتجاه الصح: فوق/يمين/تحت/شمال. */
+    static void mazeDirections(GameLogic.Ctx ctx) {
+        int n = GameLogic.MAZE_N;
+        int[] expect = {-n, 1, n, -1};
+        for (int dir = 0; dir < 4; dir++) {
+            GameLogic.Module m = new GameLogic.Module();
+            m.type = "maze";
+            m.difficulty = 4;
+            for (int i = 0; i < n * n; i++) m.flags[i] = false; // كل الخلايا مفتوحة
+            m.nums[0] = 0;
+            m.nums[1] = n * n - 1;
+            m.nums[2] = 5; // (صف ١، عمود ١) — فيها جار في كل اتجاه
+            GameLogic.applyAction(m, GameLogic.Action.act(dir), ctx);
+            check(m.nums[2] == 5 + expect[dir],
+                    "maze button " + dir + " moves the right way (" + m.nums[2] + ")");
         }
     }
 
