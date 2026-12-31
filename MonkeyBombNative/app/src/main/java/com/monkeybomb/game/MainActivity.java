@@ -1474,7 +1474,6 @@ public class MainActivity extends Activity {
             case "deaf": return R.drawable.ic_earoff;
             case "mute": case "mute2": return R.drawable.ic_mouthoff;
             case "blind": return R.drawable.ic_eyeoff;
-            case "watch": return R.drawable.ic_clock;
             case "electric": return R.drawable.ic_bolt;
             case "key": return R.drawable.ic_key;
             case "witness": return R.drawable.ic_eye;
@@ -2296,7 +2295,11 @@ public class MainActivity extends Activity {
             toast("اتصفّر التقدم والإحصائيات");
             show("settings");
         }), matchWrap(0, 14));
-        TextView ver = text("قنبلة القرود · نسخة ٦.٦.٣ — أندرويد أصلي", 14, FAINT, tReg);
+        String verName = "?";
+        try {
+            verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {}
+        TextView ver = text("قنبلة القرود · نسخة " + verName + " — أندرويد أصلي", 14, FAINT, tReg);
         ver.setGravity(Gravity.CENTER);
         col.addView(ver);
         return pageWithTabs("settings", col);
@@ -4815,18 +4818,6 @@ public class MainActivity extends Activity {
                 g.difficulty);
     }
 
-    /** أبو ساعة: تجميد المؤقت ٥ ثواني مرة واحدة. */
-    private boolean useFreeze(Game g) {
-        if (g == null || g.finished || !g.started || g.freezeUsed
-                || playerByRole(g, "watch") == null) return false;
-        g.freezeUsed = true;
-        g.freezeUntil = System.currentTimeMillis() + GameLogic.WATCH_FREEZE_SEC * 1000L;
-        toast("أبو ساعة جمّد المؤقت ٥ ثواني");
-        vibratePattern(new long[]{70, 50, 70});
-        if (room != null && room.isHost) broadcastState();
-        return true;
-    }
-
     /** المخرب: خربطة سرية مرة واحدة تنقص ١٠ ثواني. */
     private boolean useSabotage(Game g) {
         if (g == null || g.finished || !g.started || g.sabotageUsed
@@ -5352,14 +5343,6 @@ public class MainActivity extends Activity {
                 vibratePattern(new long[]{150, 60, 150});
                 toast("آخر ٣٠ ثانية");
             }
-            // تنبيهات أبو ساعة المجدولة: من غير رقم يتسرب لغيره
-            if (playerByRole(g, "watch") != null && g.remainingMs >= 0
-                    && (sec == 60 || sec == 30 || sec == 10)
-                    && sec != g.lastWatchAlertSec) {
-                g.lastWatchAlertSec = sec;
-                toast("تنبيه أبو ساعة: افتح دورك وأعلن الوقت");
-                vibratePattern(new long[]{90, 60, 90});
-            }
             if (sec <= 10 && sec > 0 && sec != g.lastTickSec) {
                 g.lastTickSec = sec;
                 sfxTick();
@@ -5869,8 +5852,7 @@ public class MainActivity extends Activity {
         row1.addView(timer);
         LinearLayout labels = vcol();
         labels.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        TextView label = text(showTimer ? "الوقت اللي فاضل" : "أبو ساعة بس اللي شايف الوقت",
-                16, MUTED, tReg);
+        TextView label = text("الوقت اللي فاضل", 16, MUTED, tReg);
         label.setGravity(Gravity.END);
         labels.addView(label);
         if (low && showTimer) {
@@ -5892,7 +5874,7 @@ public class MainActivity extends Activity {
         LinearLayout row2 = hrow();
         row2.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         row2.setGravity(Gravity.CENTER_VERTICAL);
-        boolean showStrikes = showTimer || playerByRole(g, "watch") == null;
+        boolean showStrikes = true; // ٦.٩.٤: الوقت والغلطات للكل
         if (showStrikes) {
             LinearLayout boxes = hrow();
             boxes.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -5908,11 +5890,8 @@ public class MainActivity extends Activity {
             }
             row2.addView(boxes);
         }
-        TextView strikesLabel = text(showStrikes
-                ? "الغلطات " + GameLogic.ar(g.strikes) + " من "
-                  + GameLogic.ar(g.maxStrikes) + " مسموحة للقنبلة"
-                : "مسموح القنبلة " + GameLogic.ar(g.maxStrikes)
-                  + " غلطة · العدد مع أبو ساعة", 14.5f, MUTED, tReg);
+        TextView strikesLabel = text("الغلطات " + GameLogic.ar(g.strikes) + " من "
+                + GameLogic.ar(g.maxStrikes) + " مسموحة للقنبلة", 14.5f, MUTED, tReg);
         strikesLabel.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -6171,47 +6150,7 @@ public class MainActivity extends Activity {
         head.setGravity(Gravity.CENTER);
         col.addView(head, matchWrap(0, 14));
 
-        if ("watch".equals(role)) {
-            LinearLayout c = card();
-            c.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView l = text("الوقت المتبقي", 15, MUTED, tReg);
-            l.setGravity(Gravity.CENTER);
-            c.addView(l);
-            TextView big = text(GameLogic.fmtClock(g.remainingMs), 64,
-                    g.remainingMs <= 30000 && g.started ? RED : TEXT, tBold);
-            big.setGravity(Gravity.CENTER);
-            big.setIncludeFontPadding(true);
-            big.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            timerNumView = big;
-            timerShowsExact = true;
-            c.addView(big);
-            LinearLayout boxes = hrow();
-            boxes.setGravity(Gravity.CENTER);
-            for (int i = 0; i < g.maxStrikes; i++) {
-                TextView box = text("✕", 17, i < g.strikes ? Color.WHITE : FAINT, tBold);
-                box.setGravity(Gravity.CENTER);
-                box.setIncludeFontPadding(true);
-                box.setBackground(solidBg(i < g.strikes ? RED : 0xFF232B34, 10));
-                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(34), dp(34));
-                if (i > 0) blp.setMarginStart(dp(7));
-                boxes.addView(box, blp);
-            }
-            c.addView(boxes, matchWrap(14, 0));
-            TextView note = text("الغلطات " + GameLogic.ar(g.strikes) + " من "
-                    + GameLogic.ar(g.maxStrikes) + " مسموحة للقنبلة. أعلن الوقت والغلطات للفريق وحذّرهم.",
-                    15.5f, MUTED, tReg);
-            note.setGravity(Gravity.CENTER);
-            c.addView(note, matchWrap(12, 0));
-            col.addView(c, matchWrap(0, 16));
-            View freezeBtn = button(g.freezeUsed ? "التجميد اتستخدم"
-                            : "تجميد ٥ ثواني (مرة واحدة)",
-                    R.drawable.ic_clock, BTN_PRIMARY, 60, () -> {
-                        if (!g.started) { toast("الساعة لسه ما بدأتش"); return; }
-                        if (useFreeze(g)) show("play");
-                    });
-            if (g.freezeUsed) freezeBtn.setAlpha(0.45f);
-            col.addView(freezeBtn, matchWrap(0, 14));
-        } else if ("electric".equals(role) || "key".equals(role)) {
+        if ("electric".equals(role) || "key".equals(role)) {
             LinearLayout heroCard = card();
             heroCard.addView(roleHero(g, role, player.name));
             col.addView(heroCard, matchWrap(0, 16));
