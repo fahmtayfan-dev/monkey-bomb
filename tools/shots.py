@@ -57,17 +57,21 @@ def shot(name):
     print("shot", base)
 
 
-def tap_text(needle, idx=0):
-    nodes = dump()
-    hits = [(t, d, b) for (t, d, b) in nodes if needle in t or needle in d]
-    if len(hits) <= idx:
-        return False
-    c = center(hits[idx][2])
-    if not c:
-        return False
-    sh("adb shell input tap %d %d" % c)
-    time.sleep(1.4)
-    return True
+def tap_text(needle, idx=0, scroll=True):
+    for attempt in range(4):
+        nodes = dump()
+        hits = [(t, d, b) for (t, d, b) in nodes if needle in t or needle in d]
+        if len(hits) > idx:
+            c = center(hits[idx][2])
+            if c:
+                sh("adb shell input tap %d %d" % c)
+                time.sleep(1.3)
+                return True
+        if not scroll:
+            return False
+        sh("adb shell input swipe 360 950 360 450 260")
+        time.sleep(0.8)
+    return False
 
 
 def tap_bottom():
@@ -102,6 +106,12 @@ def advance(limit=25):
     return True
 
 
+def scroll_top():
+    for _ in range(3):
+        sh("adb shell input swipe 360 400 360 1000 200")
+    time.sleep(0.5)
+
+
 def main():
     sh("adb shell am force-stop com.monkeybomb.game")
     sh("adb shell pm clear com.monkeybomb.game")
@@ -110,7 +120,7 @@ def main():
     shot("home")
 
     # the whole game flow, one screenshot per screen
-    for step in range(30):
+    for step in range(22):
         moved = False
         for label in CONTINUE:
             if tap_text(label):

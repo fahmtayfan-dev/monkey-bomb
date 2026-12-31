@@ -417,20 +417,19 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(text("اختار قبل ما تبدأ", 13.5f, FAINT, tReg));
         c.addView(head, matchWrap(0, 12));
-        LinearLayout row = hrow();
-        row.setBackground(gradientBg(0xFF0D1116, 0xFF0D1116, 16, CARD_STROKE));
-        row.setPadding(dp(5), dp(5), dp(5), dp(5));
+        FlowLayout row = new FlowLayout(this);
         for (int i = 0; i < 4; i++) {
             final int lv = i;
-            View b = segBtn(LEVEL_NAMES[i], setLevel == i, () -> {
+            View b = chip(LEVEL_NAMES[i], 0, setLevel == i, () -> {
                 setLevel = lv;
                 saveSettings();
                 show(returnScreen);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i > 0) lp.setMarginStart(dp(6));
-            row.addView(b, lp);
+            b.setLayoutParams(lp);
+            row.addView(b);
         }
         c.addView(row);
         TextView d = text(LEVEL_DESCS[setLevel], 14, MUTED, tReg);
@@ -639,9 +638,13 @@ public class MainActivity extends Activity {
         tab.setPadding(dp(2), dp(4), dp(2), dp(4));
         tab.setMinimumHeight(dp(56));
         tab.addView(icon(iconRes, 24, color), new LinearLayout.LayoutParams(dp(24), dp(24)));
-        TextView tv = text(label, 13, color, on ? tBold : tMed);
+        TextView tv = text(label, 11.5f, color, on ? tBold : tMed);
         tv.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tvLp = wrapWrap();
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tvLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tvLp.topMargin = dp(3);
         tab.addView(tv, tvLp);
         pressable(tab, () -> show(target));
@@ -2102,9 +2105,20 @@ public class MainActivity extends Activity {
         note.setGravity(Gravity.CENTER);
         note.setLineSpacing(0, 1.5f);
         col.addView(note, matchWrap(2, 16));
-        col.addView(button("وزّع الأدوار وابدأ", R.drawable.ic_bomb, BTN_PRIMARY, 64,
+        LinearLayout bottom = vcol();
+        bottom.setPadding(dp(18), dp(8), dp(18), dp(14));
+        bottom.setBackgroundColor(BG);
+        bottom.addView(button("وزّع الأدوار وابدأ", R.drawable.ic_bomb, BTN_PRIMARY, 60,
                 () -> startPassGame(false)));
-        return pageNoTabs(col);
+        LinearLayout shell = vcol();
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(col);
+        shell.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        shell.addView(bottom);
+        return shell;
     }
 
     // ------------------------------------------------------------ settings
