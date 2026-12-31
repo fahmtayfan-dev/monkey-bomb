@@ -1538,11 +1538,19 @@ public class MainActivity extends Activity {
         tlp.setMarginStart(dp(14));
         c.addView(texts, tlp);
         if (withBook) {
-            View bookBtn = button("كتابه", R.drawable.ic_book, BTN_GHOST, 52,
-                    () -> openBook(role, sampleBookModules(), screen, 0, true));
-            LinearLayout.LayoutParams blp = wrapWrap();
+            // ٦.٩.٥: زرار كتابه بقى أيقونة صغيرة عشان نص الدور ياخد عرض الكارت
+            FrameLayout bookBtn = new FrameLayout(this);
+            GradientDrawable bbg = solidBg(0xFF10141A, 999);
+            bbg.setStroke(Math.max(1, dp(1)), CARD_STROKE);
+            bookBtn.setBackground(rippleBg(bbg, 999, 0x33FFC400));
+            ImageView biv = icon(R.drawable.ic_book, 22, YELLOW);
+            FrameLayout.LayoutParams bilp = new FrameLayout.LayoutParams(dp(22), dp(22));
+            bilp.gravity = Gravity.CENTER;
+            bookBtn.addView(biv, bilp);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(46), dp(46));
             blp.setMarginStart(dp(10));
             c.addView(bookBtn, blp);
+            pressable(bookBtn, () -> openBook(role, sampleBookModules(), screen, 0, true));
         }
         return c;
     }
