@@ -159,35 +159,41 @@ def main():
     sh("adb shell pm clear com.monkeybomb.game")
     sh("adb shell am start -n com.monkeybomb.game/.MainActivity")
     time.sleep(3)
-    time.sleep(1)
     shot("home")
 
-    if tap_text("تلفون واحد"):
-        wait_for("وزّع الأدوار وابدأ", 20)
-        shot("players")
-        tap_text("وزّع الأدوار وابدأ", 0, scroll=False)
-        time.sleep(4)
-        shot("after-start")
-        wait_for("دوري ·", 15)
+    # الرئيسية -> تلفون واحد -> صفحة الشرح -> الحملة -> اللاعبين
+    tap_text("تلفون واحد")
+    time.sleep(1)
+    shot("mode")
+    tap_text("كمّل الحملة")
+    time.sleep(1)
+    shot("players")
 
-    # handover -> reveal -> handover ... until the play screen
-    for i in range(12):
+    # ابدأ -> تسليم -> كشف -> ... -> لعب
+    for i in range(20):
+        if tap_text("وزّع الأدوار وابدأ", 0, scroll=False):
+            time.sleep(2)
+            shot("handover")
+            continue
         if tap_text("دوري ·", 0, scroll=False):
+            time.sleep(1.2)
             shot("reveal")
             continue
         if tap_text("تمام", 0, scroll=False):
+            time.sleep(1.2)
             shot("step")
             continue
         if tap_text("يلا", 0, scroll=False):
+            time.sleep(1.2)
             shot("step")
             continue
         if tap_text("كمّل", 0, scroll=False):
+            time.sleep(1.2)
             shot("step")
             continue
         shot("stuck")
         break
 
-    # the last screen, then scrolled to the end
     sh("adb shell input swipe 360 900 360 300 300")
     time.sleep(1)
     shot("last-scrolled")
