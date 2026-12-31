@@ -12,7 +12,8 @@ import android.view.View;
  * مكانه بيوصفه الوصّاف، والخريطة عند صاحب الدليل.
  */
 public class MazeMapView extends View {
-    private final boolean[] walls = new boolean[25];
+    private static final int N = GameLogic.MAZE_N;
+    private final boolean[] walls = new boolean[N * N];
     private int start = 0, target = 24;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
@@ -21,7 +22,7 @@ public class MazeMapView extends View {
     public MazeMapView(Context c, GameLogic.Module m) {
         super(c);
         d = c.getResources().getDisplayMetrics().density;
-        for (int i = 0; i < 25; i++) walls[i] = m.flags[i];
+        for (int i = 0; i < N * N; i++) walls[i] = m.flags[i];
         start = m.nums[0];
         target = m.nums[1];
     }
@@ -37,12 +38,12 @@ public class MazeMapView extends View {
     @Override
     protected void onDraw(Canvas cv) {
         float side = Math.min(getWidth(), getHeight());
-        float cell = side / 5f;
+        float cell = side / (float) N;
         float gap = Math.max(1f, d * 2f);
         float rad = d * 4f;
-        for (int y = 0; y < 5; y++) {
-            for (int x = 0; x < 5; x++) {
-                int i = y * 5 + x;
+        for (int y = 0; y < N; y++) {
+            for (int x = 0; x < N; x++) {
+                int i = y * N + x;
                 float left = x * cell + gap / 2f;
                 float top = y * cell + gap / 2f;
                 r.set(left, top, left + cell - gap, top + cell - gap);

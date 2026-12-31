@@ -3323,11 +3323,12 @@ public class MainActivity extends Activity {
             case "maze": {
                 LinearLayout grid = vcol();
                 grid.setGravity(Gravity.CENTER_HORIZONTAL);
-                for (int y = 0; y < 5; y++) {
+                final int mn = GameLogic.MAZE_N;
+                for (int y = 0; y < mn; y++) {
                     LinearLayout row = hrow();
                     row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-                    for (int x = 0; x < 5; x++) {
-                        int i = y * 5 + x;
+                    for (int x = 0; x < mn; x++) {
+                        int i = y * mn + x;
                         FrameLayout cell = new FrameLayout(this);
                         boolean isPos = i == m.nums[2];
                         boolean isTarget = i == m.nums[1];
@@ -3342,9 +3343,9 @@ public class MainActivity extends Activity {
                             ilp.gravity = Gravity.CENTER;
                             cell.addView(iv, ilp);
                         }
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(52));
-                        lp.setMarginStart(dp(4));
-                        lp.setMarginEnd(dp(4));
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(64), dp(64));
+                        lp.setMarginStart(dp(5));
+                        lp.setMarginEnd(dp(5));
                         lp.topMargin = dp(4);
                         lp.bottomMargin = dp(4);
                         row.addView(cell, lp);
@@ -4292,6 +4293,16 @@ public class MainActivity extends Activity {
         return rule + "\n" + roleLine;
     }
 
+    private View explainBoxText(String one) {
+        LinearLayout box = vcol();
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable bg = solidBg(0x33FFC400, 12);
+        bg.setStroke(Math.max(1, dp(1)), 0xFFB97E00);
+        box.setBackground(bg);
+        box.addView(paperText(one, 15, INK, tBold));
+        return box;
+    }
+
     private View explainBox(String role, String type) {
         LinearLayout box = vcol();
         box.setPadding(dp(12), dp(10), dp(12), dp(10));
@@ -4307,7 +4318,13 @@ public class MainActivity extends Activity {
         LinearLayout page = paperPage(idx + 4);
         page.addView(paperText(GameLogic.MODULE_NAMES.get(m.type), 24, INK, tBold),
                 matchWrap(0, 8));
-        page.addView(explainBox(bookRole, m.type), matchWrap(0, 10));
+        if ("symbols".equals(m.type) || "maze".equals(m.type)) {
+            // الدليل بيبدأ بسطر واحد «تعمل إيه» وبعده الجدول/الخريطة على طول
+            String one = simpleExplain(bookRole, m.type).split("\n")[0];
+            page.addView(explainBoxText(one), matchWrap(0, 10));
+        } else {
+            page.addView(explainBox(bookRole, m.type), matchWrap(0, 10));
+        }
         Game gg = currentGame();
         int allowed = m.allowedStrikes > 0 ? m.allowedStrikes
                 : GameLogic.moduleAllowedStrikes(m, gg != null ? gg.userLevel : setLevel,

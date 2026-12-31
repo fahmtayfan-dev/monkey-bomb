@@ -1,5 +1,6 @@
 package com.monkeybomb.game;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -295,50 +296,114 @@ public final class Modules62 {
         return m;
     }
 
+    /** المتاهة ٤×٤: طريق ٥ خطوات على الأقل وفيه لفّتين، والبداية والهدف بيتغيروا. */
     private static GameLogic.Module genMaze(int d) {
         GameLogic.Module m = base("maze", d);
-        int n = 5;
-        boolean[] wall = new boolean[n * n];
-        // متاهة مضمونة الحل: نمشي طريق عشوائي من البداية للهدف ونبني حيطة حوالين الباقي
+        int n = GameLogic.MAZE_N;
         int start = 0, target = n * n - 1;
-        List<Integer> path = new ArrayList<>();
-        int cur = start;
-        path.add(cur);
-        int guard = 0;
-        while (cur != target && guard++ < 200) {
-            int x = cur % n, y = cur / n;
-            List<Integer> opts = new ArrayList<>();
-            if (x < n - 1) opts.add(cur + 1);
-            if (y < n - 1) opts.add(cur + n);
-            if (x > 0 && R.nextInt(4) == 0) opts.add(cur - 1);
-            if (y > 0 && R.nextInt(4) == 0) opts.add(cur - n);
-            cur = opts.get(R.nextInt(opts.size()));
-            if (!path.contains(cur)) path.add(cur);
+        boolean[] wall = null;
+        List<Integer> route = null;
+        for (int attempt = 0; attempt < 150 && route == null; attempt++) {
+            start = R.nextInt(n * n);
+            List<Integer> walk = mazeWalk(n, start);
+            if (walk == null) continue;
+            int tgt = walk.get(walk.size() - 1);
+            if (tgt == start) continue;
+            boolean[] w = new boolean[n * n];
+            for (int i = 0; i < n * n; i++) w[i] = R.nextInt(100) < 55;
+            for (int i : walk) w[i] = false;
+            w[start] = false; w[tgt] = false;
+            List<Integer> shortest = mazeShortest(w, n, start, tgt);
+            if (shortest == null) continue;
+            if (shortest.size() - 1 < 5) continue;      // ٥ خطوات على الأقل
+            if (mazeTurns(shortest, n) < 2) continue;   // وفيه لفّتين
+            wall = w; target = tgt; route = shortest;
         }
-        for (int i = 0; i < n * n; i++)
-            wall[i] = !path.contains(i) && R.nextInt(100) < 62;
-        wall[start] = false; wall[target] = false;
-        // 6.5: ضمان الحل — لو الطريق مقفول شيل حيطان لحد ما يوصل (BFS)
-        while (!mazeReachable(wall, n, start, target)) {
-            boolean removed = false;
-            for (int i = 0; i < n * n; i++) {
-                if (wall[i]) { wall[i] = false; removed = true; break; }
-            }
-            if (!removed) break;
+        if (route == null) {
+            // خطة مضمونة لو التوليد طلع مش مظبوط
+            wall = new boolean[n * n];
+            for (int i = 0; i < n * n; i++) wall[i] = true;
+            int[] cells = {0, 4, 5, 9, 8, 12, 13};
+            for (int c : cells) wall[c] = false;
+            start = 0; target = 13;
         }
         for (int i = 0; i < n * n; i++) m.flags[i] = wall[i];
         m.nums[0] = start; m.nums[1] = target; m.nums[2] = start;
-        m.tableHead = new String[]{"الخريطة (■ حيطة)"};
+        m.tableHead = new String[]{"الخريطة"};
         for (int y = 0; y < n; y++) {
             StringBuilder sb = new StringBuilder();
             for (int x = 0; x < n; x++) {
                 int i = y * n + x;
-                sb.append(i == start ? "بداية " : i == target ? "هدف " : wall[i] ? "■ " : "· ");
+                sb.append(i == start ? "بداية " : i == target ? "هدف " : wall[i] ? "\u25a0 " : "\u00b7 ");
             }
             m.tableRows.add(new String[]{sb.toString().trim()});
         }
         m.tableNote = "الخريطة معاك بس، وجّهه خطوة خطوة.";
         return m;
+    }
+
+    /** مشية عشوائية من البداية، بترجع مسار فيه لفّتين على الأقل أو null. */
+    private static List<Integer> mazeWalk(int n, int start) {
+        List<Integer> path = new ArrayList<>();
+        path.add(start);
+        int cur = start, lastDir = -1, turns = 0;
+        for (int step = 0; step < 7; step++) {
+            int x = cur % n, y = cur / n;
+            List<Integer> opts = new ArrayList<>();
+            for (int dir = 0; dir < 4; dir++) {
+                int nx = x, ny = y;
+                if (dir == 0) ny--;
+                else if (dir == 1) nx++;
+                else if (dir == 2) ny++;
+                else nx--;
+                if (nx < 0 || ny < 0 || nx >= n || ny >= n) continue;
+                int np = ny * n + nx;
+                if (path.contains(np)) continue;
+                opts.add(dir * 100 + np);
+            }
+            if (opts.isEmpty()) return null;
+            int opt = opts.get(R.nextInt(opts.size()));
+            int dir = opt / 100, np = opt % 100;
+            if (lastDir >= 0 && dir != lastDir) turns++;
+            lastDir = dir;
+            path.add(np);
+            cur = np;
+        }
+        return turns >= 2 ? path : null;
+    }
+
+    static int mazeTurns(List<Integer> path, int n) {
+        int turns = 0, last = -1;
+        for (int i = 1; i < path.size(); i++) {
+            int d = path.get(i) - path.get(i - 1);
+            int dir = d == -n ? 0 : d == 1 ? 1 : d == n ? 2 : 3;
+            if (last >= 0 && dir != last) turns++;
+            last = dir;
+        }
+        return turns;
+    }
+
+    private static List<Integer> mazeShortest(boolean[] wall, int n, int start, int target) {
+        int[] prev = new int[n * n];
+        Arrays.fill(prev, -2);
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        q.add(start); prev[start] = -1;
+        while (!q.isEmpty()) {
+            int cur = q.poll();
+            if (cur == target) break;
+            int x = cur % n, y = cur / n;
+            int[][] nb = {{x, y - 1}, {x + 1, y}, {x, y + 1}, {x - 1, y}};
+            for (int[] c : nb) {
+                if (c[0] < 0 || c[1] < 0 || c[0] >= n || c[1] >= n) continue;
+                int i = c[1] * n + c[0];
+                if (wall[i] || prev[i] != -2) continue;
+                prev[i] = cur; q.add(i);
+            }
+        }
+        if (prev[target] == -2) return null;
+        List<Integer> path = new ArrayList<>();
+        for (int cur = target; cur != -1; cur = prev[cur]) path.add(0, cur);
+        return path;
     }
 
     private static GameLogic.Module genHotButtons(int d) {
@@ -602,7 +667,7 @@ public final class Modules62 {
             case "maze": {
                 if (a.index < 0 || a.index > 3)
                     return new GameLogic.Result("reject", null);
-                int n = 5, pos = m.nums[2];
+                int n = GameLogic.MAZE_N, pos = m.nums[2];
                 int x = pos % n, y = pos / n;
                 int nx = x, ny = y;
                 if (a.index == 0) ny--; else if (a.index == 1) nx++;

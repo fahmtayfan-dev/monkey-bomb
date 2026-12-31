@@ -319,7 +319,7 @@ public class LogicTest {
     /** المتاهة: البداية والهدف ممرات، مكان اللاعب مش على حيطة، والخريطة نفس اللوحة. */
     static void mazeConsistent(GameLogic.Module m) {
         if (!"maze".equals(m.type)) return;
-        int n = 5, start = m.nums[0], target = m.nums[1], pos = m.nums[2];
+        int n = GameLogic.MAZE_N, start = m.nums[0], target = m.nums[1], pos = m.nums[2];
         check(!m.flags[start], "maze start is a path");
         check(!m.flags[target], "maze target is a path");
         check(!m.flags[pos], "maze player never starts on a wall");
@@ -338,13 +338,57 @@ public class LogicTest {
                 }
             }
         }
+        // الطريق ٥ خطوات على الأقل وفيه لفّتين، والبداية والهدف بيتغيروا
+        List<Integer> route = mazeRoute(m);
+        check(route != null, "maze has a route to the target");
+        if (route != null) {
+            check(route.size() - 1 >= 5, "maze route is five steps or more");
+            check(Modules62.mazeTurns(route, n) >= 2, "maze route has at least two turns");
+            for (int cell : route) check(!m.flags[cell], "the route never crosses a wall");
+        }
+    }
+
+    /** أقصر طريق في المتاهة من مكان اللاعب للهدف (BFS). */
+    static List<Integer> mazeRoute(GameLogic.Module m) {
+        int n = GameLogic.MAZE_N, start = m.nums[2], target = m.nums[1];
+        int[] prev = new int[n * n];
+        Arrays.fill(prev, -2);
+        ArrayDeque<Integer> q = new ArrayDeque<>();
+        q.add(start); prev[start] = -1;
+        while (!q.isEmpty()) {
+            int cur = q.poll();
+            if (cur == target) break;
+            int x = cur % n, y = cur / n;
+            int[][] nb = {{x, y - 1}, {x + 1, y}, {x, y + 1}, {x - 1, y}};
+            for (int[] c : nb) {
+                if (c[0] < 0 || c[1] < 0 || c[0] >= n || c[1] >= n) continue;
+                int i = c[1] * n + c[0];
+                if (m.flags[i] || prev[i] != -2) continue;
+                prev[i] = cur; q.add(i);
+            }
+        }
+        if (prev[target] == -2) return null;
+        List<Integer> path = new ArrayList<>();
+        for (int cur = target; cur != -1; cur = prev[cur]) path.add(0, cur);
+        return path;
     }
 
     /** الرموز: الترتيب المطلوب هو ترتيب العمود من فوق لتحت، ومفيش رموز متشابهة في عمود. */
     static void symbolsOrder(GameLogic.Module m) {
         if (!"symbols".equals(m.type)) return;
+        check(GameLogic.SYMBOL_COLUMNS.length == 3, "symbols: three columns");
+        for (String[] c : GameLogic.SYMBOL_COLUMNS)
+            check(c.length == 6, "symbols: six drawings per column");
         List<String> col = Arrays.asList(GameLogic.SYMBOL_COLUMNS[m.column]);
         check(m.symbolSequence.size() == 4, "symbols: four to press");
+        // عمود واحد بس فيه الأربعة اللي على الشاشة، فالحل واحد
+        int holds = 0;
+        for (String[] c : GameLogic.SYMBOL_COLUMNS) {
+            boolean all = true;
+            for (String sym : m.display) if (!Arrays.asList(c).contains(sym)) all = false;
+            if (all) holds++;
+        }
+        check(holds == 1, "symbols: exactly one column holds the four (" + holds + ")");
         int prev = -1;
         for (String sym : m.symbolSequence) {
             int idx = col.indexOf(sym);
@@ -490,11 +534,11 @@ public class LogicTest {
                 break;
             case "maze": {
                 // BFS للحل
-                int n = 5;
-                int[] prev = new int[25];
+                int n = GameLogic.MAZE_N;
+                int[] prev = new int[n * n];
                 Arrays.fill(prev, -2);
                 ArrayDeque<Integer> q = new ArrayDeque<>();
-                q.add(m.nums[0]); prev[m.nums[0]] = -1;
+                q.add(m.nums[2]); prev[m.nums[2]] = -1;
                 while (!q.isEmpty()) {
                     int cur = q.poll();
                     if (cur == m.nums[1]) break;
@@ -582,14 +626,24 @@ public class LogicTest {
                 r = GameLogic.applyAction(m, GameLogic.Action.act(99), ctx);
                 break;
             case "maze": {
-                // ادفع ناحية حيطة أو بره الشبكة
-                r = GameLogic.applyAction(m, GameLogic.Action.act(0), ctx); // فوق من البداية = بره
-                if (!"wrong".equals(r.result)) {
-                    // لو اتحرك، ارجع وحاول حيطة
-                    GameLogic.applyAction(m, GameLogic.Action.act(2), ctx);
-                    r = new GameLogic.Result("wrong", "wall-or-edge");
+                int n = GameLogic.MAZE_N, pos = m.nums[2];
+                int blocked = -1;
+                for (int dir = 0; dir < 4 && blocked < 0; dir++) {
+                    int x = pos % n, y = pos / n;
+                    int nx = x, ny = y;
+                    if (dir == 0) ny--;
+                    else if (dir == 1) nx++;
+                    else if (dir == 2) ny++;
+                    else nx--;
+                    if (nx < 0 || ny < 0 || nx >= n || ny >= n) blocked = dir;
+                    else if (m.flags[ny * n + nx]) blocked = dir;
                 }
-                break;
+                if (blocked >= 0) {
+                    r = GameLogic.applyAction(m, GameLogic.Action.act(blocked), ctx);
+                    check("wrong".equals(r.result), "maze wall hit is a mistake");
+                    check(m.nums[2] == pos, "maze wall hit keeps the player in place");
+                }
+                return;
             }
             case "switches":
                 r = GameLogic.applyAction(m, GameLogic.Action.press(99), ctx);

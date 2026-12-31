@@ -35,6 +35,9 @@ public final class GameLogic {
     public static final Map<String, String> ROLE_NO = new LinkedHashMap<>();
     public static final Map<String, String> MODULE_NAMES = new LinkedHashMap<>();
 
+    /** مقاس شبكة المتاهة (٤×٤). */
+    public static final int MAZE_N = 4;
+
     public static final String[] WIRE_KEYS = {"red", "darkred", "blue", "lightblue", "yellow", "white"};
     public static final Map<String, String> WIRE_NAMES = new LinkedHashMap<>();
     public static final Map<String, Integer> WIRE_COLORS = new LinkedHashMap<>();
@@ -46,13 +49,12 @@ public final class GameLogic {
     public static final Map<String, String> PAD_SYMS = new LinkedHashMap<>();
     public static final String[] PAD_POS = {"فوق على اليمين", "فوق على الشمال", "تحت على اليمين", "تحت على الشمال"};
 
-    // كل عمود رموزه مختلفة عن بعضها بوضوح — مفيش ★☆✦✧ جنب بعض في نفس العمود
+    // ٣ عواميد × ٦ رسومات كبيرة سهلة التسمية، والرسومات بتتكرر بين العواميد،
+    // وأي عمودين بينهم ٣ رسومات على الأكثر — فأربعة رموز بيتلاقوا في عمود واحد بس.
     public static final String[][] SYMBOL_COLUMNS = {
-            {"★", "●", "▲", "■", "◆", "♥", "♠"},
-            {"☾", "☀", "☁", "☂", "♣", "♦", "♪"},
-            {"♜", "♞", "♝", "♛", "♚", "♟", "⚑"},
-            {"Ω", "π", "Σ", "Δ", "Φ", "Ψ", "λ"},
-            {"✚", "✱", "❄", "✈", "☘", "⚙", "❖"}
+            {"\uD83C\uDF4C", "\uD83C\uDF19", "\uD83D\uDD11", "\u2764", "\uD83D\uDC1F", "\u2B50"},
+            {"\uD83C\uDF4C", "\uD83D\uDD11", "\uD83C\uDF88", "\uD83D\uDC0D", "\uD83C\uDFB5", "\u26A1"},
+            {"\uD83C\uDF19", "\u2764", "\uD83C\uDF4E", "\uD83C\uDF88", "\uD83D\uDC0D", "\u26A1"}
     };
 
     public static final String[] BUTTON_KEYS = {"red", "blue", "yellow", "green"};
@@ -749,25 +751,43 @@ public final class GameLogic {
 
     public static Module genSymbols(int d) {
         Module m = base("symbols", d);
-        m.column = ri(0, SYMBOL_COLUMNS.length - 1);
+        int cols = SYMBOL_COLUMNS.length;
+        m.column = ri(0, cols - 1);
         List<Integer> idx = new ArrayList<>();
         for (int i = 0; i < SYMBOL_COLUMNS[m.column].length; i++) idx.add(i);
-        Collections.shuffle(idx, RNG);
-        List<Integer> chosen = new ArrayList<>(idx.subList(0, 4));
+        // الأربعة اللي هتظهر: عمود واحد بس فيه كلهم، فالحل واحد
+        List<Integer> chosen = null;
+        for (int attempt = 0; attempt < 40 && chosen == null; attempt++) {
+            List<Integer> sh = new ArrayList<>(idx);
+            Collections.shuffle(sh, RNG);
+            List<Integer> cand = new ArrayList<>(sh.subList(0, 4));
+            boolean unique = true;
+            for (int c = 0; c < cols && unique; c++) {
+                if (c == m.column) continue;
+                int hits = 0;
+                for (int i : cand)
+                    if (Arrays.asList(SYMBOL_COLUMNS[c])
+                            .contains(SYMBOL_COLUMNS[m.column][i])) hits++;
+                if (hits >= 4) unique = false;
+            }
+            if (unique) chosen = cand;
+        }
+        if (chosen == null) chosen = new ArrayList<>(idx.subList(0, 4));
         List<Integer> displayIdx = new ArrayList<>(chosen);
         Collections.shuffle(displayIdx, RNG);
         for (int i : displayIdx) m.display.add(SYMBOL_COLUMNS[m.column][i]);
+        // الترتيب المطلوب = ترتيب العمود من فوق لتحت
         List<Integer> sorted = new ArrayList<>(chosen);
         Collections.sort(sorted);
         for (int i : sorted) m.symbolSequence.add(SYMBOL_COLUMNS[m.column][i]);
         // جدول الجلسة: الأعمدة بترتيب عشوائي كل جلسة
-        List<Integer> cols = new ArrayList<>();
-        for (int c = 0; c < SYMBOL_COLUMNS.length; c++) cols.add(c);
-        Collections.shuffle(cols, RNG);
-        m.tableHead = new String[]{"العمود ١", "العمود ٢", "العمود ٣", "العمود ٤", "العمود ٥"};
-        for (int r = 0; r < 7; r++) {
-            String[] row = new String[5];
-            for (int c = 0; c < 5; c++) row[c] = SYMBOL_COLUMNS[cols.get(c)][r];
+        List<Integer> colOrder = new ArrayList<>();
+        for (int c = 0; c < cols; c++) colOrder.add(c);
+        Collections.shuffle(colOrder, RNG);
+        m.tableHead = new String[]{"العمود ١", "العمود ٢", "العمود ٣"};
+        for (int r = 0; r < 6; r++) {
+            String[] row = new String[cols];
+            for (int c = 0; c < cols; c++) row[c] = SYMBOL_COLUMNS[colOrder.get(c)][r];
             m.tableRows.add(row);
         }
         m.tableNote = "دور على عمود الرموز الأربعة، ودوس من فوق لتحت.";
