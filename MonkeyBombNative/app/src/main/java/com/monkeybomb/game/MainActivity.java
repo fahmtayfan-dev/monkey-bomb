@@ -417,22 +417,22 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(text("اختار قبل ما تبدأ", 13.5f, FAINT, tReg));
         c.addView(head, matchWrap(0, 12));
-        LinearLayout row = hrow();
-        row.setBackground(gradientBg(0xFF0D1116, 0xFF0D1116, 16, CARD_STROKE));
-        row.setPadding(dp(5), dp(5), dp(5), dp(5));
-        for (int i = 0; i < 4; i++) {
-            final int lv = i;
-            View b = segBtn(LEVEL_NAMES[i], setLevel == i, () -> {
-                setLevel = lv;
-                saveSettings();
-                show(returnScreen);
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.setMarginStart(dp(6));
-            row.addView(b, lp);
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = hrow();
+            for (int cc = 0; cc < 2; cc++) {
+                final int lv = r * 2 + cc;
+                View b = segBtn(LEVEL_NAMES[lv], setLevel == lv, () -> {
+                    setLevel = lv;
+                    saveSettings();
+                    show(returnScreen);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (cc > 0) lp.setMarginStart(dp(6));
+                row.addView(b, lp);
+            }
+            c.addView(row, matchWrap(0, r == 0 ? 6 : 6));
         }
-        c.addView(row);
         TextView d = text(LEVEL_DESCS[setLevel], 14, MUTED, tReg);
         d.setLineSpacing(0, 1.45f);
         c.addView(d, matchWrap(10, 0));
@@ -622,11 +622,11 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
         LinearLayout bar = hrow();
         bar.setPadding(dp(6), dp(8), dp(6), dp(10));
-        bar.addView(tab("الرئيسية", R.drawable.ic_home, "home", active));
-        bar.addView(tab("الحملة", R.drawable.ic_grid, "campaign", active));
-        bar.addView(tab("التدريب", R.drawable.ic_person, "train", active));
-        bar.addView(tab("الإحصائيات", R.drawable.ic_chart, "stats", active));
-        bar.addView(tab("الإعدادات", R.drawable.ic_gear, "settings", active));
+        bar.addView(tab("رئيسية", R.drawable.ic_home, "home", active));
+        bar.addView(tab("حملة", R.drawable.ic_grid, "campaign", active));
+        bar.addView(tab("تدريب", R.drawable.ic_person, "train", active));
+        bar.addView(tab("إحصائيات", R.drawable.ic_chart, "stats", active));
+        bar.addView(tab("إعدادات", R.drawable.ic_gear, "settings", active));
         wrap.addView(bar);
         return wrap;
     }
@@ -639,9 +639,15 @@ public class MainActivity extends Activity {
         tab.setPadding(dp(2), dp(4), dp(2), dp(4));
         tab.setMinimumHeight(dp(56));
         tab.addView(icon(iconRes, 24, color), new LinearLayout.LayoutParams(dp(24), dp(24)));
-        TextView tv = text(label, 13, color, on ? tBold : tMed);
+        TextView tv = text(label, 11.5f, color, on ? tBold : tMed);
         tv.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tvLp = wrapWrap();
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        // النص يصغر لوحده بدل ما يتقص، مهما كبّر خط النظام
+        tv.setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
+        LinearLayout.LayoutParams tvLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tvLp.topMargin = dp(3);
         tab.addView(tv, tvLp);
         pressable(tab, () -> show(target));
@@ -841,9 +847,13 @@ public class MainActivity extends Activity {
         btn.setBackground(rippleBg(bg, 20, kind == BTN_PRIMARY ? 0x33090B0E : 0x33FFC400));
         TextView tv = text(label, kind == BTN_PRIMARY ? 20 : 16, fg, tBold);
         tv.setGravity(Gravity.CENTER);
-        // 6.4: النص يلف سطر تاني بدل ما يتقص جوه الزرار
-        tv.setSingleLine(false);
-        tv.setMaxLines(2);
+        // 6.9: سطر واحد والنص يصغر لوحده — كان بيكسر الكلمة في نصها
+        // ("مخص / ص") مع خط النظام الكبير وبيتقص جوه الزرار
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setAutoSizeTextTypeUniformWithConfiguration(kind == BTN_PRIMARY ? 12 : 9,
+                kind == BTN_PRIMARY ? 20 : 16, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         tv.setPadding(dp(4), dp(2), dp(4), dp(2));
         if (kind != BTN_PRIMARY) tv.setTypeface(tMed);
         btn.addView(tv);
@@ -1205,10 +1215,10 @@ public class MainActivity extends Activity {
         col.setPadding(dp(18), dp(8), dp(18), dp(14));
 
         BombView bomb = new BombView(this);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(146), dp(134));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(104), dp(96));
         blp.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(bomb, blp);
-        col.addView(titleText(42), matchWrap(0, 0));
+        col.addView(titleText(34), matchWrap(0, 0));
 
         // كمّل الحملة: زرار أصفر كبير وسطر التقدم الحقيقي جواه
         LinearLayout cont = vcol();
@@ -1862,10 +1872,9 @@ public class MainActivity extends Activity {
         int mods = s.modules != null && !s.modules.isEmpty() ? s.modules.size()
                 : s.moduleCount > 0 ? s.moduleCount : GameLogic.moduleCountFor(s.difficulty);
         return base + " · " + GameLogic.scenarioAt(s.scenarioIdx).name
-                + " · صعوبة " + LEVEL_NAMES[s.userLevel]
+                + " · " + LEVEL_NAMES[s.userLevel]
                 + " · " + GameLogic.ar(mods) + " موديول · "
-                + GameLogic.ar(s.time) + " ثانية · "
-                + "غلطات على حسب الموديولات"
+                + GameLogic.ar(s.time) + " ثانية"
                 + (s.surprises ? " · مفاجآت" : " · من غير مفاجآت");
     }
 
@@ -2010,7 +2019,8 @@ public class MainActivity extends Activity {
     private View scrSetup() {
         if (setup == null) return scrHome();
         LinearLayout col = vcol();
-        col.setPadding(dp(18), dp(14), dp(18), dp(40));
+        // 6.9: البادينج تحت أكبر من الزرار الثابت، عشان آخر حاجة تتسحب وتظهر كاملة
+        col.setPadding(dp(18), dp(14), dp(18), dp(110));
         col.addView(screenHead("اللاعبين", () -> show(setup.backScreen)));
         col.addView(banner(setupSummary(setup), 0), matchWrap(16, 14));
 
@@ -2019,19 +2029,37 @@ public class MainActivity extends Activity {
         cr.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout ct = vcol();
         ct.addView(text("عدد اللاعبين", 19, TEXT, tBold));
-        ct.addView(text("من ٣ لـ٦ على تلفون واحد بيتلف بينكم، والتطبيق بيوزع الأدوار", 14.5f, MUTED, tReg));
         cr.addView(ct, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         cr.addView(stepper(setup.count,
                 () -> { setup.count = Math.max(3, setup.count - 1); show("setup"); },
                 () -> { setup.count = Math.min(6, setup.count + 1); show("setup"); }));
         countCard.addView(cr);
-        FlowLayout rolesRow = wrapChips();
+        TextView countNote = text("من ٣ لـ٦، والموبايل بيتلف بينكم.",
+                14, MUTED, tReg);
+        countNote.setLineSpacing(0, 1.4f);
+        countCard.addView(countNote, matchWrap(0, 6));
+        // 6.9: صفّين اتنين اتنين بدل ما الأدوار تتزنق في ٣ صفوف وتتقص عند زرار البدء
         List<String> roles = GameLogic.rolesForCount(setup.count, setSaboteur);
-        for (String r : roles) {
-            rolesRow.addView(chipCell(chip(GameLogic.ROLE_NAMES.get(r), roleIcon(r), false, null)));
+        LinearLayout rolesGrid = vcol();
+        for (int r = 0; r < roles.size(); r += 2) {
+            LinearLayout row = hrow();
+            for (int c = 0; c < 2; c++) {
+                int idx = r + c;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (c > 0) lp.setMarginStart(dp(10));
+                if (idx < roles.size()) {
+                    String role = roles.get(idx);
+                    row.addView(chip(GameLogic.ROLE_NAMES.get(role), roleIcon(role),
+                            false, null), lp);
+                } else {
+                    row.addView(new View(this), lp);
+                }
+            }
+            rolesGrid.addView(row, matchWrap(0, 10));
         }
-        countCard.addView(rolesRow, matchWrap(12, 0));
+        countCard.addView(rolesGrid, matchWrap(10, 0));
         col.addView(countCard, matchWrap(0, 16));
         // تخصيص اللعبة: كل اختيار بيتحفظ ويرجع زي ما هو
         LinearLayout cuCard = card();
@@ -2102,9 +2130,20 @@ public class MainActivity extends Activity {
         note.setGravity(Gravity.CENTER);
         note.setLineSpacing(0, 1.5f);
         col.addView(note, matchWrap(2, 16));
-        col.addView(button("وزّع الأدوار وابدأ", R.drawable.ic_bomb, BTN_PRIMARY, 64,
+        LinearLayout bottom = vcol();
+        bottom.setPadding(dp(18), dp(8), dp(18), dp(14));
+        bottom.setBackgroundColor(BG);
+        bottom.addView(button("وزّع الأدوار وابدأ", R.drawable.ic_bomb, BTN_PRIMARY, 60,
                 () -> startPassGame(false)));
-        return pageNoTabs(col);
+        LinearLayout shell = vcol();
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(col);
+        shell.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        shell.addView(bottom);
+        return shell;
     }
 
     // ------------------------------------------------------------ settings
@@ -2219,15 +2258,17 @@ public class MainActivity extends Activity {
         LinearLayout b = hrow();
         b.setGravity(Gravity.CENTER);
         b.setMinimumHeight(dp(52));
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setPadding(dp(11), dp(8), dp(11), dp(8));
         GradientDrawable bg = on ? gradientBg(YELLOW_LIGHT, YELLOW, 14, 0)
                 : gradientBg(0xFF232B34, 0xFF1A212A, 14, CARD_STROKE);
         b.setBackground(rippleBg(bg, 14, on ? 0x33090B0E : 0x33FFC400));
-        TextView tv = text(label, 15.5f, on ? BG : TEXT, tBold);
+        TextView tv = text(label, 14, on ? BG : TEXT, tBold);
         tv.setIncludeFontPadding(true);
         tv.setGravity(Gravity.CENTER);
-        tv.setSingleLine(false);
-        tv.setMaxLines(2);
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
+        tv.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         b.addView(tv);
         pressable(b, onClick);
         return b;
@@ -2989,13 +3030,13 @@ public class MainActivity extends Activity {
         LinearLayout row = hrow();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int c = 0; c < 3; c++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-            if (c > 0) lp.setMarginStart(dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(38), 1f);
+            if (c > 0) lp.setMarginStart(dp(5));
             final int dir = cells[c];
             if (dir < 0) {
                 row.addView(new View(this), lp);
             } else {
-                row.addView(button(labels[dir], 0, BTN_DARK, 44,
+                row.addView(button(labels[dir], 0, BTN_DARK, 38,
                         act ? () -> dispatchAction(m, GameLogic.Action.act(dir)) : null), lp);
             }
         }
@@ -3321,12 +3362,14 @@ public class MainActivity extends Activity {
                 break;
             }
             case "maze": {
-                LinearLayout grid = vcol();
-                grid.setGravity(Gravity.CENTER_HORIZONTAL);
                 final int mn = GameLogic.MAZE_N;
+                // الشبكة والصليب جنب بعض عشان الأربعة أزرار يبانوا من غير سكرول
+                LinearLayout row = hrow();
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout grid = vcol();
                 for (int y = 0; y < mn; y++) {
-                    LinearLayout row = hrow();
-                    row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                    LinearLayout line = hrow();
+                    line.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
                     for (int x = 0; x < mn; x++) {
                         int i = y * mn + x;
                         FrameLayout cell = new FrameLayout(this);
@@ -3338,29 +3381,37 @@ public class MainActivity extends Activity {
                                 isTarget && showInfo ? GREEN : CARD_STROKE);
                         cell.setBackground(cg);
                         if (isTarget && showInfo) {
-                            ImageView iv = icon(R.drawable.ic_target, 22, GREEN);
-                            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(22), dp(22));
+                            ImageView iv = icon(R.drawable.ic_target, 18, GREEN);
+                            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(
+                                    dp(18), dp(18));
                             ilp.gravity = Gravity.CENTER;
                             cell.addView(iv, ilp);
                         }
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(42), dp(42));
-                        lp.setMarginStart(dp(4));
-                        lp.setMarginEnd(dp(4));
-                        lp.topMargin = dp(4);
-                        lp.bottomMargin = dp(4);
-                        row.addView(cell, lp);
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                dp(38), dp(38));
+                        lp.setMarginStart(dp(2));
+                        lp.setMarginEnd(dp(2));
+                        lp.topMargin = dp(2);
+                        lp.bottomMargin = dp(2);
+                        line.addView(cell, lp);
                     }
-                    grid.addView(row);
+                    grid.addView(line);
                 }
-                col.addView(grid);
+                row.addView(grid);
+                if (gray || train) {
+                    LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    clp.setMarginStart(dp(10));
+                    row.addView(dirButtons(m, showAct), clp);
+                }
+                col.addView(row);
                 TextView note = text(showInfo
                         ? "النقطة الصفرا مكانكم، والهدف الأخضر آخر المتاهة."
                         : "اتحرك بالإشارة، والخريطة مع صاحب الدليل.",
-                        13.5f, MUTED, tReg);
+                        13, MUTED, tReg);
                 note.setGravity(Gravity.CENTER);
-                note.setLineSpacing(0, 1.5f);
-                col.addView(note, matchWrap(10, 10));
-                if (gray || train) col.addView(dirButtons(m, showAct));
+                note.setLineSpacing(0, 1.35f);
+                col.addView(note, matchWrap(8, 6));
                 break;
             }
             case "hotbuttons": {
@@ -4663,7 +4714,9 @@ public class MainActivity extends Activity {
     }
 
     private boolean hasCodeHolder(Game g) {
-        return playerByRole(g, "electric") != null || hasCodeHolder(g);
+        // 6.9: كان بينادي نفسه (StackOverflowError) — أي جولة من غير الكهربجي
+        // (٣ أو ٤ لاعبين) كانت بتوقّع التطبيق أول ما شاشة اللعب تترسم
+        return playerByRole(g, "electric") != null || playerByRole(g, "key") != null;
     }
 
     private String electricPolarityText(Game g, int moduleIdx) {
@@ -5427,20 +5480,20 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(dp(64), dp(64));
         hlp.gravity = Gravity.CENTER;
         circle.addView(hand, hlp);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(132), dp(132));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(64), dp(64));
         clp.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(circle, clp);
 
-        col.addView(scenarioStrip(g), matchWrap(0, 18));
-        TextView title = text("سلّم الموبايل\nللي بعده", 37, TEXT, tBold);
+        col.addView(scenarioStrip(g), matchWrap(0, 8));
+        TextView title = text("سلّم الموبايل\nللي بعده", 22, TEXT, tBold);
         title.setGravity(Gravity.CENTER);
         title.setLineSpacing(0, 1.25f);
-        col.addView(title, matchWrap(26, 0));
+        col.addView(title, matchWrap(12, 0));
         TextView sub = text("متبصش على الشاشة وانت بتسلّم.\nالدور اللي جاي سرّي لصاحبه بس.",
-                16.5f, MUTED, tReg);
+                14.5f, MUTED, tReg);
         sub.setGravity(Gravity.CENTER);
         sub.setLineSpacing(0, 1.55f);
-        col.addView(sub, matchWrap(14, 0));
+        col.addView(sub, matchWrap(8, 0));
 
         LinearLayout chain = hrow();
         chain.setGravity(Gravity.CENTER);
@@ -5449,7 +5502,7 @@ public class MainActivity extends Activity {
             boolean done = "reveal".equals(g.handoverNext) && i < g.handoverTo;
             boolean cur = i == g.handoverTo;
             int color = done ? GREEN : cur ? YELLOW : 0xFF2A333F;
-            FrameLayout av = avatarCircle(color, cur ? 58 : 46,
+            FrameLayout av = avatarCircle(color, cur ? 46 : 38,
                     done ? R.drawable.ic_check : 0, done ? null : p.name);
             if (cur) av.setElevation(dp(10));
             chain.addView(av);
@@ -5461,7 +5514,7 @@ public class MainActivity extends Activity {
                 chain.addView(link, llp);
             }
         }
-        col.addView(chain, matchWrap(30, 0));
+        col.addView(chain, matchWrap(10, 0));
 
         TextView turn = new TextView(this);
         SpannableString ts = new SpannableString("الدور على " + to.name);
@@ -5472,7 +5525,7 @@ public class MainActivity extends Activity {
         turn.setTextColor(TEXT);
         turn.setTypeface(tReg);
         turn.setGravity(Gravity.CENTER);
-        col.addView(turn, matchWrap(20, 30));
+        col.addView(turn, matchWrap(10, 6));
 
         String btnLabel;
         int btnKind;
@@ -5505,10 +5558,10 @@ public class MainActivity extends Activity {
                 : g.started ? "الساعة شغالة، سلّم بسرعة"
                 : "الساعة واقفة لحد ما تبدأ الجولة", 14.5f, MUTED, tReg);
         note.setGravity(Gravity.CENTER);
-        col.addView(note, matchWrap(14, 0));
+        col.addView(note, matchWrap(10, 0));
         // المؤقت شغال في القفل، بس الرقم لأبو ساعة بس لو موجود
         boolean watchPresent = playerByRole(g, "watch") != null;
-        TextView clock = text(watchPresent ? "--:--" : GameLogic.fmtClock(g.remainingMs), 44,
+        TextView clock = text(watchPresent ? "--:--" : GameLogic.fmtClock(g.remainingMs), 32,
                 g.started && !watchPresent && g.remainingMs <= 30000 ? RED : YELLOW, tBold);
         timerShowsExact = !watchPresent;
         clock.setGravity(Gravity.CENTER);
@@ -5542,7 +5595,12 @@ public class MainActivity extends Activity {
             hsv.addView(row);
             col.addView(hsv);
         }
-        return col;
+        // 6.9: على شاشة ٣٦٠×٦٤٠ الساعة وسطر «نسيت دورك؟» كانوا بيتزقوا بره الشاشة
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(col);
+        return sv;
     }
 
     private View scrReveal(Game g) {
@@ -5637,6 +5695,65 @@ public class MainActivity extends Activity {
 
     /** كارت الساعة (نسخة ١): الرقم شمال، «الوقت اللي فاضل» يمين،
      *  مربعات الغلطات تحت شمال، وشريط تقدم بعرض الكارت. */
+    /** شريط علوي واحد صغير: الدور والجو والوقت والغلطات، من غير ما ياخد مساحة اللعبة. */
+    private View playTopStrip(Game g, Player player, String role, String tagText,
+                              boolean showTimer) {
+        int color = GameLogic.ROLE_COLORS.get(role);
+        LinearLayout card = card();
+        card.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable bg = solidBg(0xFF10151C, 14);
+        bg.setStroke(Math.max(2, dp(2)), color);
+        card.setBackground(bg);
+
+        LinearLayout row = hrow();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(row);
+
+        row.addView(avatarCircle(color, 34, roleIcon(role), null));
+
+        LinearLayout texts = vcol();
+        String line = GameLogic.ROLE_NAMES.get(role)
+                + (player != null && player.name != null && !player.name.isEmpty()
+                        ? " · " + player.name : "")
+                + (tagText != null && !tagText.isEmpty() ? " · " + tagText : "");
+        TextView name = text(line, 15.5f, TEXT, tBold);
+        name.setMaxLines(1);
+        texts.addView(name);
+        GameLogic.Scenario sc = GameLogic.scenarioAt(g.scenarioIdx);
+        int solved = 0;
+        for (GameLogic.Module mm : g.modules) if (mm.solved) solved++;
+        TextView sub = text(sc.name + " · موديول "
+                + GameLogic.ar(Math.min(solved + 1, g.modules.size()))
+                + " من " + GameLogic.ar(g.modules.size()), 12.5f, MUTED, tReg);
+        sub.setMaxLines(1);
+        texts.addView(sub);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMarginStart(dp(10));
+        row.addView(texts, tlp);
+
+        boolean low = g.remainingMs <= 30000 && g.started;
+        TextView timer = text(showTimer ? GameLogic.fmtClock(g.remainingMs) : "--:--",
+                23, !g.started || !showTimer ? FAINT : low ? RED : YELLOW, tBold);
+        timer.setIncludeFontPadding(true);
+        timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        timerNumView = timer;
+        timerShowsExact = showTimer;
+        row.addView(timer);
+
+        LinearLayout right = vcol();
+        right.setGravity(Gravity.CENTER);
+        TextView st = text("غلطات " + GameLogic.ar(g.strikes) + "/"
+                + GameLogic.ar(g.maxStrikes), 12, g.strikes > 0 ? RED : MUTED, tMed);
+        st.setGravity(Gravity.CENTER);
+        right.addView(st);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.setMarginStart(dp(10));
+        row.addView(right, rlp);
+        return card;
+    }
+
     private View timerCard(Game g, boolean showTimer) {
         LinearLayout col = vcol();
         int solved = 0;
@@ -5847,9 +5964,7 @@ public class MainActivity extends Activity {
         String tagText = "deaf".equals(phaseRole)
                 ? (g.deafSilent ? "شاور بس" : "إنت بس تتكلم")
                 : "mute".equals(phaseRole) ? "شاور بس" : "إنت اللي تنفّذ";
-        col.addView(roleTopBar(player.name, phaseRole, tagText, g), matchWrap(0, 12));
-        col.addView(scenarioStrip(g), matchWrap(0, 12));
-        col.addView(timerCard(g, !hasWatch));
+        col.addView(playTopStrip(g, player, phaseRole, tagText, !hasWatch), matchWrap(0, 10));
         col.addView(moduleTabs(g), matchWrap(4, 14));
         if (!g.lastWrong.isEmpty())
             col.addView(banner(g.lastWrong, 1), matchWrap(0, 14));
@@ -6186,7 +6301,7 @@ public class MainActivity extends Activity {
             FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(58), dp(58));
             ilp.gravity = Gravity.CENTER;
             badge.addView(iv, ilp);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(112), dp(112));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(96), dp(96));
             blp.gravity = Gravity.CENTER_HORIZONTAL;
             col.addView(badge, blp);
             if (!setReduceMotion) {
@@ -6198,12 +6313,12 @@ public class MainActivity extends Activity {
             SpannableString ts = new SpannableString("القنبلة اتفكت");
             ts.setSpan(new ForegroundColorSpan(GREEN), 8, 13, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             title.setText(ts);
-            title.setTextSize(38);
+            title.setTextSize(34);
             title.setTextColor(TEXT);
             title.setTypeface(tBold);
             title.setGravity(Gravity.CENTER);
             title.setIncludeFontPadding(true);
-            col.addView(title, matchWrap(18, 0));
+            col.addView(title, matchWrap(12, 0));
             String where = "campaign".equals(g.mode) ? "مرحلة " + GameLogic.ar(g.stage) + " خلصت"
                     : "endless".equals(g.mode) ? "المستوى " + GameLogic.ar(g.level) + " خلص"
                     : "القنبلة خلصت";
@@ -6223,7 +6338,7 @@ public class MainActivity extends Activity {
                 ss.setSpan(new ForegroundColorSpan(0xFF39434F), g.stars, 3,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 stars.setText(ss);
-                stars.setTextSize(40);
+                stars.setTextSize(34);
                 stars.setTypeface(tBold);
                 stars.setGravity(Gravity.CENTER);
                 stars.setLetterSpacing(0.2f);
@@ -6234,7 +6349,7 @@ public class MainActivity extends Activity {
             col.addView(buttonRow(
                     statCell(R.drawable.ic_clock, GREEN, GameLogic.fmtClock(g.remainingMs), "الوقت اللي فاضل"),
                     statCell(R.drawable.ic_x, RED, GameLogic.ar(g.strikes), "الغلطات")),
-                    matchWrap(22, 16));
+                    matchWrap(14, 12));
             int remSec = (int) (g.remainingMs / 1000);
             LinearLayout points = card();
             points.addView(text("النقاط", 21, TEXT, tBold), matchWrap(0, 6));
