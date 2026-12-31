@@ -313,6 +313,18 @@ public final class Modules62 {
             for (int i = 0; i < n * n; i++) w[i] = R.nextInt(100) < 55;
             for (int i : walk) w[i] = false;
             w[start] = false; w[tgt] = false;
+            // الحيـطان متوزعة على النص، مش متكدسة في ركن واحد
+            boolean[] q = new boolean[4];
+            int wallCount = 0;
+            for (int i = 0; i < n * n; i++) {
+                if (!w[i]) continue;
+                wallCount++;
+                int qx = (i % n) < n / 2 ? 0 : 1;
+                int qy = (i / n) < n / 2 ? 0 : 2;
+                q[qx + qy] = true;
+            }
+            if (wallCount < 4 || wallCount > 9) continue;
+            if (!q[0] || !q[1] || !q[2] || !q[3]) continue;
             List<Integer> shortest = mazeShortest(w, n, start, tgt);
             if (shortest == null) continue;
             if (shortest.size() - 1 < 5) continue;      // ٥ خطوات على الأقل
@@ -323,9 +335,9 @@ public final class Modules62 {
             // خطة مضمونة لو التوليد طلع مش مظبوط
             wall = new boolean[n * n];
             for (int i = 0; i < n * n; i++) wall[i] = true;
-            int[] cells = {0, 4, 5, 9, 8, 12, 13};
+            int[] cells = {0, 1, 5, 6, 10, 11, 15};
             for (int c : cells) wall[c] = false;
-            start = 0; target = 13;
+            start = 0; target = 15;
         }
         for (int i = 0; i < n * n; i++) m.flags[i] = wall[i];
         m.nums[0] = start; m.nums[1] = target; m.nums[2] = start;

@@ -52,9 +52,9 @@ public final class GameLogic {
     // ٣ عواميد × ٦ رسومات كبيرة سهلة التسمية، والرسومات بتتكرر بين العواميد،
     // وأي عمودين بينهم ٣ رسومات على الأكثر — فأربعة رموز بيتلاقوا في عمود واحد بس.
     public static final String[][] SYMBOL_COLUMNS = {
-            {"\uD83C\uDF4C", "\uD83C\uDF19", "\uD83D\uDD11", "\u2764", "\uD83D\uDC1F", "\u2B50"},
+            {"\uD83C\uDF4C", "\uD83C\uDF19", "\uD83D\uDD11", "\u2764\uFE0F", "\uD83D\uDC1F", "\u2B50"},
             {"\uD83C\uDF4C", "\uD83D\uDD11", "\uD83C\uDF88", "\uD83D\uDC0D", "\uD83C\uDFB5", "\u26A1"},
-            {"\uD83C\uDF19", "\u2764", "\uD83C\uDF4E", "\uD83C\uDF88", "\uD83D\uDC0D", "\u26A1"}
+            {"\uD83C\uDF19", "\u2764\uFE0F", "\uD83C\uDF4E", "\uD83C\uDF88", "\uD83D\uDC0D", "\u26A1"}
     };
 
     public static final String[] BUTTON_KEYS = {"red", "blue", "yellow", "green"};

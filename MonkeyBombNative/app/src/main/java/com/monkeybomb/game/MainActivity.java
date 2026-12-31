@@ -2676,19 +2676,19 @@ public class MainActivity extends Activity {
                 pos.setGravity(Gravity.CENTER);
                 pos.setIncludeFontPadding(true);
                 inner.addView(pos);
-                TextView s = text(gray ? "؟" : sym, 40, done ? GREEN : TEXT, tBold);
+                TextView s = text(gray ? "؟" : sym, 52, done ? GREEN : TEXT, tBold);
                 s.setGravity(Gravity.CENTER);
                 s.setIncludeFontPadding(true);
                 inner.addView(s);
                 View cell = padCell(inner, 0xFF1B222C, done,
                         act ? () -> dispatchAction(m, GameLogic.Action.pressSym(sym)) : null);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(104), 1f);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(118), 1f);
                 if (c > 0) lp.setMarginStart(dp(12));
                 row.addView(cell, lp);
             }
             col.addView(row, matchWrap(0, r == 0 ? 12 : 0));
         }
-        col.addView(progressDots(4, m.progress), matchWrap(16, 0));
+        col.addView(progressDots(4, m.progress), matchWrap(14, 0));
         return col;
     }
 
@@ -2979,9 +2979,9 @@ public class MainActivity extends Activity {
         LinearLayout col = vcol();
         // صليب زي الأسهم: فوق فوق، تحت تحت، يمين على اليمين، شمال على الشمال
         String[] labels = {"فوق ↑", "يمين →", "تحت ↓", "شمال ←"};
-        col.addView(dirRow(m, act, new int[]{-1, 0, -1}, labels), matchWrap(0, 12));
-        col.addView(dirRow(m, act, new int[]{3, -1, 1}, labels), matchWrap(0, 8));
-        col.addView(dirRow(m, act, new int[]{-1, 2, -1}, labels), matchWrap(0, 8));
+        col.addView(dirRow(m, act, new int[]{-1, 0, -1}, labels), matchWrap(0, 8));
+        col.addView(dirRow(m, act, new int[]{3, -1, 1}, labels), matchWrap(0, 6));
+        col.addView(dirRow(m, act, new int[]{-1, 2, -1}, labels), matchWrap(0, 6));
         return col;
     }
 
@@ -2989,13 +2989,13 @@ public class MainActivity extends Activity {
         LinearLayout row = hrow();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int c = 0; c < 3; c++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(62), 1f);
-            if (c > 0) lp.setMarginStart(dp(8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            if (c > 0) lp.setMarginStart(dp(6));
             final int dir = cells[c];
             if (dir < 0) {
                 row.addView(new View(this), lp);
             } else {
-                row.addView(button(labels[dir], 0, BTN_DARK, 62,
+                row.addView(button(labels[dir], 0, BTN_DARK, 44,
                         act ? () -> dispatchAction(m, GameLogic.Action.act(dir)) : null), lp);
             }
         }
@@ -3343,9 +3343,9 @@ public class MainActivity extends Activity {
                             ilp.gravity = Gravity.CENTER;
                             cell.addView(iv, ilp);
                         }
-                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(64), dp(64));
-                        lp.setMarginStart(dp(5));
-                        lp.setMarginEnd(dp(5));
+                        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(42), dp(42));
+                        lp.setMarginStart(dp(4));
+                        lp.setMarginEnd(dp(4));
                         lp.topMargin = dp(4);
                         lp.bottomMargin = dp(4);
                         row.addView(cell, lp);
@@ -3354,12 +3354,12 @@ public class MainActivity extends Activity {
                 }
                 col.addView(grid);
                 TextView note = text(showInfo
-                        ? "النقطة الصفرا مكانكم، والهدف الأخضر آخر المتاهة. الحيطة في خريطة صاحب الدليل."
+                        ? "النقطة الصفرا مكانكم، والهدف الأخضر آخر المتاهة."
                         : "اتحرك بالإشارة، والخريطة مع صاحب الدليل.",
-                        15, MUTED, tReg);
+                        13.5f, MUTED, tReg);
                 note.setGravity(Gravity.CENTER);
                 note.setLineSpacing(0, 1.5f);
-                col.addView(note, matchWrap(12, 16));
+                col.addView(note, matchWrap(10, 10));
                 if (gray || train) col.addView(dirButtons(m, showAct));
                 break;
             }
@@ -4358,7 +4358,7 @@ public class MainActivity extends Activity {
                 page.addView(paperText("■ حيطة · الدايرة الصفرا البداية · الحلقة الخضرا الهدف. "
                         + "مكان اللاعب بيوصفه الوصّاف.", 15, INK, tReg), matchWrap(10, 0));
             } else {
-                page.addView(paperTable(m, "symbols".equals(m.type) ? 1.5f : 1f));
+                page.addView(paperTable(m, "symbols".equals(m.type) ? 1.6f : 1f));
                 if (gl == 1 && m.tableNote != null)
                     page.addView(paperText(m.tableNote, 15, INK, tReg), matchWrap(10, 0));
             }
