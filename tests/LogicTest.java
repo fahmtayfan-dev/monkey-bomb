@@ -218,7 +218,10 @@ public class LogicTest {
             }
         }
         check(GameLogic.EXTRA_ROLE_MECHANICS_ENABLED, "extra mechanics enabled");
-        check(GameLogic.PREPARED_EXTRA_ROLE_MECHANICS.length == 4, "mechanics defined");
+        // ٦.٩.٣: أبو ساعة اتشال، فآلياته اتشالت معاه
+        check(GameLogic.PREPARED_EXTRA_ROLE_MECHANICS.length == 3, "mechanics defined");
+        for (String mech : GameLogic.PREPARED_EXTRA_ROLE_MECHANICS)
+            check(!mech.startsWith("watch:"), "no watch mechanic left");
         check(GameLogic.WATCH_FREEZE_SEC == 5, "freeze 5s");
         check(GameLogic.SABOTEUR_SABOTAGE_SEC == 10, "sabotage 10s");
         check(GameLogic.WITNESS_HINTS == 2 && GameLogic.WITNESS_HINT_COST_SEC == 10,
