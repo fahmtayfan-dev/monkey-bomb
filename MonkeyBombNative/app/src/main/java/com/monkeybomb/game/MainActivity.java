@@ -6845,17 +6845,6 @@ public class MainActivity extends Activity {
                 : "blind".equals(role) ? "إنت اللي تنفّذ" : "";
         col.addView(roleTopBar(room.myName, role, tagText, g), matchWrap(0, 12));
         col.addView(timerCard(g, showTimer));
-        if ("watch".equals(role)) {
-            View freezeBtn = button(g.freezeUsed ? "التجميد اتستخدم"
-                            : "تجميد ٥ ثواني (مرة واحدة)",
-                    R.drawable.ic_clock, BTN_PRIMARY, 58, () -> {
-                        if (!g.started) { toast("الساعة لسه ما بدأتش"); return; }
-                        if (room.isHost) { if (useFreeze(g)) show("play"); }
-                        else room.clientConn.send("freeze", RoomNet.fields());
-                    });
-            if (g.freezeUsed) freezeBtn.setAlpha(0.45f);
-            col.addView(freezeBtn, matchWrap(12, 0));
-        }
         if ("saboteur".equals(role)) {
             View sabBtn = button(g.sabotageUsed ? "الخربطة اتستخدمت"
                             : "خربطة سرية −١٠ ثواني (مرة)",
@@ -7170,12 +7159,6 @@ public class MainActivity extends Activity {
                         conn.send("hintMsg", RoomNet.fields("msg", hint));
                     broadcastState();
                 }
-                break;
-            }
-            case "freeze": {
-                Player sender = roomPlayer(conn.playerId);
-                if (sender != null && "watch".equals(sender.role) && game != null)
-                    useFreeze(game);
                 break;
             }
             case "sabotage": {
