@@ -5784,7 +5784,7 @@ public class MainActivity extends Activity {
         for (GameLogic.Module mm : g.modules) if (mm.solved) solved++;
         TextView sub = text((tagText != null && !tagText.isEmpty() ? tagText + " · " : "")
                 + "موديول " + GameLogic.ar(Math.min(solved + 1, g.modules.size()))
-                + " من " + GameLogic.ar(g.modules.size()), 12.5f, MUTED, tReg);
+                + "/" + GameLogic.ar(g.modules.size()), 12.5f, MUTED, tReg);
         sub.setSingleLine(true);
         sub.setMaxLines(1);
         sub.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1,
