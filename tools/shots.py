@@ -258,11 +258,18 @@ def launch(target):
 
 
 def capture(target, scrolls=0):
+    sh("adb logcat -c")
     launch(target)
     for _ in range(scrolls):
         sh("adb shell input swipe 360 1000 360 520 300")
         time.sleep(0.9)
     shot(target or "home")
+    # لو التطبيق وقع، السبب يبان في الـlog
+    crash = sh("adb logcat -d -b crash").stdout.strip()
+    if crash:
+        with open("shots/%02d-crash.txt" % n[0], "w") as f:
+            f.write(crash[-6000:])
+        print("CRASH in", target, flush=True)
 
 
 def main():
@@ -270,8 +277,11 @@ def main():
     time.sleep(1)
     capture(None)
     capture(None, 1)
-    for t in ["setup", "handover", "reveal", "play", "book", "win", "lose"]:
+    capture(None, 2)
+    for t in ["setup", "lock", "handover", "reveal", "play", "book", "win", "lose"]:
         capture(t)
+        if t == "play":
+            capture(t, 1)
     print("done", flush=True)
 
 

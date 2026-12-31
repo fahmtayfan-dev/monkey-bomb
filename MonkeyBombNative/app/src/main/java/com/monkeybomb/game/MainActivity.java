@@ -599,19 +599,34 @@ public class MainActivity extends Activity {
             if ("roles".equals(target)) { show("roles"); return; }
             if ("how".equals(target)) { show("how"); return; }
             startPassGame(false);
-            Game g = game;
-            if ("play".equals(target)) {
-                g.phase = "play";
+            final Game g = game;
+            if ("lock".equals(target)) {
+                // شاشة القفل اللي فيها الساعة وأزرار «دوري»
+                g.handoverNext = "phase";
+                g.handoverTo = Math.max(0, g.players.indexOf(playerByRole(g, "deaf")));
                 g.started = true;
                 show("play");
-            } else if ("reveal".equals(target)) {
+                return;
+            }
+            if ("reveal".equals(target)) {
                 g.revealIdx = 0;
                 g.phase = "reveal";
                 show("play");
-            } else if ("win".equals(target)) {
-                finishGame(g, true, "");
+                return;
+            }
+            // نفس تسلسل اللعبة الحقيقي: آخر لاعب يشوف دوره -> دور المنفّذ -> اللعب
+            Player deaf = playerByRole(g, "deaf");
+            g.handoverNext = "phase";
+            g.handoverTo = Math.max(0, g.players.indexOf(deaf));
+            g.currentPhase = "deaf";
+            g.paused = false;
+            g.phase = "play";
+            if (!g.started) beginTimer(g);
+            show("play");
+            if ("win".equals(target)) {
+                handler.postDelayed(() -> finishGame(g, true, ""), 1200);
             } else if ("lose".equals(target)) {
-                finishGame(g, false, "strikes");
+                handler.postDelayed(() -> finishGame(g, false, "strikes"), 1200);
             }
         } catch (Exception e) {
             show("home");
@@ -5501,17 +5516,17 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(dp(64), dp(64));
         hlp.gravity = Gravity.CENTER;
         circle.addView(hand, hlp);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(84), dp(84));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(76), dp(76));
         clp.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(circle, clp);
 
         col.addView(scenarioStrip(g), matchWrap(0, 10));
-        TextView title = text("سلّم الموبايل\nللي بعده", 26, TEXT, tBold);
+        TextView title = text("سلّم الموبايل\nللي بعده", 24, TEXT, tBold);
         title.setGravity(Gravity.CENTER);
         title.setLineSpacing(0, 1.25f);
         col.addView(title, matchWrap(12, 0));
         TextView sub = text("متبصش على الشاشة وانت بتسلّم.\nالدور اللي جاي سرّي لصاحبه بس.",
-                16.5f, MUTED, tReg);
+                15.5f, MUTED, tReg);
         sub.setGravity(Gravity.CENTER);
         sub.setLineSpacing(0, 1.55f);
         col.addView(sub, matchWrap(8, 0));
@@ -5523,7 +5538,7 @@ public class MainActivity extends Activity {
             boolean done = "reveal".equals(g.handoverNext) && i < g.handoverTo;
             boolean cur = i == g.handoverTo;
             int color = done ? GREEN : cur ? YELLOW : 0xFF2A333F;
-            FrameLayout av = avatarCircle(color, cur ? 58 : 46,
+            FrameLayout av = avatarCircle(color, cur ? 52 : 42,
                     done ? R.drawable.ic_check : 0, done ? null : p.name);
             if (cur) av.setElevation(dp(10));
             chain.addView(av);
@@ -5616,7 +5631,12 @@ public class MainActivity extends Activity {
             hsv.addView(row);
             col.addView(hsv);
         }
-        return col;
+        // 6.9: على شاشة ٣٦٠×٦٤٠ الساعة وسطر «نسيت دورك؟» كانوا بيتزقوا بره الشاشة
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(col);
+        return sv;
     }
 
     private View scrReveal(Game g) {
