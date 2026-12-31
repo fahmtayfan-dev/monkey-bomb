@@ -191,6 +191,27 @@ def shot(name):
     print("shot", base)
 
 
+def tap_first_clickable(min_y=100, max_y=1030, skip=0):
+    rects = [r for r in clickable_rects() if r[1] >= min_y and r[3] <= max_y]
+    rects.sort(key=lambda r: r[1])
+    if len(rects) > skip:
+        x1, y1, x2, y2 = rects[skip]
+        sh("adb shell input tap %d %d" % ((x1 + x2) // 2, (y1 + y2) // 2))
+        time.sleep(1.2)
+        return True
+    return False
+
+
+def crash_tail(tag):
+    c = sh("adb logcat -d -b crash").stdout.strip()
+    if c:
+        with open("shots/crash-%s.txt" % tag, "w") as f:
+            f.write(c[:6000])
+        print("CRASH", tag, flush=True)
+        return True
+    return False
+
+
 def tap_text(needle, idx=0, scroll=True):
     for attempt in range(2):
         nodes = dump()
@@ -272,16 +293,64 @@ def capture(target, scrolls=0):
         print("CRASH in", target, flush=True)
 
 
+def is_home(nodes):
+    return any("كمّل الحملة" in t or "ابدأ القنبلة" in t for t, d, b in nodes)
+
+
+def open_settings():
+    launch(None)
+    if not tap_text("إعدادات", 0, scroll=False):
+        tap_text("إعدادات")
+    time.sleep(1.2)
+
+
+def step(tag, needle, scroll=True):
+    """يدوس عنصر ويسجّل اسم الشاشة اللي وقف عليها + أي كراش."""
+    sh("adb logcat -c")
+    ok = tap_text(needle, 0, scroll=scroll)
+    time.sleep(1.4)
+    nodes = dump()
+    shot(tag)
+    first = next((t for t, d, b in nodes if t.strip()), "")
+    print("STEP=%s tapped=%s screen_first=%r home=%s" % (tag, ok, first[:30], is_home(nodes)), flush=True)
+    crash_tail(tag)
+
+
 def main():
     sh("adb shell pm clear com.monkeybomb.game")
     time.sleep(1)
-    capture(None)
-    capture(None, 1)
-    capture(None, 2)
-    for t in ["setup", "lock", "handover", "reveal", "play", "book", "win", "lose"]:
-        capture(t)
-        if t == "play":
-            capture(t, 1)
+
+    # 1) كل عنصر في الإعدادات
+    open_settings()
+    shot("settings-open")
+    for i, item in enumerate(["المؤثرات الصوتية", "الاهتزاز", "المفاجآت", "تقليل الحركة",
+                              "تقليل الوميض", "رموز لعمى الألوان", "المخرب",
+                              "تصفير التقدم", "سهل", "صعب"]):
+        open_settings()
+        step("set-%02d" % i, item)
+
+    # 2) شاشة التخصيص: كل نوع اختيار
+    for i, item in enumerate(["أسلاك", "الكابل", "صعب", "المفاجآت"]):
+        launch(None)
+        tap_text("مخصص")
+        time.sleep(1.2)
+        if i == 0:
+            shot("custom-open")
+        step("cus-%02d" % i, item)
+
+    # 3) ابدأ القنبلة من شاشة التخصيص -> صفحة اللاعبين -> وزّع الأدوار وابدأ
+    launch(None)
+    tap_text("مخصص")
+    time.sleep(1.2)
+    step("custom-start", "ابدأ القنبلة", scroll=False)
+    step("custom-setup-start", "وزّع الأدوار وابدأ", scroll=False)
+
+    # 4) بلا نهاية (٣ لاعبين) -> وزّع الأدوار وابدأ
+    launch(None)
+    tap_text("بلا نهاية")
+    time.sleep(1.2)
+    step("endless-setup", "وزّع الأدوار وابدأ", scroll=False)
+
     print("done", flush=True)
 
 
