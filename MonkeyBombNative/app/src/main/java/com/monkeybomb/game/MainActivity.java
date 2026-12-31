@@ -642,7 +642,9 @@ public class MainActivity extends Activity {
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         tv.setMaxLines(1);
-        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // النص يصغر لوحده بدل ما يتقص، مهما كبّر خط النظام
+        tv.setAutoSizeTextTypeUniformWithConfiguration(8, 12, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         LinearLayout.LayoutParams tvLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tvLp.topMargin = dp(3);
@@ -2232,7 +2234,7 @@ public class MainActivity extends Activity {
         LinearLayout b = hrow();
         b.setGravity(Gravity.CENTER);
         b.setMinimumHeight(dp(52));
-        b.setPadding(dp(14), dp(8), dp(14), dp(8));
+        b.setPadding(dp(11), dp(8), dp(11), dp(8));
         GradientDrawable bg = on ? gradientBg(YELLOW_LIGHT, YELLOW, 14, 0)
                 : gradientBg(0xFF232B34, 0xFF1A212A, 14, CARD_STROKE);
         b.setBackground(rippleBg(bg, 14, on ? 0x33090B0E : 0x33FFC400));
@@ -2241,6 +2243,8 @@ public class MainActivity extends Activity {
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         tv.setMaxLines(1);
+        tv.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         b.addView(tv);
         pressable(b, onClick);
         return b;
