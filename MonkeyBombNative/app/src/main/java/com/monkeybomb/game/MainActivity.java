@@ -5534,17 +5534,17 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(dp(64), dp(64));
         hlp.gravity = Gravity.CENTER;
         circle.addView(hand, hlp);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(76), dp(76));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(64), dp(64));
         clp.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(circle, clp);
 
-        col.addView(scenarioStrip(g), matchWrap(0, 10));
-        TextView title = text("سلّم الموبايل\nللي بعده", 24, TEXT, tBold);
+        col.addView(scenarioStrip(g), matchWrap(0, 8));
+        TextView title = text("سلّم الموبايل\nللي بعده", 22, TEXT, tBold);
         title.setGravity(Gravity.CENTER);
         title.setLineSpacing(0, 1.25f);
         col.addView(title, matchWrap(12, 0));
         TextView sub = text("متبصش على الشاشة وانت بتسلّم.\nالدور اللي جاي سرّي لصاحبه بس.",
-                15.5f, MUTED, tReg);
+                14.5f, MUTED, tReg);
         sub.setGravity(Gravity.CENTER);
         sub.setLineSpacing(0, 1.55f);
         col.addView(sub, matchWrap(8, 0));
@@ -5556,7 +5556,7 @@ public class MainActivity extends Activity {
             boolean done = "reveal".equals(g.handoverNext) && i < g.handoverTo;
             boolean cur = i == g.handoverTo;
             int color = done ? GREEN : cur ? YELLOW : 0xFF2A333F;
-            FrameLayout av = avatarCircle(color, cur ? 52 : 42,
+            FrameLayout av = avatarCircle(color, cur ? 46 : 38,
                     done ? R.drawable.ic_check : 0, done ? null : p.name);
             if (cur) av.setElevation(dp(10));
             chain.addView(av);
@@ -5568,7 +5568,7 @@ public class MainActivity extends Activity {
                 chain.addView(link, llp);
             }
         }
-        col.addView(chain, matchWrap(14, 0));
+        col.addView(chain, matchWrap(10, 0));
 
         TextView turn = new TextView(this);
         SpannableString ts = new SpannableString("الدور على " + to.name);
@@ -5579,7 +5579,7 @@ public class MainActivity extends Activity {
         turn.setTextColor(TEXT);
         turn.setTypeface(tReg);
         turn.setGravity(Gravity.CENTER);
-        col.addView(turn, matchWrap(12, 10));
+        col.addView(turn, matchWrap(10, 6));
 
         String btnLabel;
         int btnKind;
@@ -5612,10 +5612,10 @@ public class MainActivity extends Activity {
                 : g.started ? "الساعة شغالة، سلّم بسرعة"
                 : "الساعة واقفة لحد ما تبدأ الجولة", 14.5f, MUTED, tReg);
         note.setGravity(Gravity.CENTER);
-        col.addView(note, matchWrap(14, 0));
+        col.addView(note, matchWrap(10, 0));
         // المؤقت شغال في القفل، بس الرقم لأبو ساعة بس لو موجود
         boolean watchPresent = playerByRole(g, "watch") != null;
-        TextView clock = text(watchPresent ? "--:--" : GameLogic.fmtClock(g.remainingMs), 44,
+        TextView clock = text(watchPresent ? "--:--" : GameLogic.fmtClock(g.remainingMs), 32,
                 g.started && !watchPresent && g.remainingMs <= 30000 ? RED : YELLOW, tBold);
         timerShowsExact = !watchPresent;
         clock.setGravity(Gravity.CENTER);
