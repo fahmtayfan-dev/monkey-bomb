@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Drive the real app in an emulator and take real screenshots.
+
+Small screen: 360x640dp (720x1280 px at 320dpi) + font scale 1.3.
+Every step dumps the UI tree to shots/NN-*.txt so a failed tap is visible.
+"""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+OUT = "shots"
+os.makedirs(OUT, exist_ok=True)
+n = [0]
+
+CONTINUE = ["وزّع الأدوار وابدأ", "يلا", "تمام", "كمّل", "بعدين", "استمر", "جاهز",
+            "ابدأ", "دوري ·", "سلّم", "التالي", "متابعة"]
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True)
+
+
+def dump():
+    sh("adb shell uiautomator dump /sdcard/ui.xml")
+    sh("adb pull /sdcard/ui.xml /tmp/ui.xml")
+    try:
+        tree = ET.parse("/tmp/ui.xml")
+    except Exception:
+        return []
+    out = []
+    for node in tree.iter("node"):
+        t = node.get("text") or ""
+        d = node.get("content-desc") or ""
+        b = node.get("bounds") or ""
+        if t.strip() or d.strip():
+            out.append((t, d, b))
+    return out
+
+
+def center(b):
+    m = re.findall(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+    if not m:
+        return None
+    x1, y1, x2, y2 = map(int, m[0])
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def shot(name):
+    n[0] += 1
+    base = "%s/%02d-%s" % (OUT, n[0], name)
+    with open(base + ".png", "wb") as f:
+        f.write(subprocess.run("adb exec-out screencap -p", shell=True,
+                               capture_output=True).stdout)
+    with open(base + ".txt", "w") as f:
+        for t, d, b in dump():
+            f.write("%r | %r | %s\n" % (t, d, b))
+    print("shot", base)
+
+
+def tap_text(needle, idx=0):
+    nodes = dump()
+    hits = [(t, d, b) for (t, d, b) in nodes if needle in t or needle in d]
+    if len(hits) <= idx:
+        return False
+    c = center(hits[idx][2])
+    if not c:
+        return False
+    sh("adb shell input tap %d %d" % c)
+    time.sleep(1.4)
+    return True
+
+
+def tap_bottom():
+    """Last resort: tap the bottom-most wide clickable thing."""
+    nodes = dump()
+    best = None
+    for t, d, b in nodes:
+        m = re.findall(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m[0])
+        if y2 - y1 < 40 or x2 - x1 < 300:
+            continue
+        if best is None or y1 > best[1]:
+            best = ((x1 + x2) // 2, (y1 + y2) // 2, y1)
+    if best:
+        sh("adb shell input tap %d %d" % (best[0], best[1]))
+        time.sleep(1.4)
+        return True
+    return False
+
+
+def advance(limit=25):
+    for _ in range(limit):
+        moved = False
+        for label in CONTINUE:
+            if tap_text(label):
+                moved = True
+                break
+        if not moved and not tap_bottom():
+            return False
+    return True
+
+
+def main():
+    sh("adb shell am force-stop com.monkeybomb.game")
+    sh("adb shell pm clear com.monkeybomb.game")
+    sh("adb shell am start -n com.monkeybomb.game/.MainActivity")
+    time.sleep(4)
+    shot("home")
+
+    # the whole game flow, one screenshot per screen
+    for step in range(30):
+        moved = False
+        for label in CONTINUE:
+            if tap_text(label):
+                moved = True
+                shot("step")
+                break
+        if not moved:
+            if not tap_bottom():
+                break
+            shot("step")
+
+    # scroll the last screen to the bottom to prove nothing is cut off
+    sh("adb shell input swipe 360 900 360 300 300")
+    time.sleep(1)
+    shot("last-scrolled")
+
+
+if __name__ == "__main__":
+    main()
