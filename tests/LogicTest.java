@@ -557,7 +557,7 @@ public class LogicTest {
                 for (int cur = m.nums[1]; cur != -1; cur = prev[cur]) path.add(0, cur);
                 for (int i = 1; i < path.size(); i++) {
                     int diff = path.get(i) - path.get(i - 1);
-                    int dir = diff == -5 ? 0 : diff == 1 ? 1 : diff == 5 ? 2 : 3;
+                    int dir = diff == -n ? 0 : diff == 1 ? 1 : diff == n ? 2 : 3;
                     GameLogic.applyAction(m, GameLogic.Action.act(dir), ctx);
                 }
                 break;
