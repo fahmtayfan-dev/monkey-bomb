@@ -417,21 +417,22 @@ public class MainActivity extends Activity {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(text("اختار قبل ما تبدأ", 13.5f, FAINT, tReg));
         c.addView(head, matchWrap(0, 12));
-        FlowLayout row = new FlowLayout(this);
-        for (int i = 0; i < 4; i++) {
-            final int lv = i;
-            View b = segBtn(LEVEL_NAMES[i], setLevel == i, () -> {
-                setLevel = lv;
-                saveSettings();
-                show(returnScreen);
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.setMarginStart(dp(6));
-            b.setLayoutParams(lp);
-            row.addView(b);
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = hrow();
+            for (int cc = 0; cc < 2; cc++) {
+                final int lv = r * 2 + cc;
+                View b = segBtn(LEVEL_NAMES[lv], setLevel == lv, () -> {
+                    setLevel = lv;
+                    saveSettings();
+                    show(returnScreen);
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (cc > 0) lp.setMarginStart(dp(6));
+                row.addView(b, lp);
+            }
+            c.addView(row, matchWrap(0, r == 0 ? 6 : 6));
         }
-        c.addView(row);
         TextView d = text(LEVEL_DESCS[setLevel], 14, MUTED, tReg);
         d.setLineSpacing(0, 1.45f);
         c.addView(d, matchWrap(10, 0));
@@ -2023,13 +2024,16 @@ public class MainActivity extends Activity {
         cr.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout ct = vcol();
         ct.addView(text("عدد اللاعبين", 19, TEXT, tBold));
-        ct.addView(text("من ٣ لـ٦، والموبايل بيتلف بينكم.", 14, MUTED, tReg));
         cr.addView(ct, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         cr.addView(stepper(setup.count,
                 () -> { setup.count = Math.max(3, setup.count - 1); show("setup"); },
                 () -> { setup.count = Math.min(6, setup.count + 1); show("setup"); }));
         countCard.addView(cr);
+        TextView countNote = text("من ٣ لـ٦، والموبايل بيتلف بينكم.",
+                14, MUTED, tReg);
+        countNote.setLineSpacing(0, 1.4f);
+        countCard.addView(countNote, matchWrap(0, 6));
         FlowLayout rolesRow = wrapChips();
         List<String> roles = GameLogic.rolesForCount(setup.count, setSaboteur);
         for (String r : roles) {
