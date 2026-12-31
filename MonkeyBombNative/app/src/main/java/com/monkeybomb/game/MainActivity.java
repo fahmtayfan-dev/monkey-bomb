@@ -1211,10 +1211,10 @@ public class MainActivity extends Activity {
         col.setPadding(dp(18), dp(8), dp(18), dp(14));
 
         BombView bomb = new BombView(this);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(146), dp(134));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(104), dp(96));
         blp.gravity = Gravity.CENTER_HORIZONTAL;
         col.addView(bomb, blp);
-        col.addView(titleText(42), matchWrap(0, 0));
+        col.addView(titleText(34), matchWrap(0, 0));
 
         // كمّل الحملة: زرار أصفر كبير وسطر التقدم الحقيقي جواه
         LinearLayout cont = vcol();
