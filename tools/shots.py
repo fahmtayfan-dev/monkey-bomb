@@ -332,6 +332,8 @@ def main():
     # 2) شاشة التخصيص: كل نوع اختيار
     for i, item in enumerate(["أسلاك", "الكابل", "صعب", "المفاجآت"]):
         launch(None)
+        sh("adb shell input swipe 540 1900 540 900 300")
+        time.sleep(1.0)
         tap_text("مخصص")
         time.sleep(1.2)
         if i == 0:
@@ -340,6 +342,8 @@ def main():
 
     # 3) ابدأ القنبلة من شاشة التخصيص -> صفحة اللاعبين -> وزّع الأدوار وابدأ
     launch(None)
+    sh("adb shell input swipe 540 1900 540 900 300")
+    time.sleep(1.0)
     tap_text("مخصص")
     time.sleep(1.2)
     step("custom-start", "ابدأ القنبلة", scroll=False)
@@ -347,6 +351,8 @@ def main():
 
     # 4) بلا نهاية (٣ لاعبين) -> وزّع الأدوار وابدأ
     launch(None)
+    sh("adb shell input swipe 540 1900 540 900 300")
+    time.sleep(1.0)
     tap_text("بلا نهاية")
     time.sleep(1.2)
     step("endless-setup", "وزّع الأدوار وابدأ", scroll=False)
