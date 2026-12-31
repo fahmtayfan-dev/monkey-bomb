@@ -163,11 +163,13 @@ def main():
     time.sleep(1)
     shot("home")
 
-    if tap_text("تلفون واحد", scroll=False) and wait_for("وزّع الأدوار وابدأ", 20):
+    if tap_text("تلفون واحد", scroll=False):
+        wait_for("وزّع الأدوار وابدأ", 20)
         shot("players")
-        if tap_text("وزّع الأدوار وابدأ"):
-            time.sleep(2)
-            shot("after-start")
+        tap_text("وزّع الأدوار وابدأ", 0, scroll=False)
+        time.sleep(4)
+        shot("after-start")
+        wait_for("دوري ·", 15)
 
     # handover -> reveal -> handover ... until the play screen
     for i in range(12):
