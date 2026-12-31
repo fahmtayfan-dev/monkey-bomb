@@ -19,7 +19,7 @@ public final class GameLogic {
     public static final int MAX_DIFF = 8;
     public static final int CAMPAIGN_STAGES = 30;
 
-    public static final String[] ROLE_ORDER = {"deaf", "mute", "blind", "watch", "electric", "key"};
+    public static final String[] ROLE_ORDER = {"deaf", "mute", "blind", "electric", "key"};
     public static final String[] MODULE_ORDER = {
             "wires", "calc", "direction", "colorslider",
             "sounds", "symbols", "piano", "memory",
@@ -67,7 +67,6 @@ public final class GameLogic {
         ROLE_NAMES.put("mute", "صاحب الدليل");
         ROLE_NAMES.put("mute2", "صاحب الدليل");
         ROLE_NAMES.put("blind", "المنفّذ");
-        ROLE_NAMES.put("watch", "أبو ساعة");
         ROLE_NAMES.put("electric", "الكهربجي");
         ROLE_NAMES.put("key", "الكهربجي");
         ROLE_NAMES.put("witness", "المخرب");
@@ -76,7 +75,6 @@ public final class GameLogic {
         ROLE_SHORT.put("mute", "صاحب الدليل");
         ROLE_SHORT.put("mute2", "صاحب الدليل");
         ROLE_SHORT.put("blind", "المنفّذ");
-        ROLE_SHORT.put("watch", "أبو ساعة");
         ROLE_SHORT.put("electric", "الكهربجي");
         ROLE_SHORT.put("key", "الكهربجي");
         ROLE_SHORT.put("witness", "المخرب");
@@ -85,7 +83,6 @@ public final class GameLogic {
         ROLE_COLORS.put("mute", 0xFF4FA3FF);
         ROLE_COLORS.put("mute2", 0xFF38BDF8);
         ROLE_COLORS.put("blind", 0xFFC7D0DA);
-        ROLE_COLORS.put("watch", 0xFF4ADE80);
         ROLE_COLORS.put("electric", 0xFFFF9F43);
         ROLE_COLORS.put("key", 0xFFFFD93D);
         ROLE_COLORS.put("witness", 0xFF7DD3FC);
@@ -94,7 +91,6 @@ public final class GameLogic {
         ROLE_SEES.put("mute", "معاه دليل التفكيك والقواعد كلها");
         ROLE_SEES.put("mute2", "معاه دليل الموديولات الزوجية بس");
         ROLE_SEES.put("blind", "شاشته رمادية: أماكن الأجزاء بس، من غير ألوان");
-        ROLE_SEES.put("watch", "شايف الوقت والغلطات لوحده");
         ROLE_SEES.put("electric", "معاه رقم سرّي، زوجي ولا فردي");
         ROLE_SEES.put("key", "معاه كود قفل العدّاد");
         ROLE_SEES.put("witness", "شايف كل حاجة: القنبلة والدليل");
@@ -103,7 +99,6 @@ public final class GameLogic {
         ROLE_DOES.put("mute", "يسمع، يدور في الجدول، ويشاور");
         ROLE_DOES.put("mute2", "يسمع، يدور في جداول الموديولات الزوجية، ويشاور");
         ROLE_DOES.put("blind", "هو بس اللي ينفّذ: يقص ويضغط ويبدّل");
-        ROLE_DOES.put("watch", "شايف الوقت والغلطات لوحده، ويحذّر الفريق");
         ROLE_DOES.put("electric", "معاه الرقم والكود اللي بيغيّروا الحل");
         ROLE_DOES.put("key", "يدّي الكود للأعمى لما يوصلوا للعدّاد");
         ROLE_DOES.put("witness", "معاه تلميحين في المرحلة، كل تلميح بثمن ١٠ ثواني");
@@ -112,7 +107,6 @@ public final class GameLogic {
         ROLE_NO.put("mute", "ممنوع يتكلم");
         ROLE_NO.put("mute2", "ممنوع يتكلم");
         ROLE_NO.put("blind", "ممنوع يتكلم، وممنوع يبص على شاشة غيره");
-        ROLE_NO.put("watch", "ممنوع يلمس القنبلة أو يقول الحل");
         ROLE_NO.put("electric", "ممنوع يلمس القنبلة");
         ROLE_NO.put("key", "ممنوع يلمس القنبلة");
         ROLE_NO.put("witness", "ممنوع يقول الحل من نفسه برّه التلميحين");
@@ -305,24 +299,21 @@ public final class GameLogic {
     }
 
     /**
-     * التوزيع النهائي: خمسة أساسيين (الوصّاف، صاحب الدليل، المنفّذ، أبو ساعة،
-     * الكهربجي) والمخرب اختياري مقفول افتراضيًا ومش بيتوزع تلقائي.
-     * ٦ والمخرب مقفول: أخرس تاني، والدليل متقسم بين الاتنين
-     * (الأول الموديولات الفردية والتاني الزوجية) فمفيش حد بيتفرج.
-     * المخرب محتاج ٤ على الأقل عشان التلاتة الأساسيين يفضلوا موجودين.
+     * ٦.٩.٣: أبو ساعة اتشال — الوقت والغلطات بقوا باينين للكل على الشاشة المشتركة.
+     * التوزيع بقى: ٣ أساسيين (الوصّاف، صاحب الدليل، المنفّذ)،
+     * والرابع الكهربجي، والخامس صاحب دليل تاني (الدليل بيتقسم نصين)،
+     * والسادس منفّذ تاني — أو المخرب لو المفتاح مفتوح (بياخد آخر كرسي).
      */
     public static List<String> rolesForCount(int n, boolean saboteurOn) {
-        List<String> core = new ArrayList<>(Arrays.asList(
-                "deaf", "mute", "blind", "watch", "electric"));
         List<String> r = new ArrayList<>();
         int count = Math.max(3, Math.min(6, n));
-        if (saboteurOn && count >= 4) {
-            for (int i = 0; i < count - 1; i++) r.add(core.get(i));
-            r.add("saboteur");
-        } else {
-            for (int i = 0; i < Math.min(count, core.size()); i++) r.add(core.get(i));
-            if (count == 6) r.add("mute2");
-        }
+        r.add("deaf");
+        r.add("mute");
+        r.add("blind");
+        if (count >= 4) r.add("electric");
+        if (count >= 5) r.add("mute2");
+        if (count >= 6) r.add("blind");
+        if (saboteurOn && count >= 4) r.set(r.size() - 1, "saboteur");
         return r;
     }
 
@@ -407,7 +398,6 @@ public final class GameLogic {
     /** آليات الأدوار الزيادة مفعّلة بعد موافقة زياد (6.6.1). */
     public static final boolean EXTRA_ROLE_MECHANICS_ENABLED = true;
     public static final String[] PREPARED_EXTRA_ROLE_MECHANICS = {
-            "watch: تنبيهات وقت مجدولة وزر تجميد ٥ ثواني مرة واحدة",
             "electric: قطبية بتتبدل كل موديول بدل رقم ثابت، ومعاه كود قفل العدّاد",
             "witness: تلميحين بثمن ١٠ ثواني للتلميح",
             "saboteur: خربطة سرية مرة واحدة تنقص ١٠ ثواني + تصويت آخر المرحلة",

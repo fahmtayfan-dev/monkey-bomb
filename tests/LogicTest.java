@@ -55,7 +55,7 @@ public class LogicTest {
             check(time >= count * 55, "stage " + stage + " time generous " + time + "/" + count);
             for (int trial = 0; trial < 25; trial++) {
                 List<GameLogic.Module> bomb = GameLogic.generateBomb(d, null,
-                        Arrays.asList("deaf", "mute", "blind", "watch", "electric", "mute2"), count);
+                        Arrays.asList("deaf", "mute", "blind", "electric", "mute2"), count);
                 check(bomb.size() >= Math.min(count, 8), "stage " + stage + " module count");
                 int chaos = 0;
                 for (GameLogic.Module m : bomb) {
@@ -93,13 +93,23 @@ public class LogicTest {
         for (int n = 3; n <= 6; n++) {
             List<String> roles = GameLogic.rolesForCount(n, false);
             check(roles.size() == n, "roles count " + n);
-            check(new HashSet<>(roles).size() == n, "roles unique " + n);
+            // ٦.٩.٣: مع ٦ لاعبين ممكن يتكرر «المنفّذ» (منفّذ تاني)، باقي الأدوار متكررة لأ
+            int uniq = new HashSet<>(roles).size();
+            check(uniq == n || (n == 6 && uniq == n - 1), "roles unique " + n);
             check(roles.containsAll(Arrays.asList("deaf", "mute", "blind")),
                     "core roles always " + n);
             check(!roles.contains("saboteur") && !roles.contains("witness")
                     && !roles.contains("key"), "no saboteur/witness/key by default " + n);
         }
-        check(GameLogic.rolesForCount(4, false).contains("watch"), "4th is watch");
+        check(GameLogic.rolesForCount(4, false).contains("electric"), "4th is electric");
+        check(!GameLogic.rolesForCount(6, false).contains("watch"), "watch is gone");
+        check(GameLogic.rolesForCount(3, false).equals(
+                Arrays.asList("deaf", "mute", "blind")), "3 = the three core roles");
+        check(GameLogic.rolesForCount(5, false).equals(
+                Arrays.asList("deaf", "mute", "blind", "electric", "mute2")), "5 roles");
+        check(GameLogic.rolesForCount(6, false).equals(
+                Arrays.asList("deaf", "mute", "blind", "electric", "mute2", "blind")),
+                "6 without the saboteur is a second executor");
         check(GameLogic.rolesForCount(5, false).contains("electric"), "5th is electric");
         check(GameLogic.rolesForCount(6, false).contains("mute2"),
                 "6th without saboteur is second mute");
@@ -113,7 +123,7 @@ public class LogicTest {
                 "saboteur needs at least 4");
         check("الوصّاف".equals(GameLogic.ROLE_NAMES.get("deaf")), "final name deaf");
         check("صاحب الدليل".equals(GameLogic.ROLE_NAMES.get("mute")), "final name mute");
-        check("أبو ساعة".equals(GameLogic.ROLE_NAMES.get("watch")), "final name watch");
+        check(!GameLogic.ROLE_NAMES.containsKey("watch"), "watch removed for good");
         check("الكهربجي".equals(GameLogic.ROLE_NAMES.get("electric")), "final name electric");
         check("المخرب".equals(GameLogic.ROLE_NAMES.get("saboteur")), "final name saboteur");
         // قطبية الكهربجي بتتبدل كل موديول
@@ -127,7 +137,7 @@ public class LogicTest {
         // وجود الكهربجي بيضمن عدّاد عشان كود القفل والقطبية ليهم شغل
         for (int i = 0; i < 200; i++) {
             List<GameLogic.Module> bomb = GameLogic.generateBomb(3, null,
-                    Arrays.asList("deaf", "mute", "blind", "watch", "electric"), 3);
+                    Arrays.asList("deaf", "mute", "blind", "electric"), 3);
             boolean hasCounter = false;
             for (GameLogic.Module m : bomb) if ("counter".equals(m.type)) hasCounter = true;
             check(hasCounter, "electric guarantees counter");

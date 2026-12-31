@@ -1576,8 +1576,10 @@ public class MainActivity extends Activity {
         }
         col.addView(rules, matchWrap(0, 16));
 
-        TextView extra = text("الأساسيين خمسة: الوصّاف وصاحب الدليل والمنفّذ وأبو ساعة والكهربجي. "
-                + "المخرب اختياري بمفتاح ومقفول افتراضيًا. ولو ٦ والمخرب مقفول، السادس أخرس تاني والدليل متقسم بين الاتنين. "
+        TextView extra = text("الأساسيين تلاتة: الوصّاف وصاحب الدليل والمنفّذ. "
+                + "رابع واحد بيبقى الكهربجي (رقمه وكوده بيغيّروا الحل)، وخامس واحد بيبقى صاحب دليل تاني والدليل بيتقسم بينهم. "
+                + "المخرب اختياري بمفتاح ومقفول افتراضيًا وبياخد آخر كرسي. "
+                + "الوقت والغلطات باينين للكل على الشاشة المشتركة. "
                 + "وكل جولة ليها جو مختلف: مترو، مستشفى، سفينة… "
                 + "نفس الألغاز والقواعد، والشكل والكلام بيتغيروا. وآخر الجولة كل لاعب بياخد نجوم على سرعته ودقته وهو ماسك التلفون.",
                 16.5f, MUTED, tReg);
@@ -1600,7 +1602,7 @@ public class MainActivity extends Activity {
         sub.setGravity(Gravity.CENTER);
         sub.setLineSpacing(0, 1.5f);
         col.addView(sub, matchWrap(8, 18));
-        String[] order = {"deaf", "mute", "blind", "watch", "electric", "saboteur"};
+        String[] order = {"deaf", "mute", "blind", "electric", "saboteur"};
         for (String role : order) {
             String extra = "saboteur".equals(role) ? "اختياري — مقفول افتراضيًا" : null;
             col.addView(roleRowCard(role,
@@ -4185,7 +4187,6 @@ public class MainActivity extends Activity {
             case "blind": return "إنت اللي بتنفّذ بإيدك";
             case "deaf": return "إنت اللي بتوصف القنبلة";
             case "mute": case "mute2": return "الجدول معاك، شاور بس";
-            case "watch": return "الوقت والغلطات معاك لوحدك";
             case "electric": return "رقمك بيغيّر الحل";
             case "saboteur": return "ضلّلهم من غير ما تتعرف";
             default: return "كل دور له شغل لازم";
@@ -4210,9 +4211,6 @@ public class MainActivity extends Activity {
             page.addView(paperText("الموديول ده: " + electricPolarityText(g, g.selectedIdx)
                     + "، وبتتبدل كل موديول.", 15, INK, tReg), matchWrap(0, 8));
         }
-        if ("watch".equals(bookRole))
-            page.addView(paperText("معاك تجميد ٥ ثواني مرة واحدة.", 15, INK, tReg),
-                    matchWrap(0, 8));
         if ("saboteur".equals(bookRole))
             page.addView(paperText("معاك خربطة سرية مرة واحدة: −١٠ ثواني.", 15, INK, tReg),
                     matchWrap(0, 8));
@@ -4405,7 +4403,6 @@ public class MainActivity extends Activity {
             case "blind": roleLine = blindLine; break;
             case "deaf": roleLine = deafLine; break;
             case "mute": roleLine = muteLine; break;
-            case "watch": roleLine = "أبو ساعة: قول الوقت والغلطات وحذّر الفريق."; break;
             case "electric": roleLine = "الكهربجي: قول زوجي ولا فردي، رقمك بيغيّر الحل."; break;
             case "key": roleLine = "كود الكهربجي ممكن يفتح. " + deafLine; break;
             case "saboteur": roleLine = "المخرب: ضلّلهم من غير ما تتعرف."; break;
@@ -4446,6 +4443,15 @@ public class MainActivity extends Activity {
             page.addView(explainBoxText(one), matchWrap(0, 10));
         } else {
             page.addView(explainBox(bookRole, m.type), matchWrap(0, 10));
+        }
+        // ٦.٩.٣: المخرب بقى معاه دليل حقيقي — الحل الصح للموديول، عشان يضلّل بصدق
+        if ("saboteur".equals(bookRole)) {
+            Game sg = currentGame();
+            if (sg != null) {
+                page.addView(explainBoxText("إنت المخرب — الحل الصح للموديول ده: "
+                        + GameLogic.moduleSolutionText(m, gameCtx(sg, m))
+                        + "\nقول حاجة قريبة منه تضلّلهم، ومتتكشفش."), matchWrap(0, 10));
+            }
         }
         Game gg = currentGame();
         int allowed = m.allowedStrikes > 0 ? m.allowedStrikes
@@ -4573,9 +4579,6 @@ public class MainActivity extends Activity {
         if ("deaf".equals(role)) return deafLines(type);
         if ("mute".equals(role) || "mute2".equals(role)) return muteLines(type);
         switch (role) {
-            case "watch":
-                return new String[]{"راقب الوقت وانت الفريق شغال على الموديول ده.",
-                        "أعلن الوقت كل ما يعدي نص المرحلة."};
             case "electric":
                 if ("counter".equals(type))
                     return new String[]{"قطبيتك بتتبدل كل موديول. لو فردية في الموديول ده، الناتج يزيد ١."};
