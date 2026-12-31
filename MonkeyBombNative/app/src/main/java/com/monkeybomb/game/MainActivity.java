@@ -5543,11 +5543,14 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         title.setLineSpacing(0, 1.25f);
         col.addView(title, matchWrap(12, 0));
-        TextView sub = text("متبصش على الشاشة وانت بتسلّم.\nالدور اللي جاي سرّي لصاحبه بس.",
-                14.5f, MUTED, tReg);
-        sub.setGravity(Gravity.CENTER);
-        sub.setLineSpacing(0, 1.55f);
-        col.addView(sub, matchWrap(8, 0));
+        // 6.9.1: في شاشة القفل السطر ده مكرر وبيدفع الساعة تحت الشاشة
+        if (!"phase".equals(g.handoverNext)) {
+            TextView sub = text("متبصش على الشاشة وانت بتسلّم.\nالدور اللي جاي سرّي لصاحبه بس.",
+                    14.5f, MUTED, tReg);
+            sub.setGravity(Gravity.CENTER);
+            sub.setLineSpacing(0, 1.55f);
+            col.addView(sub, matchWrap(8, 0));
+        }
 
         LinearLayout chain = hrow();
         chain.setGravity(Gravity.CENTER);
@@ -5771,7 +5774,10 @@ public class MainActivity extends Activity {
                         ? " · " + player.name : "")
                 + (tagText != null && !tagText.isEmpty() ? " · " + tagText : "");
         TextView name = text(line, 15.5f, TEXT, tBold);
+        name.setSingleLine(true);
         name.setMaxLines(1);
+        name.setAutoSizeTextTypeUniformWithConfiguration(10, 15, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         texts.addView(name);
         GameLogic.Scenario sc = GameLogic.scenarioAt(g.scenarioIdx);
         int solved = 0;
@@ -5779,27 +5785,32 @@ public class MainActivity extends Activity {
         TextView sub = text(sc.name + " · موديول "
                 + GameLogic.ar(Math.min(solved + 1, g.modules.size()))
                 + " من " + GameLogic.ar(g.modules.size()), 12.5f, MUTED, tReg);
+        sub.setSingleLine(true);
         sub.setMaxLines(1);
+        sub.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1,
+                android.util.TypedValue.COMPLEX_UNIT_SP);
         texts.addView(sub);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tlp.setMarginStart(dp(10));
         row.addView(texts, tlp);
 
+        // 6.9.1: الساعة والغلطات فوق بعض في عمود واحد بدل ما يزنقوا اسم الدور
         boolean low = g.remainingMs <= 30000 && g.started;
-        TextView timer = text(showTimer ? GameLogic.fmtClock(g.remainingMs) : "--:--",
-                23, !g.started || !showTimer ? FAINT : low ? RED : YELLOW, tBold);
-        timer.setIncludeFontPadding(true);
-        timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        timerNumView = timer;
-        timerShowsExact = showTimer;
-        row.addView(timer);
-
         LinearLayout right = vcol();
         right.setGravity(Gravity.CENTER);
+        TextView timer = text(showTimer ? GameLogic.fmtClock(g.remainingMs) : "--:--",
+                21, !g.started || !showTimer ? FAINT : low ? RED : YELLOW, tBold);
+        timer.setIncludeFontPadding(true);
+        timer.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        timer.setGravity(Gravity.CENTER);
+        timerNumView = timer;
+        timerShowsExact = showTimer;
+        right.addView(timer);
         TextView st = text("غلطات " + GameLogic.ar(g.strikes) + "/"
-                + GameLogic.ar(g.maxStrikes), 12, g.strikes > 0 ? RED : MUTED, tMed);
+                + GameLogic.ar(g.maxStrikes), 11.5f, g.strikes > 0 ? RED : MUTED, tMed);
         st.setGravity(Gravity.CENTER);
+        st.setSingleLine(true);
         right.addView(st);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
