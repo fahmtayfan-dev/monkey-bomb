@@ -169,6 +169,13 @@ def main():
     time.sleep(1)
     shot("players")
 
+    # اسم للاعب الأول عشان أزرار «دوري» تبان باسم
+    if tap_text("الاسم", 0, scroll=False):
+        sh("adb shell input text Zeyad")
+        time.sleep(0.6)
+        sh("adb shell input keyevent 111")
+        time.sleep(0.6)
+
     # ابدأ -> تسليم -> كشف -> ... -> لعب
     for i in range(20):
         if tap_text("وزّع الأدوار وابدأ", 0, scroll=False):
