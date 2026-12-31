@@ -274,7 +274,7 @@ def main():
             time.sleep(2)
             shot("handover")
             continue
-        if tap_avatar_inside():
+        if tap_clickable_low(850) or tap_avatar_inside():
             time.sleep(1.2)
             shot("reveal")
             continue
