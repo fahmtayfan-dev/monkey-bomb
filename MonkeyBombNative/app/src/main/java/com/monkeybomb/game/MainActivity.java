@@ -420,7 +420,7 @@ public class MainActivity extends Activity {
         FlowLayout row = new FlowLayout(this);
         for (int i = 0; i < 4; i++) {
             final int lv = i;
-            View b = chip(LEVEL_NAMES[i], 0, setLevel == i, () -> {
+            View b = segBtn(LEVEL_NAMES[i], setLevel == i, () -> {
                 setLevel = lv;
                 saveSettings();
                 show(returnScreen);
@@ -621,11 +621,11 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
         LinearLayout bar = hrow();
         bar.setPadding(dp(6), dp(8), dp(6), dp(10));
-        bar.addView(tab("الرئيسية", R.drawable.ic_home, "home", active));
-        bar.addView(tab("الحملة", R.drawable.ic_grid, "campaign", active));
-        bar.addView(tab("التدريب", R.drawable.ic_person, "train", active));
-        bar.addView(tab("الإحصائيات", R.drawable.ic_chart, "stats", active));
-        bar.addView(tab("الإعدادات", R.drawable.ic_gear, "settings", active));
+        bar.addView(tab("رئيسية", R.drawable.ic_home, "home", active));
+        bar.addView(tab("حملة", R.drawable.ic_grid, "campaign", active));
+        bar.addView(tab("تدريب", R.drawable.ic_person, "train", active));
+        bar.addView(tab("إحصائيات", R.drawable.ic_chart, "stats", active));
+        bar.addView(tab("إعدادات", R.drawable.ic_gear, "settings", active));
         wrap.addView(bar);
         return wrap;
     }
@@ -2232,15 +2232,15 @@ public class MainActivity extends Activity {
         LinearLayout b = hrow();
         b.setGravity(Gravity.CENTER);
         b.setMinimumHeight(dp(52));
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setPadding(dp(14), dp(8), dp(14), dp(8));
         GradientDrawable bg = on ? gradientBg(YELLOW_LIGHT, YELLOW, 14, 0)
                 : gradientBg(0xFF232B34, 0xFF1A212A, 14, CARD_STROKE);
         b.setBackground(rippleBg(bg, 14, on ? 0x33090B0E : 0x33FFC400));
-        TextView tv = text(label, 15.5f, on ? BG : TEXT, tBold);
+        TextView tv = text(label, 14, on ? BG : TEXT, tBold);
         tv.setIncludeFontPadding(true);
         tv.setGravity(Gravity.CENTER);
-        tv.setSingleLine(false);
-        tv.setMaxLines(2);
+        tv.setSingleLine(true);
+        tv.setMaxLines(1);
         b.addView(tv);
         pressable(b, onClick);
         return b;
