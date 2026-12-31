@@ -77,6 +77,37 @@ def center(b):
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
+def clickable_rects():
+    """كل العناصر القابلة للضغط كـ (x1,y1,x2,y2)."""
+    sh("adb shell uiautomator dump --compressed /sdcard/ui.xml", 15)
+    sh("adb pull /sdcard/ui.xml /tmp/ui.xml", 15)
+    out = []
+    try:
+        tree = ET.parse("/tmp/ui.xml")
+    except Exception:
+        return out
+    for node in tree.iter("node"):
+        if (node.get("clickable") or "") != "true":
+            continue
+        m = re.findall(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+        if m:
+            out.append(tuple(map(int, m[0])))
+    return out
+
+
+def tap_container_of(px, py):
+    """يدوس على أصغر عنصر قابل للضغط حاوي النقطة دي (الزرار الحاوي مش الدايرة)."""
+    rects = [r for r in clickable_rects()
+             if r[0] <= px <= r[2] and r[1] <= py <= r[3]]
+    if not rects:
+        return False
+    rects.sort(key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
+    x1, y1, x2, y2 = rects[0]
+    sh("adb shell input tap %d %d" % ((x1 + x2) // 2, (y1 + y2) // 2))
+    time.sleep(1.3)
+    return True
+
+
 def tap_clickable_low(min_y=850):
     nodes = dump()
     best = None
@@ -96,6 +127,25 @@ def tap_clickable_low(min_y=850):
         time.sleep(1.3)
         return True
     return False
+
+
+def tap_avatar_inside():
+    """يلاقي دايرة اللاعب ويدوس على الزرار الحاوي ليها."""
+    nodes = dump()
+    best = None
+    for t, d, b in nodes:
+        if not (t.strip() or d.strip()) or len(t.strip()) > 2:
+            continue
+        m = re.findall(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m[0])
+        area = (x2 - x1) * (y2 - y1)
+        if area > 2000 and (best is None or area > best[0]):
+            best = (area, (x1 + x2) // 2, (y1 + y2) // 2)
+    if best and tap_container_of(best[1], best[2]):
+        return True
+    return tap_avatar() or tap_clickable_low()
 
 
 def tap_avatar():
@@ -224,7 +274,7 @@ def main():
             time.sleep(2)
             shot("handover")
             continue
-        if tap_avatar() or tap_clickable_low():
+        if tap_avatar_inside():
             time.sleep(1.2)
             shot("reveal")
             continue
