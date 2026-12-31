@@ -24,6 +24,7 @@ public class LogicTest {
                             type + " has session table");
                     tableConsistent(m);
                     simplified(m);
+                    oneLineNeedsGuide(m);
                     wrongFirst(m, ctx);
                     solve(m, ctx);
                     if (!m.chaos) check(m.solved, type + " d" + d + " solvable");
@@ -311,6 +312,41 @@ public class LogicTest {
             case "counter": return GameLogic.ar(GameLogic.counterValue(m, false));
             default: return GameLogic.ar(m.strs[1]);
         }
+    }
+
+    /** أرقام النص (بالأرقام العربي) كمقاطع منفصلة. */
+    static Set<String> tokens(String text) {
+        Set<String> out = new HashSet<>();
+        StringBuilder cur = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= '٠' && c <= '٩') cur.append(c);
+            else { if (cur.length() > 0) out.add(cur.toString()); cur.setLength(0); }
+        }
+        if (cur.length() > 0) out.add(cur.toString());
+        return out;
+    }
+
+    /**
+     * موديولات السطر الواحد (الضغط/السلايدر/الإنذار/التوازن):
+     * الدليل فيه المدى أو العتبة بس، والقيمة الحية (اللي الوصّاف شايفها) مش مكتوبة فيه.
+     * يعني صاحب الدليل لوحده مش يقدر يعرف الحل من غير وصف الوصّاف.
+     */
+    static void oneLineNeedsGuide(GameLogic.Module m) {
+        switch (m.type) {
+            case "pressure": case "sliderkeep": case "alarm": case "balance": break;
+            default: return;
+        }
+        check(m.tableRows.size() == 1, m.type + " the guide has a single line");
+        StringBuilder guide = new StringBuilder();
+        for (String[] row : m.tableRows)
+            for (String c : row) if (c != null) guide.append(c).append(' ');
+        if (m.tableNote != null) guide.append(m.tableNote);
+        int live = (int) Math.round(m.vals[0]);
+        check(!tokens(guide.toString()).contains(GameLogic.ar(live)),
+                m.type + " the live reading is not in the guide");
+        check(m.nums[0] != live && m.nums[1] != live,
+                m.type + " the guide's numbers are not the live reading");
     }
 
     static void solve(GameLogic.Module m, GameLogic.Ctx ctx) {
