@@ -4865,6 +4865,7 @@ public class MainActivity extends Activity {
         stStrikes++;
         saveStats();
         sfxStrike();
+        vibrate(90);
         tone(98, 0.4, 0.22, 0, 55, false);
         flashOverlay(0x55FF2222, 260);
         if (!setReduceMotion) shakeScreen();
