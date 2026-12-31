@@ -2,6 +2,7 @@ package com.monkeybomb.game;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -270,8 +271,25 @@ public class MainActivity extends Activity {
                     (OnBackInvokedCallback) this::handleBack);
         }
 
+        installCrashGuard();
         showSplash();
+        // 6.9.2: لو أندرويد عمل إعادة إنشاء للنشاط (تغيير إعداد/خط/كثافة)،
+        // نرجع لنفس الشاشة بدل ما نرمي اللاعب على الرئيسية
+        if (savedInstanceState != null) {
+            String back = savedInstanceState.getString("mbScreen", "home");
+            boolean gameScreen = "play".equals(back) || "win".equals(back)
+                    || "lose".equals(back) || "room".equals(back) || "lobby".equals(back);
+            if (!gameScreen && !"splash".equals(back)) {
+                handler.postDelayed(() -> { if ("splash".equals(screen) || "home".equals(screen)) show(back); }, 1200);
+            }
+        }
         handler.post(tickRunnable);
+    }
+
+    @Override
+    protected void onSaveInstanceState(android.os.Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putString("mbScreen", screen == null ? "home" : screen);
     }
 
     @Override
@@ -528,30 +546,40 @@ public class MainActivity extends Activity {
             playbackGen++;
             playbackBusy = false;
         }
+        String prevScreen = screen;
         screen = next;
         timerNumView = null;
         timerShowsExact = false;
         silenceView = null;
         timeBarFill = null;
         View v;
-        switch (next) {
-            case "home": v = scrHome(); break;
-            case "campaign": v = scrCampaign(); break;
-            case "stats": v = scrStats(); break;
-            case "settings": v = scrSettings(); break;
-            case "how": v = scrHow(); break;
-            case "roles": v = scrRoles(); break;
-            case "custom": v = scrCustom(); break;
-            case "deviceChoice": v = scrDeviceChoice(); break;
-            case "book": v = scrBook(); break;
-            case "setup": v = scrSetup(); break;
-            case "train": v = scrTrain(); break;
-            case "room": v = scrRoom(); break;
-            case "lobby": v = scrLobby(); break;
-            case "play": v = scrPlay(); break;
-            case "win": v = scrResult(true); break;
-            case "lose": v = scrResult(false); break;
-            default: v = scrHome();
+        try {
+            switch (next) {
+                case "home": v = scrHome(); break;
+                case "campaign": v = scrCampaign(); break;
+                case "stats": v = scrStats(); break;
+                case "settings": v = scrSettings(); break;
+                case "how": v = scrHow(); break;
+                case "roles": v = scrRoles(); break;
+                case "custom": v = scrCustom(); break;
+                case "deviceChoice": v = scrDeviceChoice(); break;
+                case "book": v = scrBook(); break;
+                case "setup": v = scrSetup(); break;
+                case "train": v = scrTrain(); break;
+                case "room": v = scrRoom(); break;
+                case "lobby": v = scrLobby(); break;
+                case "play": v = scrPlay(); break;
+                case "win": v = scrResult(true); break;
+                case "lose": v = scrResult(false); break;
+                default: v = scrHome();
+            }
+        } catch (Throwable t) {
+            // 6.9.2: لو بناء شاشة وقع، نفضل على الشاشة اللي إحنا فيها
+            // بدل ما اللاعب يلاقي نفسه بره الشاشة أو على الرئيسية
+            logCrash("show:" + next, t);
+            screen = prevScreen;
+            toast("حصل خطأ في الشاشة دي، جرّب تاني");
+            return;
         }
         contentHolder.removeAllViews();
         contentHolder.addView(v, matchParent());
@@ -1073,6 +1101,39 @@ public class MainActivity extends Activity {
         row.addView(switchView(on));
         pressable(row, onClick);
         return row;
+    }
+
+    /** بيكتب أي خطأ في ملف + logcat، بدل ما التطبيق يقفل من غير أثر. */
+    void logCrash(String where, Throwable t) {
+        try {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            t.printStackTrace(new java.io.PrintWriter(sw));
+            String text = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",
+                    java.util.Locale.US).format(new java.util.Date())
+                    + "  " + where + "\n" + sw + "\n";
+            android.util.Log.e("MonkeyBomb", text);
+            for (java.io.File dir : new java.io.File[]{getFilesDir(), getExternalFilesDir(null)}) {
+                if (dir == null) continue;
+                java.io.File f = new java.io.File(dir, "crash.log");
+                java.io.FileWriter w = new java.io.FileWriter(f, true);
+                w.write(text);
+                w.close();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void installCrashGuard() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
+            logCrash("uncaught:" + thread.getName(), e);
+            try {
+                Intent i = new Intent(this, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(i);
+            } catch (Throwable ignored) {}
+            android.os.Process.killProcess(android.os.Process.myPid());
+            if (prev != null) prev.uncaughtException(thread, e);
+        });
     }
 
     private void toast(String msg) {
