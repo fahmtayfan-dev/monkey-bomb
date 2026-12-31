@@ -2977,20 +2977,29 @@ public class MainActivity extends Activity {
 
     private View dirButtons(GameLogic.Module m, boolean act) {
         LinearLayout col = vcol();
+        // صليب زي الأسهم: فوق فوق، تحت تحت، يمين على اليمين، شمال على الشمال
         String[] labels = {"فوق ↑", "يمين →", "تحت ↓", "شمال ←"};
-        for (int r = 0; r < 2; r++) {
-            LinearLayout row = hrow();
-            for (int c = 0; c < 2; c++) {
-                int i = r * 2 + c;
-                View b = button(labels[i], 0, BTN_DARK, 72,
-                        act ? () -> dispatchAction(m, GameLogic.Action.act(i)) : null);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(72), 1f);
-                if (c > 0) lp.setMarginStart(dp(12));
-                row.addView(b, lp);
-            }
-            col.addView(row, matchWrap(0, r == 0 ? 12 : 0));
-        }
+        col.addView(dirRow(m, act, new int[]{-1, 0, -1}, labels), matchWrap(0, 12));
+        col.addView(dirRow(m, act, new int[]{3, -1, 1}, labels), matchWrap(0, 8));
+        col.addView(dirRow(m, act, new int[]{-1, 2, -1}, labels), matchWrap(0, 8));
         return col;
+    }
+
+    private View dirRow(GameLogic.Module m, boolean act, int[] cells, String[] labels) {
+        LinearLayout row = hrow();
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        for (int c = 0; c < 3; c++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(62), 1f);
+            if (c > 0) lp.setMarginStart(dp(8));
+            final int dir = cells[c];
+            if (dir < 0) {
+                row.addView(new View(this), lp);
+            } else {
+                row.addView(button(labels[dir], 0, BTN_DARK, 62,
+                        act ? () -> dispatchAction(m, GameLogic.Action.act(dir)) : null), lp);
+            }
+        }
+        return row;
     }
 
     private View module62View(GameLogic.Module m, boolean gray, boolean act,
@@ -4321,8 +4330,18 @@ public class MainActivity extends Activity {
                 }
                 if (gl == 1 && m.tableNote != null)
                     page.addView(paperText(m.tableNote, 15, INK, tReg), matchWrap(10, 0));
+            } else if ("maze".equals(m.type)) {
+                // الخريطة مرسومة: مربعات ممرات وحيطان مليانة، مش نقط
+                MazeMapView map = new MazeMapView(this, m);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                mlp.gravity = Gravity.CENTER_HORIZONTAL;
+                page.addView(map, mlp);
+                page.addView(paperText("■ حيطة · الدايرة الصفرا البداية · الحلقة الخضرا الهدف. "
+                        + "مكان اللاعب بيوصفه الوصّاف.", 15, INK, tReg), matchWrap(10, 0));
             } else {
-                page.addView(paperTable(m));
+                page.addView(paperTable(m, "symbols".equals(m.type) ? 1.5f : 1f));
                 if (gl == 1 && m.tableNote != null)
                     page.addView(paperText(m.tableNote, 15, INK, tReg), matchWrap(10, 0));
             }
@@ -4343,26 +4362,32 @@ public class MainActivity extends Activity {
         return m.tableHead != null && m.tableHead.length == 2 && !m.tableRows.isEmpty();
     }
 
-    private View paperTable(GameLogic.Module m) {
+    private View paperTable(GameLogic.Module m) { return paperTable(m, 1f); }
+
+    private View paperTable(GameLogic.Module m, float scale) {
         LinearLayout table = vcol();
         table.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         GradientDrawable border = solidBg(0xFFFBF3DC, 10);
         border.setStroke(Math.max(1, dp(1)), 0xFFB49B6B);
         table.setBackground(border);
         table.setPadding(dp(4), dp(4), dp(4), dp(4));
-        table.addView(paperTableRow(m.tableHead, true, -1));
+        table.addView(paperTableRow(m.tableHead, true, -1, scale));
         for (int i = 0; i < m.tableRows.size(); i++)
-            table.addView(paperTableRow(m.tableRows.get(i), false, i));
+            table.addView(paperTableRow(m.tableRows.get(i), false, i, scale));
         return table;
     }
 
     private View paperTableRow(String[] cells, boolean head, int rowIdx) {
+        return paperTableRow(cells, head, rowIdx, 1f);
+    }
+
+    private View paperTableRow(String[] cells, boolean head, int rowIdx, float scale) {
         LinearLayout row = hrow();
         row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         int cols = cells.length;
         // خط يصغر مع عدد الأعمدة عشان مفيش رقم يتقطع أو يتلف
-        float size = cols >= 7 ? 14f : cols >= 5 ? 14.5f : cols == 4 ? 15f : 16f;
+        float size = (cols >= 7 ? 14f : cols >= 5 ? 14.5f : cols == 4 ? 15f : 16f) * scale;
         boolean mazeRow = cols == 1 && cells[0] != null
                 && (cells[0].contains("\u25a0") || cells[0].contains("\u25a1"));
         for (int i = 0; i < cols; i++) {

@@ -25,6 +25,8 @@ public class LogicTest {
                     tableConsistent(m);
                     simplified(m);
                     oneLineNeedsGuide(m);
+                    mazeConsistent(m);
+                    symbolsOrder(m);
                     wrongFirst(m, ctx);
                     solve(m, ctx);
                     if (!m.chaos) check(m.solved, type + " d" + d + " solvable");
@@ -311,6 +313,63 @@ public class LogicTest {
             case "button": return m.strs[0];
             case "counter": return GameLogic.ar(GameLogic.counterValue(m, false));
             default: return GameLogic.ar(m.strs[1]);
+        }
+    }
+
+    /** المتاهة: البداية والهدف ممرات، مكان اللاعب مش على حيطة، والخريطة نفس اللوحة. */
+    static void mazeConsistent(GameLogic.Module m) {
+        if (!"maze".equals(m.type)) return;
+        int n = 5, start = m.nums[0], target = m.nums[1], pos = m.nums[2];
+        check(!m.flags[start], "maze start is a path");
+        check(!m.flags[target], "maze target is a path");
+        check(!m.flags[pos], "maze player never starts on a wall");
+        check(m.tableRows.size() == n, "maze map has five rows");
+        for (int y = 0; y < n; y++) {
+            String[] cells = m.tableRows.get(y)[0].trim().split("\\s+");
+            check(cells.length == n, "maze row has five cells");
+            for (int x = 0; x < n && x < cells.length; x++) {
+                int i = y * n + x;
+                boolean wall = "\u25a0".equals(cells[x]);
+                if (i == start || i == target) {
+                    check(!wall, "start and target are drawn as paths");
+                } else {
+                    check(wall == m.flags[i],
+                            "the map matches the board at " + x + "," + y);
+                }
+            }
+        }
+    }
+
+    /** الرموز: الترتيب المطلوب هو ترتيب العمود من فوق لتحت، ومفيش رموز متشابهة في عمود. */
+    static void symbolsOrder(GameLogic.Module m) {
+        if (!"symbols".equals(m.type)) return;
+        List<String> col = Arrays.asList(GameLogic.SYMBOL_COLUMNS[m.column]);
+        check(m.symbolSequence.size() == 4, "symbols: four to press");
+        int prev = -1;
+        for (String sym : m.symbolSequence) {
+            int idx = col.indexOf(sym);
+            check(idx > prev, "symbols go from the top of the column down");
+            prev = idx;
+        }
+        check(new HashSet<>(m.display).size() == 4, "symbols: four different shown");
+        String[][] groups = {
+                {"\u2605", "\u2606", "\u2726", "\u2727"},
+                {"\u25c6", "\u25c7", "\u2756"},
+                {"\u25a0", "\u25a1"},
+                {"\u25b2", "\u25b3"},
+                {"\u263e", "\u263d"},
+                {"\u2660", "\u2663"},
+                {"\u2665", "\u2666"}};
+        for (int c = 0; c < GameLogic.SYMBOL_COLUMNS.length; c++) {
+            Set<String> set = new HashSet<>(Arrays.asList(GameLogic.SYMBOL_COLUMNS[c]));
+            check(set.size() == GameLogic.SYMBOL_COLUMNS[c].length,
+                    "column " + c + " has no repeated symbol");
+            for (String[] g : groups) {
+                int hits = 0;
+                for (String sym : GameLogic.SYMBOL_COLUMNS[c])
+                    if (Arrays.asList(g).contains(sym)) hits++;
+                check(hits <= 1, "column " + c + " has no look-alike pair");
+            }
         }
     }
 
