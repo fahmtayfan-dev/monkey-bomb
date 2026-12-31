@@ -25,6 +25,14 @@ def sh(cmd, timeout=25):
         return subprocess.CompletedProcess(cmd, 1, "", "timeout")
 
 
+def shb(cmd, timeout=30):
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, timeout=timeout).stdout
+    except subprocess.TimeoutExpired:
+        print("TIMEOUT(bytes):", cmd, flush=True)
+        return b""
+
+
 def dump():
     sh("adb shell uiautomator dump /sdcard/ui.xml", 15)
     sh("adb pull /sdcard/ui.xml /tmp/ui.xml", 15)
@@ -54,7 +62,7 @@ def shot(name):
     n[0] += 1
     base = "%s/%02d-%s" % (OUT, n[0], name)
     with open(base + ".png", "wb") as f:
-        f.write(sh("adb exec-out screencap -p", 25).stdout.encode("latin-1", "ignore"))
+        f.write(shb("adb exec-out screencap -p"))
     with open(base + ".txt", "w") as f:
         for t, d, b in dump():
             f.write("%r | %r | %s\n" % (t, d, b))
