@@ -123,25 +123,33 @@ def main():
     time.sleep(4)
     shot("home")
 
-    # the whole game flow, one screenshot per screen
-    print("flow start", flush=True)
-    for step in range(14):
-        moved = False
-        for label in CONTINUE:
-            if tap_text(label):
-                moved = True
-                shot("step")
-                break
-        if not moved:
-            if not tap_bottom():
-                break
-            shot("step")
-        print("step", step, flush=True)
+    if tap_text("تلفون واحد", scroll=False):
+        shot("players")
+    if tap_text("وزّع الأدوار وابدأ"):
+        shot("after-start")
 
-    # scroll the last screen to the bottom to prove nothing is cut off
+    # handover -> reveal -> handover ... until the play screen
+    for i in range(12):
+        if tap_text("دوري ·", 0, scroll=False):
+            shot("reveal")
+            continue
+        if tap_text("تمام", 0, scroll=False):
+            shot("step")
+            continue
+        if tap_text("يلا", 0, scroll=False):
+            shot("step")
+            continue
+        if tap_text("كمّل", 0, scroll=False):
+            shot("step")
+            continue
+        shot("stuck")
+        break
+
+    # the last screen, then scrolled to the end
     sh("adb shell input swipe 360 900 360 300 300")
     time.sleep(1)
     shot("last-scrolled")
+    print("done", flush=True)
 
 
 if __name__ == "__main__":
