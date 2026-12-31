@@ -1127,9 +1127,19 @@ public class MainActivity extends Activity {
         Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
             logCrash("uncaught:" + thread.getName(), e);
             try {
-                Intent i = new Intent(this, MainActivity.class);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                startActivity(i);
+                // ما نعملش حلقة إعادة تشغيل: ٣ مرات في الدقيقة بالكتير
+                long now = System.currentTimeMillis();
+                long lastAt = prefs.getLong("crashRestartAt", 0);
+                int count = prefs.getInt("crashRestartCount", 0);
+                if (now - lastAt > 60000) count = 0;
+                count++;
+                prefs.edit().putLong("crashRestartAt", now)
+                        .putInt("crashRestartCount", count).apply();
+                if (count <= 3) {
+                    Intent i = new Intent(this, MainActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(i);
+                }
             } catch (Throwable ignored) {}
             android.os.Process.killProcess(android.os.Process.myPid());
             if (prev != null) prev.uncaughtException(thread, e);
