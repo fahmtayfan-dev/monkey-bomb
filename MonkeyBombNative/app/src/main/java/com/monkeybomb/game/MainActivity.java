@@ -2073,7 +2073,8 @@ public class MainActivity extends Activity {
     private View scrSetup() {
         if (setup == null) return scrHome();
         LinearLayout col = vcol();
-        col.setPadding(dp(18), dp(14), dp(18), dp(40));
+        // 6.9: البادينج تحت أكبر من الزرار الثابت، عشان آخر حاجة تتسحب وتظهر كاملة
+        col.setPadding(dp(18), dp(14), dp(18), dp(110));
         col.addView(screenHead("اللاعبين", () -> show(setup.backScreen)));
         col.addView(banner(setupSummary(setup), 0), matchWrap(16, 14));
 
@@ -2092,12 +2093,27 @@ public class MainActivity extends Activity {
                 14, MUTED, tReg);
         countNote.setLineSpacing(0, 1.4f);
         countCard.addView(countNote, matchWrap(0, 6));
-        FlowLayout rolesRow = wrapChips();
+        // 6.9: صفّين اتنين اتنين بدل ما الأدوار تتزنق في ٣ صفوف وتتقص عند زرار البدء
         List<String> roles = GameLogic.rolesForCount(setup.count, setSaboteur);
-        for (String r : roles) {
-            rolesRow.addView(chipCell(chip(GameLogic.ROLE_NAMES.get(r), roleIcon(r), false, null)));
+        LinearLayout rolesGrid = vcol();
+        for (int r = 0; r < roles.size(); r += 2) {
+            LinearLayout row = hrow();
+            for (int c = 0; c < 2; c++) {
+                int idx = r + c;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (c > 0) lp.setMarginStart(dp(10));
+                if (idx < roles.size()) {
+                    String role = roles.get(idx);
+                    row.addView(chip(GameLogic.ROLE_NAMES.get(role), roleIcon(role),
+                            false, null), lp);
+                } else {
+                    row.addView(new View(this), lp);
+                }
+            }
+            rolesGrid.addView(row, matchWrap(0, 10));
         }
-        countCard.addView(rolesRow, matchWrap(12, 0));
+        countCard.addView(rolesGrid, matchWrap(10, 0));
         col.addView(countCard, matchWrap(0, 16));
         // تخصيص اللعبة: كل اختيار بيتحفظ ويرجع زي ما هو
         LinearLayout cuCard = card();
@@ -4752,7 +4768,9 @@ public class MainActivity extends Activity {
     }
 
     private boolean hasCodeHolder(Game g) {
-        return playerByRole(g, "electric") != null || hasCodeHolder(g);
+        // 6.9: كان بينادي نفسه (StackOverflowError) — أي جولة من غير الكهربجي
+        // (٣ أو ٤ لاعبين) كانت بتوقّع التطبيق أول ما شاشة اللعب تترسم
+        return playerByRole(g, "electric") != null || playerByRole(g, "key") != null;
     }
 
     private String electricPolarityText(Game g, int moduleIdx) {
@@ -6337,7 +6355,7 @@ public class MainActivity extends Activity {
             FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(dp(58), dp(58));
             ilp.gravity = Gravity.CENTER;
             badge.addView(iv, ilp);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(112), dp(112));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(96), dp(96));
             blp.gravity = Gravity.CENTER_HORIZONTAL;
             col.addView(badge, blp);
             if (!setReduceMotion) {
@@ -6349,12 +6367,12 @@ public class MainActivity extends Activity {
             SpannableString ts = new SpannableString("القنبلة اتفكت");
             ts.setSpan(new ForegroundColorSpan(GREEN), 8, 13, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             title.setText(ts);
-            title.setTextSize(38);
+            title.setTextSize(34);
             title.setTextColor(TEXT);
             title.setTypeface(tBold);
             title.setGravity(Gravity.CENTER);
             title.setIncludeFontPadding(true);
-            col.addView(title, matchWrap(18, 0));
+            col.addView(title, matchWrap(12, 0));
             String where = "campaign".equals(g.mode) ? "مرحلة " + GameLogic.ar(g.stage) + " خلصت"
                     : "endless".equals(g.mode) ? "المستوى " + GameLogic.ar(g.level) + " خلص"
                     : "القنبلة خلصت";
@@ -6374,7 +6392,7 @@ public class MainActivity extends Activity {
                 ss.setSpan(new ForegroundColorSpan(0xFF39434F), g.stars, 3,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 stars.setText(ss);
-                stars.setTextSize(40);
+                stars.setTextSize(34);
                 stars.setTypeface(tBold);
                 stars.setGravity(Gravity.CENTER);
                 stars.setLetterSpacing(0.2f);
@@ -6385,7 +6403,7 @@ public class MainActivity extends Activity {
             col.addView(buttonRow(
                     statCell(R.drawable.ic_clock, GREEN, GameLogic.fmtClock(g.remainingMs), "الوقت اللي فاضل"),
                     statCell(R.drawable.ic_x, RED, GameLogic.ar(g.strikes), "الغلطات")),
-                    matchWrap(22, 16));
+                    matchWrap(14, 12));
             int remSec = (int) (g.remainingMs / 1000);
             LinearLayout points = card();
             points.addView(text("النقاط", 21, TEXT, tBold), matchWrap(0, 6));
